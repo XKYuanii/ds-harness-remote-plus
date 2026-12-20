@@ -58,6 +58,7 @@ export function registerControlRoute(
   webServer?: HostWebServerLike,
   statusStream?: ControlStatusStreamLike,
   serveDownload?: (ticket: string, response: ServerResponse) => Promise<void>,
+  servePreview?: (request: IncomingMessage, response: ServerResponse) => Promise<void>,
 ): () => Promise<void> {
   if (webServer !== undefined) {
     // DSH 0.2.3+ authorizes `auth: 'required'` routes inside `webServer` and
@@ -67,7 +68,7 @@ export function registerControlRoute(
       kind: 'prefix',
       path: CONTROL_RPC_PREFIX,
       auth: 'required',
-      handler: (req, res, peer) => handleControlRequest(connection, handler, req, res, statusStream, peer, serveDownload),
+      handler: (req, res, peer) => handleControlRequest(connection, handler, req, res, statusStream, peer, serveDownload, servePreview),
     })
     return async () => {
       statusStream?.close()
@@ -99,6 +100,7 @@ async function handleControlRequest(
   statusStream?: ControlStatusStreamLike,
   admittedPeer?: HostAdmittedPeerLike,
   serveDownload?: (ticket: string, response: ServerResponse) => Promise<void>,
+  servePreview?: (request: IncomingMessage, response: ServerResponse) => Promise<void>,
 ): Promise<void> {
   const rejection = requestRejectionStatus(connection, req, admittedPeer)
   if (rejection !== undefined) {
@@ -110,6 +112,10 @@ async function handleControlRequest(
   const endpoint = endpointFromPath(CONTROL_RPC_PREFIX, new URL(req.url ?? '/', 'http://dsh.internal').pathname)
   if (req.method === 'GET' && endpoint === STATUS_STREAM_ENDPOINT && statusStream !== undefined) {
     await statusStream.handle(res)
+    return
+  }
+  if ((req.method === 'GET' || req.method === 'HEAD') && endpoint === 'workspace.preview/api/file' && servePreview) {
+    await servePreview(req, res)
     return
   }
   const download = req.method === 'GET' ? DOWNLOAD_TICKET_PATH.exec(endpoint ?? '') : null

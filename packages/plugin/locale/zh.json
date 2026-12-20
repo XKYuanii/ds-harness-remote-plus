@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "DS Harness Remote",
-    "description": "基于 P2P 网络，使用端到端加密远程访问 DeepSeek Harness、CodeX、Claude Code、Pi 等工作区，支持Web和移动端。",
+    "title": "DS Harness Remote Plus",
+    "description": "DS Harness Remote 社区分支，保留原有连接方式，增强桌面端远程文件预览、按需播放和本机听写分流。",
     "detail": "locale/README.zh.md"
   }
 }

@@ -334,6 +334,9 @@ describe('TypertGatewaySwitch', () => {
     target.install()
     target.selectRemote(remote)
 
+    await expect(gateway.invoke({ namespace: 'dshEars', method: 'transcribe', args: {} })).resolves.toBe('local-invoke')
+    await expect(gateway.dispatchRpc('dshEars/transcribe', { args: {} }, signal)).resolves.toEqual({ ok: true, value: 'local-dispatch' })
+    await expect(values(await gateway.openWireStream('dshEars/stream', { args: {} }, signal))).resolves.toEqual(['local-open'])
     await expect(gateway.invoke({ namespace: 'dynamicCordisRunner', method: 'inventory', args: {} }))
       .resolves.toBe('local-invoke')
     await expect(values(await gateway.stream({ namespace: 'dynamicCordisRunner', method: 'events', args: {} })))

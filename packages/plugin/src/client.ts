@@ -33,6 +33,7 @@ import { createPluginRouteCatalogGuard, createPluginRouteFetch } from './plugin-
 import { DEFAULT_SIDEBAR_ENTRY, type SidebarEntryStyle } from './sidebar-entry.js'
 import type { StatusFeed } from './status-stream.js'
 import { createStatusFeed } from './status-stream.js'
+import { installRemoteImages } from './client/remote-images.js'
 import { installWorkspaceDownload, type WorkspaceDownloadMenus } from './client/workspace-download.js'
 import { installMessageFilePreview, type MessageFileConversation, type MessageFileSidebar } from './client/message-file-preview.js'
 import { createLanWebProbe } from './client/lan-web.js'
@@ -469,6 +470,9 @@ window.__ModuleLoader__.load({
             console.warn('ds-harness-remote: status event stream unavailable, polling status instead:', reason)
           },
         })
+      if (!isHostcTunnel && document.baseURI?.startsWith('dsh-app://app/')) {
+        ctx.effect(() => installRemoteImages(React, require, statusFeed, document.baseURI, ctx), 'ds-harness-remote: workspace images')
+      }
       ctx.inject(['fileUpload'], uploadContext => {
         const service = uploadContext.get<UploadService>('fileUpload')
         if (service === undefined || isHostcTunnel || typeof originalPluginFetch !== 'function') return
@@ -480,7 +484,7 @@ window.__ModuleLoader__.load({
       if (!isHostcTunnel) ctx.inject(['contextMenus'], menuContext => {
         const menus = menuContext.get<WorkspaceDownloadMenus>('contextMenus')
         if (typeof menus?.register !== 'function') return
-        menuContext.effect(() => installWorkspaceDownload(menus, statusFeed, control, t), 'ds-harness-remote: stream original files')
+        menuContext.effect(() => installWorkspaceDownload(menus, statusFeed, control, t, { ctx: menuContext as typeof ctx, React }), 'ds-harness-remote: stream original files')
       })
       ctx.inject(['uiConversation', 'sidebarRight'], previewContext => {
         const conversation = previewContext.get<MessageFileConversation>('uiConversation')

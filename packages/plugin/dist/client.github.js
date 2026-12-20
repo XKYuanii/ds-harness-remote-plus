@@ -1727,8 +1727,8 @@ Minimum version required to store current data is: ` + bestVersion + `.
       let signal = AbortSignal.any([init?.signal ?? source?.signal ?? new AbortController().signal, AbortSignal.timeout(6e4)]), status = await control("status", {}, signal);
       if (status.mode !== "remote" || !status.connected) throw new Error2("Remote Host is disconnected. Reconnect before uploading a file.");
       if (status.backend !== void 0 && status.backend !== "harness" && status.backend !== "codex") throw new Error2("Remote attachment receipts require a Harness or CodeX session.");
-      let sessionId = url.searchParams.get("sessionId"), mediaType = url.searchParams.get("mediaType");
-      if (!sessionId || mediaType !== null && !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mediaType))
+      let sessionId = url.searchParams.get("sessionId"), mediaType2 = url.searchParams.get("mediaType");
+      if (!sessionId || mediaType2 !== null && !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mediaType2))
         throw new Error2("A Session and a supported image media type, when provided, are required.");
       let reader = (source ? new Request(source, init) : new Request(url, init)).body?.getReader(), abortRead = () => {
         reader?.cancel(signal.reason).catch(() => {
@@ -1752,10 +1752,10 @@ Minimum version required to store current data is: ` + bestVersion + `.
       let binary = "";
       for (let chunk of chunks) for (let i = 0; i < chunk.length; i += 32768) binary += String.fromCharCode(...chunk.subarray(i, i + 32768));
       let result = await control("plugin.route", { route: "api/session/uploadFileBinary", targetDeviceId: status.target?.deviceId, body: {
-        endpoint: mediaType === null ? "file" : "image",
+        endpoint: mediaType2 === null ? "file" : "image",
         payload: {
           sessionId,
-          ...mediaType === null ? {} : { mediaType },
+          ...mediaType2 === null ? {} : { mediaType: mediaType2 },
           data: btoa(binary),
           ...url.searchParams.has("name") ? { name: url.searchParams.get("name") } : {}
         }
@@ -10029,7 +10029,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     return signal?.aborted === !0 ? !0 : typeof error == "object" && error !== null && error.name === "AbortError";
   }
   function createPluginRouteFetch(original, baseUrl, options = {}) {
-    let routeUrl = new URL("api/bot", baseUrl), nextRpcId = 0, control = async (method, payload, signal) => {
+    let routeUrl = new URL("api/bot", baseUrl), desktop = baseUrl.startsWith("dsh-app://app/"), hostInfo = new URL("api/present.host", baseUrl).pathname, localFileRoutes = new Set(["present.open", "changes.open", "changes.diff", "changes.summary", "file"].map((name) => new URL("api/" + name, baseUrl).pathname)), nextRpcId = 0, control = async (method, payload, signal) => {
       let rpcId = `plugin-route-${++nextRpcId}`, response;
       try {
         response = await original(new URL(`${CONTROL_RPC_PREFIX.slice(1)}/${method}`, baseUrl), {
@@ -10062,8 +10062,8 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       return envelope.result.value;
     };
     return async (input, init) => {
-      let requestUrl = new URL(input instanceof Request ? input.url : String(input), baseUrl);
-      if ((init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase() !== "POST" || requestUrl.href !== routeUrl.href) return original(input, init);
+      let requestUrl = new URL(input instanceof Request ? input.url : String(input), baseUrl), method = init?.method ?? (input instanceof Request ? input.method : "GET"), desktopFile = desktop && requestUrl.protocol === routeUrl.protocol && requestUrl.host === routeUrl.host && (requestUrl.pathname === hostInfo || localFileRoutes.has(requestUrl.pathname));
+      if (!desktopFile && (method.toUpperCase() !== "POST" || requestUrl.href !== routeUrl.href)) return original(input, init);
       let lifetime = (init?.signal !== void 0 ? init.signal ?? void 0 : input instanceof Request ? input.signal : void 0) ?? AbortSignal.timeout(45e3);
       try {
         if (lifetime.throwIfAborted(), options.isLanWeb && await options.isLanWeb(lifetime)) return original(input, init);
@@ -10083,6 +10083,8 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         }
         if (lifetime.throwIfAborted(), !isRecord(status)) throw new PluginRouteFailure("remote-plugin/authority-unavailable", "The Remote plugin route authority is unavailable.");
         if (status.mode === "local") return original(input, init);
+        if (desktopFile)
+          return requestUrl.pathname === hostInfo ? Response.json({ name: "Remote", available: !1, fileManager: null }, { headers: { "Cache-Control": "no-store" } }) : new Response("Remote paths cannot be opened on the local desktop.", { status: 422 });
         if (status.mode !== "remote") throw new PluginRouteFailure("remote-plugin/authority-unavailable", "The Remote plugin route authority is unavailable.");
         if (status.connected !== !0) throw new PluginRouteFailure("remote-plugin/disconnected", "The Remote Host is disconnected. Reconnect to load DS Bot.");
         if (!isRecord(status.remoteFeatures) || status.remoteFeatures.pluginRoute !== !0) throw new PluginRouteFailure("remote-plugin/host-unsupported", "The selected Host does not support plugin route forwarding. Update and reload Remote on the Host, then reconnect.");
@@ -10286,36 +10288,578 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     };
   }
 
+  // packages/plugin/src/client/remote-images.ts
+  init_page_globals();
+
+  // packages/plugin/src/client/remote-file.ts
+  init_page_globals();
+  var audio = ["mp3", "wav", "ogg", "oga", "opus", "m4a", "aac", "flac"], video = ["webm", "mp4", "m4v", "ogv", "mov", "mkv"], previewRoute = "ds-harness-remote/workspace.preview/api/file";
+  function remoteDevice(status) {
+    if (!(status?.mode !== "remote" || status.backend !== "harness" || !status.connected) && !(status.target && status.target.deviceId !== status.connectedTargetDeviceId))
+      return status.connectedTargetDeviceId || void 0;
+  }
+  function fileUrl(file, mode) {
+    let url = new URL(previewRoute, pageDocument.baseURI);
+    return url.searchParams.set("target", file.targetDeviceId), url.searchParams.set("session", file.sessionId), url.searchParams.set("path", file.path), mode && url.searchParams.set(mode, "1"), url.href;
+  }
+  function remoteFile(target, device) {
+    if (!device) return;
+    let { path, sessionId } = target;
+    if (target.url) {
+      let route = new URL(previewRoute, pageDocument.baseURI);
+      if (!URL.canParse(target.url, pageDocument.baseURI)) return;
+      let url = new URL(target.url, pageDocument.baseURI);
+      if (url.protocol === route.protocol && url.host === route.host && url.pathname === route.pathname) {
+        if (url.searchParams.get("target") !== device) return;
+        let session = url.searchParams.get("session");
+        if (!session || sessionId && sessionId !== session) return;
+        sessionId = session, path = url.searchParams.get("path") ?? void 0;
+      }
+    }
+    if (!(!sessionId || !path || path.includes("\0") || /^[a-z][\w+.-]*:/iu.test(path) && !/^[a-z]:[\\/]/iu.test(path)))
+      return { path, sessionId, targetDeviceId: device };
+  }
+  function sidebarTarget(address, sessionId) {
+    let match = /^dsh-resource:\/\/file\/(absolute|session)\/([^?#]+)/u.exec(address);
+    if (match)
+      try {
+        let segments = match[2].split("/").map(decodeURIComponent);
+        if (match[1] === "session") {
+          if (segments.shift() !== sessionId) return;
+        } else /^[a-z]:$/iu.test(segments[0]) || segments.unshift("");
+        return { path: segments.join("/"), sessionId };
+      } catch {
+        return;
+      }
+  }
+  function mediaType(path) {
+    let ext = /\.([a-z0-9]+)$/iu.exec(path)?.[1].toLowerCase();
+    return ext && audio.includes(ext) ? "audio" : ext && video.includes(ext) ? "video" : void 0;
+  }
+  function imageFile(path) {
+    return /\.(?:a?png|jpe?g|gif|webp|bmp|ico|avif)$/iu.test(path);
+  }
+  function sizeText(bytes) {
+    let n = Math.min(4, Math.floor(Math.log2(Math.max(1, bytes)) / 10));
+    return (bytes / 1024 ** n).toFixed(n ? 1 : 0) + " " + ["B", "KiB", "MiB", "GiB", "TiB"][n];
+  }
+  async function fileInfo(file, signal) {
+    let response = await page.fetch(fileUrl(file, "info"), {
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal
+    });
+    if (!response.ok) throw new Error2("Remote file unavailable");
+    let info = await response.json();
+    if (!info || !Number.isSafeInteger(info.bytes) || info.bytes < 0 || typeof info.absolutePath != "string" || !info.absolutePath)
+      throw new Error2("Invalid remote file metadata");
+    return info;
+  }
+  function fileLabels(zh2) {
+    return zh2 ? {
+      file: "\u8FDC\u7A0B\u6587\u4EF6\u8BE6\u60C5",
+      path: "\u590D\u5236\u8FDC\u7A0B\u8DEF\u5F84",
+      folder: "\u590D\u5236\u8FDC\u7A0B\u6587\u4EF6\u5939\u8DEF\u5F84",
+      media: "\u8FDC\u7A0B\u64AD\u653E",
+      full: "\u52A0\u8F7D\u539F\u56FE",
+      reveal: "\u5728\u8FDC\u7A0B\u6587\u4EF6\u6811\u4E2D\u5B9A\u4F4D",
+      copied: "\u5DF2\u590D\u5236",
+      failed: "\u65E0\u6CD5\u8BBF\u95EE\u8FDC\u7A0B\u6587\u4EF6\uFF0C\u8BF7\u68C0\u67E5\u8FDE\u63A5\u548C\u5DE5\u4F5C\u533A\u6743\u9650\u3002",
+      copyFailed: "\u65E0\u6CD5\u590D\u5236\u8FDC\u7A0B\u8DEF\u5F84\u3002",
+      unsupported: "\u65E0\u6CD5\u64AD\u653E\u6B64\u683C\u5F0F\u6216\u8BFB\u53D6\u8FDC\u7A0B\u5A92\u4F53\uFF0C\u53EF\u4E0B\u8F7D\u539F\u6587\u4EF6\u540E\u5728\u672C\u673A\u6253\u5F00\u3002",
+      save: "\u5728\u672C\u673A\u53E6\u5B58\u4E3A\u2026",
+      close: "\u5173\u95ED",
+      loading: "\u6B63\u5728\u8BFB\u53D6\u8FDC\u7A0B\u6587\u4EF6\u4FE1\u606F\u2026"
+    } : {
+      file: "Remote file details",
+      path: "Copy remote path",
+      folder: "Copy remote folder path",
+      media: "Play remote media",
+      full: "Load full image",
+      reveal: "Show in remote file tree",
+      copied: "Copied",
+      failed: "Cannot access the remote file. Check the connection and workspace permissions.",
+      copyFailed: "Could not copy the remote path.",
+      unsupported: "Cannot stream this file. Download the original to open it locally.",
+      save: "Save as on this device\u2026",
+      close: "Close",
+      loading: "Reading remote file information\u2026"
+    };
+  }
+
+  // packages/plugin/src/client/remote-images.ts
+  var sessionPrefix = "dsh-resource://file/session/", documentSlot = "sidebar.right.tab.document", markdownKey = "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/markdown";
+  function imageMode(status) {
+    if (!status) return "pending";
+    if (status.mode === "local" || status.backend && status.backend !== "harness") return "native";
+    let id = remoteDevice(status);
+    return id ? "remote:" + id : "pending";
+  }
+  function chatSource(files) {
+    try {
+      let root = files.resourceAddress?.("");
+      if (!root?.startsWith(sessionPrefix)) return;
+      let slash = root.indexOf("/", sessionPrefix.length);
+      return slash <= sessionPrefix.length ? void 0 : {
+        session: decodeURIComponent(root.slice(sessionPrefix.length, slash)),
+        directory: decodeURIComponent(root.slice(slash + 1))
+      };
+    } catch {
+      return;
+    }
+  }
+  function resolveImagePath(directory, path) {
+    let relative = path.replace(/\\/g, "/"), absolute = /^(?:[a-z]:)?\//i;
+    if (!relative || /^\/\//.test(relative) || /[\x00-\x1f\x7f:]/.test(relative.replace(/^[a-z]:\//i, ""))) return;
+    let base = directory.replace(/\\/g, "/").replace(/\/+$/, ""), candidate = absolute.test(relative) || !directory ? relative : base + "/" + relative, root = candidate.match(absolute)?.[0] ?? "", parts = [];
+    for (let part of candidate.slice(root.length).split("/"))
+      if (!(!part || part === ".")) {
+        if (part !== "..") parts.push(part);
+        else if (!parts.pop()) return;
+      }
+    if (!(!parts.length || candidate.startsWith("//")))
+      return root + parts.join("/");
+  }
+  function remoteImageUrl(mode, source, path, full = !1) {
+    if (!source?.session || !mode.startsWith("remote:") || !imageFile(path)) return;
+    let resolved = resolveImagePath(source.directory, path);
+    if (resolved)
+      return fileUrl(
+        { sessionId: source.session, path: resolved, targetDeviceId: mode.slice(7) },
+        full ? "full" : void 0
+      );
+  }
+  function largeImageAction(mode, session, labels, open) {
+    let abort = new page.AbortController(), { signal } = abort, failed = (event) => {
+      if (event.cancelBubble || !(event.target instanceof page.HTMLImageElement)) return;
+      let img = event.target, button = img.closest("button");
+      if (!button || !img.src) return;
+      let src = img.src, file = remoteFile({ url: src, sessionId: session }, mode.slice(7));
+      if (!file || !imageFile(file.path) || new URL(src).searchParams.has("full")) return;
+      event.stopPropagation();
+      let description = img.alt || file.path;
+      img.alt = labels.failed + " \xB7 " + description, button.disabled = !0, fileInfo(file, signal).then(({ bytes }) => {
+        signal.aborted || !img.isConnected || img.src !== src || bytes <= 10 * 1024 * 1024 || (button.disabled = !1, img.alt = button.title = `${labels.open} \xB7 ${sizeText(bytes)} \xB7 ${description}`, button.addEventListener("click", (e) => {
+          e.stopPropagation(), open(fileUrl(file, "full"), description);
+        }, { signal, capture: !0 }));
+      }).catch(() => {
+      });
+    };
+    return pageDocument.addEventListener("error", failed, { signal, capture: !0 }), () => abort.abort();
+  }
+  function installRemoteImages(React, require2, feed, base, ctx) {
+    if (!base.startsWith("dsh-app://app/")) return () => {
+    };
+    let ui;
+    try {
+      ui = require2("@deepseek-ai/dsh-client-ui-primitives/client");
+    } catch {
+      return () => {
+      };
+    }
+    if (!ui) return () => {
+    };
+    let { MarkdownDelegateProvider: Provider, MarkdownText, ImageLightbox } = ui;
+    if (typeof Provider != "function" || !MarkdownText || !ImageLightbox) return () => {
+    };
+    let snapshot = () => imageMode(feed.getSnapshot()), useMode = () => React.useSyncExternalStore(feed.subscribe, snapshot, snapshot);
+    function RemoteMarkdown(props) {
+      let mode = useMode(), files = props.fileImages, source = React.useMemo(() => files && chatSource(files), [files]), preview = React.useMemo(() => mode === "native" || !files?.resourceAddress ? void 0 : {
+        ...files,
+        resolve: (path) => remoteImageUrl(mode, source, path)
+      }, [mode, source, files]), [opened, show] = React.useState(void 0), close = React.useCallback(() => show(void 0), []);
+      React.useEffect(() => {
+        if (!(!preview || !source || !mode.startsWith("remote:")))
+          return largeImageAction(mode, source.session, preview.labels, (src, alt) => {
+            snapshot() === mode && show({ preview, src, alt });
+          });
+      }, [mode, preview, source]);
+      let openFile = React.useCallback((path, options) => {
+        if (!(mode === "pending" || snapshot() !== mode)) {
+          if (preview && options?.line === void 0 && imageFile(path)) {
+            let src = remoteImageUrl(mode, source, path, !0);
+            src && show({ preview, src, alt: path });
+            return;
+          }
+          props.openFile?.(path, options);
+        }
+      }, [preview, mode, source, props.openFile]), body = React.createElement(Provider, preview ? { ...props, fileImages: preview, openFile: props.openFile ? openFile : void 0 } : props);
+      return React.createElement(
+        React.Fragment,
+        null,
+        body,
+        preview && opened?.preview === preview ? React.createElement(ImageLightbox, {
+          src: opened.src,
+          alt: opened.alt,
+          labels: preview.labels,
+          onClose: close,
+          contextMenuProps: props.getTriggerProps?.({
+            kind: "image",
+            url: opened.src,
+            path: new URL(opened.src).searchParams.get("path") ?? void 0
+          })
+        }) : null
+      );
+    }
+    function RemoteText(props) {
+      let mode = useMode(), images = props.pathImages, pathImages = React.useMemo(() => !images || mode === "native" ? images : {
+        resolve(path) {
+          let src = images.resolve(path);
+          return src?.startsWith("dsh-app://app/api/file?") ? void 0 : src;
+        }
+      }, [images, mode]);
+      return React.createElement(MarkdownText, { ...props, pathImages });
+    }
+    function DocumentMarkdown(props) {
+      let original = ctx.slots.entries?.(documentSlot).find((entry) => entry.options.key === markdownKey && !entry.options.priority)?.component, mode = useMode(), { sessionId } = props, path = props.useResource(props.resourceAddress).value?.absolutePath?.replace(/\\/g, "/"), { getTriggerProps } = props.useContextMenu(), directory = path?.slice(0, path.lastIndexOf("/") + 1), files = React.useMemo(() => {
+        if (!directory || !sessionId || mode === "native" || !sidebarTarget(props.resourceAddress, sessionId)) return;
+        let fileDrag = ctx.get("fileDrag")?.actions, t = ctx.get("locale")?.bind("chat");
+        if (!(!fileDrag || !t))
+          return {
+            fileDrag,
+            resolve: () => {
+            },
+            resourceAddress: (path2) => {
+              let file = path2 ? resolveImagePath(directory, path2) : directory;
+              return file ? sessionPrefix + encodeURIComponent(sessionId) + "/" + file.split("/").map(encodeURIComponent).join("/") : "";
+            },
+            labels: {
+              open: t("image.open"),
+              failed: t("image.failed"),
+              loading: t("image.loading"),
+              dialog: t("image.dialog"),
+              close: t("image.close")
+            }
+          };
+      }, [directory, sessionId, props.resourceAddress, mode]);
+      if (!original) return null;
+      let body = React.createElement(original, props);
+      return !files || !directory ? body : React.createElement(RemoteMarkdown, {
+        fileImages: files,
+        openFile(path2, options) {
+          let address = files.resourceAddress(path2);
+          address && snapshot() === mode && ctx.get("sidebarRight")?.openResource(address, options ? { params: options } : void 0);
+        },
+        getTriggerProps({ kind, path: path2, ...other }) {
+          return getTriggerProps({ kind, value: { ...other, sessionId, path: path2 && resolveImagePath(directory, path2) } });
+        }
+      }, body);
+    }
+    let dispose, cleanup = () => {
+      ui.MarkdownDelegateProvider === RemoteMarkdown && (ui.MarkdownDelegateProvider = Provider), ui.MarkdownText === RemoteText && (ui.MarkdownText = MarkdownText), typeof dispose == "function" && dispose();
+    };
+    try {
+      ui.MarkdownText = RemoteText, ui.MarkdownDelegateProvider = RemoteMarkdown, ctx.slots.entries && (dispose = ctx.slots.inject(documentSlot, () => ctx.slots.entries?.(documentSlot).some((entry) => entry.options.key === markdownKey && (entry.options.priority ?? 0) < 0) ? () => {
+      } : ctx.slots.register({
+        name: documentSlot,
+        key: markdownKey,
+        priority: -1,
+        locale: "documentMarkdown"
+      }, DocumentMarkdown)));
+    } catch {
+      cleanup();
+    }
+    return cleanup;
+  }
+
   // packages/plugin/src/client/workspace-download.ts
   init_page_globals();
-  function installWorkspaceDownload(menus, status, control, t) {
+
+  // packages/plugin/src/client/remote-file-dialog.ts
+  init_page_globals();
+  function showFileDetails(file, labels, downloadLabel, download, current, revealFolder) {
+    let dialog = pageDocument.createElement("dialog");
+    dialog.setAttribute("aria-label", labels.file), dialog.style.cssText = "box-sizing:border-box;max-width:min(90vw,620px);width:100%;max-height:85vh;padding:20px;border:1px solid #8885;border-radius:14px;color:inherit;background:var(--bg-primary,Canvas);box-shadow:0 16px 60px #0003;overflow:auto";
+    let controller = new AbortController(), { signal } = controller;
+    function close() {
+      if (signal.aborted) return;
+      controller.abort(), dialog.close(), dialog.remove();
+      let media = dialog.querySelector("audio,video");
+      media && (media.pause(), media.removeAttribute("src"), media.load()), dialog.querySelector("img")?.removeAttribute("src");
+    }
+    dialog.addEventListener("close", close);
+    let heading = pageDocument.createElement("div");
+    heading.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px";
+    let title = pageDocument.createElement("strong");
+    title.textContent = labels.file;
+    let path = pageDocument.createElement("p");
+    path.style.cssText = "overflow-wrap:anywhere;user-select:text;font-size:14px", path.textContent = file.path;
+    let message = pageDocument.createElement("p");
+    message.setAttribute("role", "status"), message.style.cssText = "font-size:13px;opacity:0.85", message.textContent = labels.loading;
+    let preview = pageDocument.createElement("div"), actions = pageDocument.createElement("div");
+    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
+    let button = (container, label, run) => {
+      let item = pageDocument.createElement("button");
+      return item.type = "button", item.textContent = label, item.style.cssText = "background:transparent;color:inherit;cursor:pointer;border:1px solid #8885;border-radius:8px;padding:6px 10px;font-size:13px", item.onclick = async () => {
+        if (signal.aborted || !current()) return close();
+        item.disabled = !0;
+        try {
+          await run();
+        } catch (error) {
+          !signal.aborted && !(error instanceof DOMException && error.name === "AbortError") && (message.textContent = labels.failed);
+        } finally {
+          item.disabled = !1;
+        }
+      }, container.append(item), item;
+    };
+    return heading.append(title), button(heading, labels.close, close), dialog.append(heading, path, message, preview, actions), pageDocument.body.append(dialog), dialog.showModal(), fileInfo(file, signal).then((info) => {
+      if (signal.aborted || !current()) return close();
+      path.textContent = info.absolutePath;
+      let size = sizeText(info.bytes);
+      message.textContent = size;
+      let copy = async (text) => {
+        try {
+          await page.navigator.clipboard.writeText(text), message.textContent = size + " \xB7 " + labels.copied;
+        } catch {
+          message.textContent = labels.copyFailed;
+        }
+      };
+      button(actions, labels.path, () => copy(info.absolutePath));
+      let folder = info.absolutePath.replace(/[^/\\]+$/u, "");
+      if (folder) {
+        button(actions, labels.folder, () => copy(folder));
+        let reveal = revealFolder(folder);
+        reveal && button(actions, labels.reveal, () => {
+          reveal(), close();
+        });
+      }
+      button(actions, downloadLabel, download);
+      let picker = page.showSaveFilePicker;
+      typeof picker == "function" && button(actions, labels.save, async () => {
+        let handle = await picker.call(page, { suggestedName: info.absolutePath.split(/[/\\]/u).pop() || "download" });
+        if (signal.aborted || !current()) return;
+        let response = await page.fetch(fileUrl(file, "download"), { signal, cache: "no-store", redirect: "error", referrerPolicy: "no-referrer" });
+        if (response.status !== 200 || !response.body) throw new Error2("Remote file unavailable");
+        let writable = await handle.createWritable();
+        await response.body.pipeTo(writable, { signal });
+      });
+      let type = mediaType(file.path);
+      if (type) {
+        let media = pageDocument.createElement(type);
+        media.controls = !0, media.setAttribute("controlsList", "nodownload"), media.preload = "none", media.style.cssText = "width:100%;max-height:48vh", media.onerror = () => {
+          message.textContent = labels.unsupported;
+        }, media.src = fileUrl(file), preview.append(media);
+      } else if (imageFile(file.path)) {
+        let load = button(actions, labels.full, () => {
+          let image = pageDocument.createElement("img");
+          image.alt = info.absolutePath.split(/[/\\]/u).pop() ?? "", image.style.cssText = "max-width:100%;max-height:50vh;object-fit:contain", image.referrerPolicy = "no-referrer", image.onerror = () => {
+            message.textContent = labels.failed, image.remove(), load.hidden = !1;
+          }, image.src = fileUrl(file, "full"), preview.append(image), load.hidden = !0;
+        });
+      }
+    }).catch(() => {
+      signal.aborted || (message.textContent = labels.failed);
+    }), close;
+  }
+
+  // packages/plugin/src/client/remote-file-sidebar.ts
+  init_page_globals();
+  var mediaKey = "ds-harness-remote.media", bodySlot = "sidebar.right.tab.document";
+  function remoteFolder(host, session, folder) {
+    let tree = host?.ctx.get("sidebarRight"), sessions = host?.ctx.get("sessions");
+    if (!tree?.mounted || !tree.openTab || !sessions?.list) return;
+    let path = folder.replaceAll("\\", "/");
+    if (path.startsWith("//") || path.split("/").includes("..")) return;
+    let available = () => {
+      if (tree.mounted.getSnapshot() !== session) return !1;
+      let state = sessions.list.getSnapshot(), row = state.byId?.[session], cwd = state.projectionsBySession?.[session]?.values?.workingDirectory ?? row?.projectionValues?.workingDirectory ?? row?.cwd;
+      if (!cwd || typeof cwd != "string") return !1;
+      let root = cwd.replaceAll("\\", "/").replace(/\/*$/u, "/");
+      return /^[a-z]:\//iu.test(root) ? path.toLowerCase().startsWith(root.toLowerCase()) : path.startsWith(root);
+    };
+    if (available())
+      return () => {
+        if (!available()) throw new Error2("Session changed");
+        tree.openTab("files", { params: { path } });
+      };
+  }
+  function installRemoteDrag(actions, status) {
+    let original = actions.prepare, prepare = async (source, signal) => {
+      let snapshot = status.getSnapshot();
+      if (snapshot?.mode === "remote" && snapshot.backend === "harness" && source.resourceAddress?.startsWith("dsh-resource://file/")) {
+        let device = remoteDevice(snapshot);
+        if (!device || source.kind === "url" && !source.url?.startsWith("blob:") && !remoteFile({ url: source.url }, device))
+          throw new Error2("Remote drag source unavailable");
+        return original.call(actions, { ...source, resourceAddress: void 0 }, signal);
+      }
+      return original.call(actions, source, signal);
+    };
+    return actions.prepare = prepare, () => {
+      actions.prepare === prepare && (actions.prepare = original);
+    };
+  }
+  function installRemoteSidebar({ ctx, React }, status, details) {
+    let labels = () => fileLabels(ctx.locale.getLocale().active === "zh"), h = React.createElement, useDevice = () => React.useSyncExternalStore(status.subscribe, () => remoteDevice(status.getSnapshot()));
+    ctx.inject(["fileDrag"], (owner) => {
+      let actions = owner.get("fileDrag")?.actions;
+      typeof actions?.prepare == "function" && !Object.isFrozen(actions) && owner.effect(() => installRemoteDrag(actions, status), "ds-harness-remote: use remote bytes for file drag");
+    }), ctx.inject(["documentPreviews"], (owner) => {
+      let registry = owner.get("documentPreviews");
+      typeof registry?.register == "function" && owner.effect(() => {
+        let release, extensions = [...audio, ...video], unsubscribe = status.subscribe((state) => {
+          remoteDevice(state) ? release ??= registry.register({
+            id: mediaKey,
+            title: () => labels().media,
+            extensions,
+            binaryExtensions: extensions,
+            loading: "renderer"
+          }) : (release?.(), release = void 0);
+        });
+        return () => {
+          unsubscribe(), release?.();
+        };
+      }, "ds-harness-remote: on-demand media preview");
+    });
+    let actionName = bodySlot + ".actions";
+    ctx.slots.inject(actionName, () => ctx.slots.register(
+      { name: actionName, id: "ds-harness-remote.file-info" },
+      function(props) {
+        let file = remoteFile({ sessionId: props.sessionId, path: props.absolutePath }, useDevice());
+        return file ? h("button", {
+          type: "button",
+          title: labels().file,
+          "aria-label": labels().file,
+          onClick: () => details(file),
+          style: { color: "inherit", cursor: "pointer", padding: "4px", background: "none", border: 0 }
+        }, h(
+          "svg",
+          { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, "aria-hidden": !0 },
+          h("circle", { cx: 12, cy: 12, r: 9 }),
+          h("path", { d: "M12 11v6M12 7v2" })
+        )) : null;
+      }
+    )), ctx.slots.inject(bodySlot, () => ctx.slots.register(
+      { name: bodySlot, key: mediaKey },
+      function(props) {
+        let device = useDevice(), target = sidebarTarget(props.resourceAddress, props.sessionId), file = target && remoteFile(target, device);
+        return !file || !mediaType(file.path) ? h("p", { role: "alert" }, labels().failed) : h(Player, { key: JSON.stringify([file, props.content.revision]), file, content: props.content });
+      }
+    ));
+    function Player({ file, content }) {
+      let [line, setLine] = React.useState(labels().loading), element = React.useRef(null), { targetDeviceId, path, sessionId } = file, loaded = React.useRef(content.loaded);
+      return loaded.current = content.loaded, React.useEffect(() => {
+        let source = { targetDeviceId, path, sessionId }, controller = new page.AbortController(), media = element.current;
+        return fileInfo(source, controller.signal).then((info) => {
+          controller.signal.aborted || remoteDevice(status.getSnapshot()) !== targetDeviceId || (setLine(sizeText(info.bytes)), loaded.current(info.version ?? String(info.bytes)), media.src = fileUrl(source));
+        }).catch(() => {
+          controller.signal.aborted || setLine(labels().failed);
+        }), () => {
+          controller.abort(), media.pause(), media.removeAttribute("src"), media.load();
+        };
+      }, [targetDeviceId, path, sessionId, content.revision]), h(
+        "div",
+        { style: { padding: "16px", textAlign: "center" } },
+        h(mediaType(file.path), {
+          ref: element,
+          controls: !0,
+          controlsList: "nodownload",
+          preload: "none",
+          playsInline: !0,
+          style: { width: "100%", maxHeight: "65vh" },
+          onError: () => setLine(labels().unsupported)
+        }),
+        h("p", { role: "status", style: { fontSize: "13px", opacity: 0.8 } }, line),
+        h("button", { type: "button", onClick: () => details(file), style: { cursor: "pointer", color: "inherit" } }, labels().file)
+      );
+    }
+  }
+
+  // packages/plugin/src/client/workspace-download.ts
+  function selectedFilePath(text) {
+    let path = text.trim();
+    if (/^(['"]).+\1$/u.test(path) && (path = path.slice(1, -1)), !path || path.length > 4096 || /[\x00-\x1f\x7f<>"|?*]/u.test(path)) return;
+    let rest = path.replaceAll("\\", "/").replace(/^[a-z]:\//iu, "/");
+    if (!(rest.includes(":") || rest.includes("//") || rest.split("/").includes("..")) && !(!/\.[\p{L}\d_-]{1,16}$/u.test(rest) || !rest.startsWith("/") && /\s/u.test(rest)))
+      return path;
+  }
+  function installWorkspaceDownload(menus, status, control, t, host) {
+    let desktop = typeof pageDocument < "u" && pageDocument.baseURI?.startsWith("dsh-app://app/"), labels = () => fileLabels(host?.ctx.locale.getLocale().active === "zh"), device = remoteDevice(status.getSnapshot()), lifetime = new AbortController(), dismiss, unsubscribe = status.subscribe((state) => {
+      let next = remoteDevice(state);
+      next !== device && (device = next, lifetime.abort(), lifetime = new AbortController(), dismiss?.(), dismiss = void 0, menus.close?.());
+    }), current = (file, signal) => !signal.aborted && remoteDevice(status.getSnapshot()) === file.targetDeviceId;
+    async function download(file, signal) {
+      if (!current(file, signal)) return;
+      let href;
+      if (status.getSnapshot()?.binaryWorkspaceDownload) {
+        let { ticket } = await control("workspace.download.ticket", file);
+        if (!current(file, signal)) return;
+        if (!/^[0-9a-f-]{36}$/u.test(ticket)) throw new Error2(t("downloadRemoteOriginalFailed"));
+        href = new URL("ds-harness-remote/workspace.download/" + ticket, pageDocument.baseURI).href;
+      } else if (desktop)
+        href = fileUrl(file, "download");
+      else throw new Error2(t("downloadRemoteOriginalFailed"));
+      let a = pageDocument.createElement("a");
+      a.href = href, a.download = "", a.referrerPolicy = "no-referrer", pageDocument.body.append(a);
+      try {
+        a.click();
+      } finally {
+        a.remove();
+      }
+    }
+    let details = (file) => {
+      let { signal } = lifetime;
+      current(file, signal) && (dismiss?.(), dismiss = showFileDetails(
+        file,
+        labels(),
+        t("downloadRemoteOriginal"),
+        () => download(file, signal),
+        () => current(file, signal),
+        (folder) => remoteFolder(host, file.sessionId, folder)
+      ));
+    };
+    desktop && host && installRemoteSidebar(host, status, details);
+    let onSelection = (event) => {
+      if (event.defaultPrevented || !remoteDevice(status.getSnapshot()) || !(event.target instanceof Element)) return;
+      let target = event.target;
+      if (target.closest('input,textarea,button,a,[contenteditable="true"]')) return;
+      let owner = target.closest("[data-conversation-session]"), sessionId = owner?.dataset.conversationSession, selection = pageDocument.getSelection();
+      if (!sessionId || !selection || selection.isCollapsed || selection.rangeCount !== 1 || !owner?.contains(selection.anchorNode) || !owner.contains(selection.focusNode) || !selection.containsNode(target, !0)) return;
+      let path = selectedFilePath(selection.toString());
+      path && (event.preventDefault(), menus.open?.({ kind: "file", value: { sessionId, path } }, { x: event.clientX, y: event.clientY }));
+    };
+    desktop && menus.open && pageDocument.addEventListener("contextmenu", onSelection);
     let disposers = ["file", "image"].map((target) => menus.register({
-      id: `ds-harness-remote.workspace-download.${target}`,
+      id: "ds-harness-remote.workspace-download." + target,
       target,
       order: 190,
-      resolve: ({ sessionId, path }) => {
-        let current = status.getSnapshot();
-        if (!sessionId || !path || current?.mode !== "remote" || current.backend !== "harness" || current.connected !== !0 || !current.binaryWorkspaceDownload) return [];
-        let targetDeviceId = current.connectedTargetDeviceId;
-        return targetDeviceId ? [{
+      resolve: (source) => {
+        let file = remoteFile(source, remoteDevice(status.getSnapshot()));
+        if (!file || !desktop && !status.getSnapshot()?.binaryWorkspaceDownload) return [];
+        let { signal } = lifetime, actions = [{
           id: "download-original",
+          icon: { key: "file-actions.download" },
           label: t("downloadRemoteOriginal"),
           failureLabel: t("downloadRemoteOriginalFailed"),
-          run: async () => {
-            let { ticket } = await control("workspace.download.ticket", { sessionId, path, targetDeviceId });
-            if (!/^[0-9a-f-]{36}$/u.test(ticket)) throw new Error2(t("downloadRemoteOriginalFailed"));
-            let a = pageDocument.createElement("a");
-            a.href = new URL(`ds-harness-remote/workspace.download/${ticket}`, pageDocument.baseURI).href, a.download = "", a.referrerPolicy = "no-referrer", pageDocument.body.append(a);
-            try {
-              a.click();
-            } finally {
-              a.remove();
+          run: () => download(file, signal)
+        }];
+        if (desktop) {
+          let l = labels();
+          actions.push({
+            id: "remote-path",
+            icon: { key: "open-in-app.copy" },
+            label: l.path,
+            failureLabel: l.copyFailed,
+            run: async () => {
+              if (!current(file, signal)) return;
+              let info = await fileInfo(file, signal);
+              current(file, signal) && (await page.navigator.clipboard.writeText(info.absolutePath), current(file, signal) && menus.notify?.(l.copied, !0));
             }
-          }
-        }] : [];
+          }, {
+            id: "remote-info",
+            icon: { key: "open-in-app.sidebar" },
+            label: mediaType(file.path) ? l.media : l.file,
+            failureLabel: l.failed,
+            run: async () => {
+              current(file, signal) && details(file);
+            }
+          });
+        }
+        return actions;
       }
     }));
     return () => {
+      lifetime.abort(), dismiss?.(), unsubscribe(), desktop && menus.open && pageDocument.removeEventListener("contextmenu", onSelection);
       for (let dispose of disposers) dispose();
     };
   }
@@ -10732,7 +11276,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             console.warn("ds-harness-remote: status event stream unavailable, polling status instead:", reason);
           }
         });
-        ctx.inject(["fileUpload"], (uploadContext) => {
+        !isHostcTunnel && pageDocument.baseURI?.startsWith("dsh-app://app/") && ctx.effect(() => installRemoteImages(React, require2, statusFeed, pageDocument.baseURI, ctx), "ds-harness-remote: workspace images"), ctx.inject(["fileUpload"], (uploadContext) => {
           let service = uploadContext.get("fileUpload");
           service === void 0 || isHostcTunnel || typeof originalPluginFetch != "function" || uploadContext.effect(
             () => installRemoteUploadCarrier(service, statusFeed, originalPluginFetch.bind(page), pageDocument.baseURI, t),
@@ -10740,7 +11284,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           );
         }), ctx.effect(() => () => statusFeed.close(), "ds-harness-remote: status stream"), ctx.effect(() => subscribeRemoteRecovery(statusFeed, () => ctx.connection.reconnect?.()), "ds-harness-remote: carrier recovery"), isHostcTunnel || ctx.inject(["contextMenus"], (menuContext) => {
           let menus = menuContext.get("contextMenus");
-          typeof menus?.register == "function" && menuContext.effect(() => installWorkspaceDownload(menus, statusFeed, control, t), "ds-harness-remote: stream original files");
+          typeof menus?.register == "function" && menuContext.effect(() => installWorkspaceDownload(menus, statusFeed, control, t, { ctx: menuContext, React }), "ds-harness-remote: stream original files");
         }), ctx.inject(["uiConversation", "sidebarRight"], (previewContext) => {
           let conversation = previewContext.get("uiConversation"), sidebar = previewContext.get("sidebarRight");
           typeof conversation?.binding != "function" || typeof sidebar?.openResource != "function" || previewContext.effect(() => installMessageFilePreview(statusFeed, conversation, sidebar), "ds-harness-remote: message file preview");

@@ -7337,11 +7337,11 @@ function createCipher2(cipher) {
   }
   return null;
 }
-function createAEADCipher(id7, name2, block, kx, constants9, hash22 = "sha256") {
+function createAEADCipher(id7, name2, block2, kx, constants9, hash22 = "sha256") {
   const cipher = new AEADCipher();
   cipher.id = id7;
   cipher.name = name2;
-  cipher.blockAlgorithm = block;
+  cipher.blockAlgorithm = block2;
   cipher.kx = kx;
   cipher.hashAlgorithm = hash22;
   cipher.keyLength = constants9.K_LEN;
@@ -10125,13 +10125,13 @@ function settledState(event2, current, done) {
     );
   });
 }
-function baselineTransports(baseline) {
-  if (!baseline) return [];
+function baselineTransports(baseline2) {
+  if (!baseline2) return [];
   return [
-    ...[...baseline.transceivers.states.values()].map(
+    ...[...baseline2.transceivers.states.values()].map(
       ({ transceiver }) => transceiver.dtlsTransport
     ),
-    baseline.sctp.dtlsTransport
+    baseline2.sctp.dtlsTransport
   ].filter((transport) => !!transport);
 }
 function replaceSet(target3, source) {
@@ -15990,24 +15990,24 @@ var init_lib = __esm({
         [red.header, offset2] = RedHeader.deSerialize(buf);
         red.header.fields.forEach(({ blockLength: blockLength2, timestampOffset: timestampOffset2, blockPT }) => {
           if (blockLength2 && timestampOffset2) {
-            const block = buf.subarray(offset2, offset2 + blockLength2);
-            red.blocks.push({ block, blockPT, timestampOffset: timestampOffset2 });
+            const block2 = buf.subarray(offset2, offset2 + blockLength2);
+            red.blocks.push({ block: block2, blockPT, timestampOffset: timestampOffset2 });
             offset2 += blockLength2;
           } else {
-            const block = buf.subarray(offset2);
-            red.blocks.push({ block, blockPT });
+            const block2 = buf.subarray(offset2);
+            red.blocks.push({ block: block2, blockPT });
           }
         });
         return red;
       }
       serialize() {
         this.header = new RedHeader();
-        for (const { timestampOffset: timestampOffset2, blockPT, block } of this.blocks) {
+        for (const { timestampOffset: timestampOffset2, blockPT, block: block2 } of this.blocks) {
           if (timestampOffset2) {
             this.header.fields.push({
               fBit: 1,
               blockPT,
-              blockLength: block.length,
+              blockLength: block2.length,
               timestampOffset: timestampOffset2
             });
           } else {
@@ -16015,8 +16015,8 @@ var init_lib = __esm({
           }
         }
         let buf = this.header.serialize();
-        for (const { block } of this.blocks) {
-          buf = Buffer.concat([buf, block]);
+        for (const { block: block2 } of this.blocks) {
+          buf = Buffer.concat([buf, block2]);
         }
         return buf;
       }
@@ -16107,7 +16107,7 @@ var init_lib = __esm({
       sequenceNumbers = [];
       push(red, base) {
         const packets = [];
-        red.blocks.forEach(({ blockPT, timestampOffset: timestampOffset2, block }, i) => {
+        red.blocks.forEach(({ blockPT, timestampOffset: timestampOffset2, block: block2 }, i) => {
           const sequenceNumber = uint16Add(
             base.header.sequenceNumber,
             -(red.blocks.length - (i + 1))
@@ -16122,7 +16122,7 @@ var init_lib = __esm({
                   sequenceNumber,
                   marker: true
                 }),
-                block
+                block2
               )
             );
           } else {
@@ -16135,7 +16135,7 @@ var init_lib = __esm({
                   sequenceNumber,
                   marker: true
                 }),
-                block
+                block2
               )
             );
           }
@@ -28289,17 +28289,17 @@ var init_lib = __esm({
           (transceiver) => transceiver.mLineIndex === index && !transceiver.stopped
         ) ?? this.transceivers.find((transceiver) => transceiver.mLineIndex === index);
       }
-      restoreTransceiverOrder(baseline) {
+      restoreTransceiverOrder(baseline2) {
         const attachedLater = this.transceivers.filter(
-          (transceiver) => !baseline.includes(transceiver)
+          (transceiver) => !baseline2.includes(transceiver)
         );
         this.transceivers.splice(
           0,
           this.transceivers.length,
-          ...baseline,
+          ...baseline2,
           ...attachedLater
         );
-        baseline.forEach((t) => this.watchTransceiver(t));
+        baseline2.forEach((t) => this.watchTransceiver(t));
       }
       pushTransceiver(t) {
         this.watchTransceiver(t);
@@ -31619,21 +31619,21 @@ var init_lib = __esm({
        * `added` and transports in `speculative` were created after it; those no
        * restored owner uses stop.
        */
-      async restoreState(baseline, added, speculative, carried = /* @__PURE__ */ new Set(), notified = /* @__PURE__ */ new Set()) {
+      async restoreState(baseline2, added, speculative, carried = /* @__PURE__ */ new Set(), notified = /* @__PURE__ */ new Set()) {
         const removedTransports = this.transceivers.restoreNegotiationState(
-          baseline.transceivers,
+          baseline2.transceivers,
           added,
           (transceiver) => this.createdStates.get(transceiver),
           carried,
           notified
         );
         const live = this.transceivers.getTransceivers();
-        this.router.restoreRoutes(baseline.routes, {
+        this.router.restoreRoutes(baseline2.routes, {
           endpoints: new Set(live.flatMap((t) => [t.sender, t.receiver])),
           liveSenders: live.filter((t) => !t.stopped && !t.stopping).map((t) => t.sender)
         });
         const proposedSctp = this.sctp.sctpTransport?.dtlsTransport;
-        await this.sctp.restoreNegotiationState(baseline.sctp);
+        await this.sctp.restoreNegotiationState(baseline2.sctp);
         const inUse = this.transportsInUse({ includeStopped: true });
         for (const transport of /* @__PURE__ */ new Set([
           ...speculative,
@@ -64475,7 +64475,7 @@ function acpContentBlocks(content) {
 }
 function acpReplyImages(update) {
   for (const value of [update.content, update.rawOutput, update.output]) {
-    const images = acpContentBlocks(value).filter((block) => block.type === "image");
+    const images = acpContentBlocks(value).filter((block2) => block2.type === "image");
     if (images.length)
       return images;
   }
@@ -73500,8 +73500,8 @@ var MAX_COUNTER = /* @__PURE__ */ (() => 2 ** 32 - 1)();
 var U32_EMPTY = /* @__PURE__ */ Uint32Array.of();
 function runCipher(core, sigma, key, nonce, data2, output2, counter2, rounds) {
   const len = data2.length;
-  const block = new Uint8Array(BLOCK_LEN);
-  const b32 = u322(block);
+  const block2 = new Uint8Array(BLOCK_LEN);
+  const b32 = u322(block2);
   const isAligned = isLE2 && isAligned32(data2) && isAligned32(output2);
   const d32 = isAligned ? u322(data2) : U32_EMPTY;
   const o32 = isAligned ? u322(output2) : U32_EMPTY;
@@ -73514,7 +73514,7 @@ function runCipher(core, sigma, key, nonce, data2, output2, counter2, rounds) {
       const take = Math.min(BLOCK_LEN, len - pos);
       for (let j = 0, posj; j < take; j++) {
         posj = pos + j;
-        output2[posj] = data2[posj] ^ block[j];
+        output2[posj] = data2[posj] ^ block2[j];
       }
       pos += take;
     }
@@ -73538,7 +73538,7 @@ function runCipher(core, sigma, key, nonce, data2, output2, counter2, rounds) {
     }
     for (let j = 0, posj; j < take; j++) {
       posj = pos + j;
-      output2[posj] = data2[posj] ^ block[j];
+      output2[posj] = data2[posj] ^ block2[j];
     }
     pos += take;
   }
@@ -75883,7 +75883,7 @@ defineMethod("transform", [
 var DEFAULT_SIDEBAR_ENTRY = "compact";
 
 // packages/plugin/src/typert-gateway-contract.ts
-var LOCAL_ONLY_NAMESPACES = /* @__PURE__ */ new Set(["dynamicCordisRunner"]);
+var LOCAL_ONLY_NAMESPACES = /* @__PURE__ */ new Set(["dynamicCordisRunner", "dshEars"]);
 
 // packages/plugin/src/remote-rpc-limits.ts
 var MAX_ADDITIONAL_REMOTE_RPC_ENDPOINTS = 64;
@@ -76400,7 +76400,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12";
+var PLUGIN_VERSION = "0.6.12-plus.1";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -77742,10 +77742,351 @@ async function waitForCheck(connector, signal) {
   }
 }
 
+// packages/plugin/src/desktop-workspace-preview.ts
+import { Readable as PreviewStream } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
+// packages/plugin/src/workspace-download-peer.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+var officeResult = workspaceOfficeMetadataSchema.extend({
+  offset: external_exports.literal(0),
+  eof: external_exports.literal(true),
+  bytes: external_exports.number().int().positive().optional(),
+  data: external_exports.instanceof(Uint8Array),
+  missingFonts: external_exports.array(external_exports.string().min(1).max(256)).transform((fonts) => fonts.slice(0, 32))
+});
+var transferId = external_exports.string().uuid();
+var chunkRequest = external_exports.object({ transferId, index: external_exports.number().int().nonnegative() }).strict();
+var closeRequest = external_exports.object({ transferId }).strict();
+var fileIdentity = external_exports.object({
+  absolutePath: external_exports.string().min(1),
+  version: external_exports.string().min(1),
+  bytes: external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
+});
+var fileChunk = fileIdentity.extend({
+  offset: external_exports.number().int().nonnegative(),
+  data: external_exports.instanceof(Uint8Array),
+  eof: external_exports.boolean()
+});
+var WorkspaceDownloadPeer = class {
+  constructor(read, limit, render) {
+    this.read = read;
+    this.limit = limit;
+    this.render = render;
+  }
+  active = /* @__PURE__ */ new Map();
+  opening = 0;
+  closed = false;
+  async open(input4) {
+    if (this.closed) throw new RpcError("TRANSPORT_CLOSED", "The download connection is closed.");
+    const { sessionId, path, chunkBytes: chunkBytes2, office } = workspaceDownloadOpenSchema.parse(input4);
+    this.prune();
+    if (this.opening + this.active.size >= MAX_ACTIVE_TRANSFERS_PER_DIRECTION) {
+      throw new RpcError("RATE_LIMITED", "Too many workspace downloads are active.");
+    }
+    const args = { workspaceFileScopeId: sessionId, path };
+    this.opening += 1;
+    try {
+      const file2 = fileIdentity.parse(unwrap(await this.read("stat", args)));
+      let pdf;
+      let metadata;
+      if (office) {
+        if (!this.render) throw new RpcError("FEATURE_NOT_SUPPORTED", "Office conversion is unavailable.");
+        if (this.closed) throw new RpcError("TRANSPORT_CLOSED", "The download connection is closed.");
+        const result = officeResult.parse(unwrap(await this.render(office, args)));
+        if (file2.absolutePath !== result.absolutePath || file2.version !== result.version) throw changedFile();
+        pdf = result.data;
+        if (!pdf.byteLength || result.bytes !== void 0 && result.bytes !== pdf.byteLength) {
+          throw new RpcError("INVALID_MESSAGE", "Invalid converted document length.");
+        }
+        metadata = workspaceOfficeMetadataSchema.parse(result);
+      }
+      const totalBytes = pdf?.byteLength ?? file2.bytes;
+      this.checkSize(totalBytes);
+      if (this.closed) throw new RpcError("TRANSPORT_CLOSED", "The download connection is closed.");
+      const transferId2 = randomUUID2();
+      if (totalBytes > 0) {
+        const download = {
+          args,
+          file: file2,
+          pdf,
+          index: 0,
+          chunkBytes: chunkBytes2 ?? HARNESS_API_TRANSFER_CHUNK_BYTES,
+          touchedAt: Date.now(),
+          reading: false
+        };
+        this.active.set(transferId2, download);
+        if (pdf) download.timer = setTimeout(() => this.release(transferId2), TRANSFER_IDLE_MS).unref();
+      }
+      return { transferId: transferId2, totalBytes, ...chunkBytes2 === void 0 ? {} : { chunkBytes: chunkBytes2 }, ...metadata && { office: metadata } };
+    } finally {
+      this.opening -= 1;
+    }
+  }
+  async chunk(input4) {
+    const { transferId: transferId2, index } = chunkRequest.parse(input4);
+    this.prune();
+    const download = this.active.get(transferId2);
+    if (!download) throw new RpcError("TRANSFER_NOT_FOUND", "The workspace download is no longer active.");
+    if (download.reading) throw new RpcError("RATE_LIMITED", "A workspace download chunk is already pending.");
+    download.reading = true;
+    try {
+      const total = download.pdf?.byteLength ?? download.file.bytes;
+      this.checkSize(total);
+      if (index !== download.index) throw new RpcError("INVALID_MESSAGE", "Unexpected workspace download chunk index.");
+      const offset2 = index * download.chunkBytes;
+      const length = Math.min(download.chunkBytes, total - offset2);
+      const last = offset2 + length === total;
+      let data2;
+      if (download.pdf) {
+        data2 = download.pdf.subarray(offset2, offset2 + length);
+      } else {
+        const chunk = fileChunk.parse(unwrap(await this.read("readBytes", { ...download.args, range: { offset: offset2, length } })));
+        if (!sameFile(download.file, chunk) || chunk.offset !== offset2 || chunk.data.byteLength !== length || chunk.eof !== last) {
+          throw changedFile();
+        }
+        data2 = chunk.data;
+      }
+      if ((download.pdf || last) && !sameFile(download.file, fileIdentity.parse(unwrap(await this.read("stat", download.args))))) {
+        throw changedFile();
+      }
+      this.checkSize(total);
+      if (this.active.get(transferId2) !== download) throw new RpcError("TRANSFER_NOT_FOUND", "The workspace download was closed.");
+      download.index += 1;
+      download.touchedAt = Date.now();
+      if (last) this.release(transferId2);
+      else download.timer?.refresh();
+      return { kind: "workspace.binary.chunk", transferId: transferId2, index, data: data2 };
+    } catch (error62) {
+      this.release(transferId2);
+      throw error62;
+    } finally {
+      download.reading = false;
+    }
+  }
+  close(input4) {
+    return { closed: this.release(closeRequest.parse(input4).transferId) };
+  }
+  closeAll() {
+    this.closed = true;
+    for (const id7 of this.active.keys()) this.release(id7);
+  }
+  release(id7) {
+    clearTimeout(this.active.get(id7)?.timer);
+    return this.active.delete(id7);
+  }
+  checkSize(bytes) {
+    if (bytes > this.limit()) {
+      throw workspaceFileFailure("WORKSPACE_TOO_LARGE", "The file exceeds the current connection download limit.", "too-large");
+    }
+  }
+  prune() {
+    const now = Date.now();
+    for (const [id7, download] of this.active) {
+      if (!download.reading && now - download.touchedAt >= TRANSFER_IDLE_MS) this.release(id7);
+    }
+  }
+};
+function unwrap(result) {
+  if (result.ok) return result.value;
+  throw new RpcError(result.error.code, result.error.message, result.error.details);
+}
+function sameFile(a, b) {
+  return a.absolutePath === b.absolutePath && a.version === b.version && a.bytes === b.bytes;
+}
+function changedFile() {
+  return new RpcError("WORKSPACE_CHANGED", "The workspace file changed during download.");
+}
+
+// packages/plugin/src/desktop-workspace-preview.ts
+var requestFile = workspaceDownloadFileSchema.extend({ targetDeviceId: external_exports.string().min(1).max(512) });
+var block = external_exports.object({
+  absolutePath: external_exports.string(),
+  version: external_exports.string(),
+  bytes: external_exports.number(),
+  offset: external_exports.number(),
+  data: external_exports.instanceof(Uint8Array),
+  eof: external_exports.boolean()
+});
+var inlineTypes = new Map(Object.entries({
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  avif: "image/avif",
+  gif: "image/gif",
+  bmp: "image/bmp",
+  ico: "image/x-icon",
+  apng: "image/apng",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  flac: "audio/flac",
+  webm: "video/webm",
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  ogv: "video/ogg",
+  mov: "video/quicktime",
+  mkv: "video/x-matroska"
+}));
+var imageLimit = 10 * 1024 * 1024;
+var blockBytes = 256 * 1024;
+function desktopFileAction(endpoint) {
+  switch (endpoint) {
+    case "session/canOpenWorkspacePath":
+    case "desktopFiles/canOpen":
+      return { ok: true, value: false };
+    case "session/workspacePathApplications":
+    case "desktopFiles/applications":
+      return { ok: true, value: [] };
+    case "session/openWorkspacePath":
+    case "desktopFiles/open":
+    case "desktopFiles/reveal":
+      return { ok: false, error: { code: "unavailable", message: "Use the remote preview or download a local copy.", details: {} } };
+    default:
+      return void 0;
+  }
+}
+function byteRange(header, size2) {
+  if (header === void 0) return { start: 0, end: size2 - 1 };
+  const match = /^bytes=(\d*)-(\d*)$/iu.exec(header.trim());
+  if (!match || size2 === 0 || !match[1] && !match[2]) return;
+  const left = Number(match[1]);
+  const right = Number(match[2]);
+  if (!Number.isSafeInteger(left) || !Number.isSafeInteger(right)) return;
+  const start = match[1] ? left : Math.max(0, size2 - right);
+  const end = match[1] && match[2] ? Math.min(size2 - 1, right) : size2 - 1;
+  if (start <= end) return { start, end };
+}
+async function* readBlocks(gateway, file2, start, end, signal, check2) {
+  for (let offset2 = start; offset2 <= end; ) {
+    check2();
+    const length = Math.min(blockBytes, end - offset2 + 1);
+    const chunk = block.parse(await gateway.invoke({
+      namespace: "workspaceFiles",
+      method: "readBytes",
+      signal,
+      args: { workspaceFileScopeId: file2.sessionId, path: file2.path, options: { range: { offset: offset2, length } } }
+    }));
+    check2();
+    if (chunk.absolutePath !== file2.absolutePath || chunk.version !== file2.version || chunk.bytes !== file2.bytes || chunk.offset !== offset2 || chunk.data.length !== length || chunk.eof !== (offset2 + length === file2.bytes)) {
+      throw new Error("Remote file changed during preview.");
+    }
+    offset2 += length;
+    yield chunk.data;
+  }
+}
+var DesktopWorkspacePreview = class {
+  constructor(selected, gateway, downloads) {
+    this.selected = selected;
+    this.gateway = gateway;
+    this.downloads = downloads;
+  }
+  async issue(input4, signal) {
+    const spec = requestFile.parse(input4);
+    const remote = this.selected();
+    if (!remote || remote.target.deviceId !== spec.targetDeviceId) throw new Error("Remote selection changed.");
+    if (!/^(?:[a-z]:[\\/]|\/)/iu.test(spec.path)) {
+      return this.downloads.issue(spec);
+    }
+    const file2 = await this.gateway(remote).resolveWorkspaceFile(spec.sessionId, spec.path, signal);
+    signal.throwIfAborted();
+    if (remote !== this.selected()) throw new Error("Remote selection changed.");
+    return this.downloads.issue({ targetDeviceId: spec.targetDeviceId, sessionId: file2.sessionId, path: file2.path });
+  }
+  async serve(req, res) {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    const params = new URL(req.url ?? "/", "http://dsh.internal").searchParams;
+    const spec = requestFile.safeParse({ targetDeviceId: params.get("target"), sessionId: params.get("session"), path: params.get("path") });
+    if (!spec.success) {
+      res.writeHead(400).end();
+      return;
+    }
+    const remote = this.selected();
+    if (!remote || remote.target.deviceId !== spec.data.targetDeviceId) {
+      res.writeHead(409).end();
+      return;
+    }
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const check2 = () => {
+      controller.signal.throwIfAborted();
+      if (remote !== this.selected()) throw new Error("Remote selection changed.");
+    };
+    res.once("close", abort);
+    try {
+      const gateway = this.gateway(remote);
+      const file2 = await gateway.resolveWorkspaceFile(spec.data.sessionId, spec.data.path, controller.signal);
+      check2();
+      const { bytes, absolutePath, version: version3 } = file2;
+      if (params.get("info") === "1") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(req.method === "HEAD" ? void 0 : JSON.stringify({ bytes, absolutePath, version: version3 }));
+        return;
+      }
+      const download = params.get("download") === "1";
+      if (download && remote.features.binaryWorkspaceDownload && req.method === "GET") {
+        const { ticket } = this.downloads.issue({ targetDeviceId: spec.data.targetDeviceId, sessionId: file2.sessionId, path: file2.path });
+        await this.downloads.serve(ticket, res);
+        return;
+      }
+      const name2 = absolutePath.split(/[\\/]/u).pop() ?? "";
+      const type = download ? "application/octet-stream" : inlineTypes.get(name2.slice(name2.lastIndexOf(".") + 1).toLowerCase());
+      if (!type) {
+        res.writeHead(415).end();
+        return;
+      }
+      if (type.startsWith("image/") && bytes > imageLimit && params.get("full") !== "1") {
+        res.writeHead(413).end();
+        return;
+      }
+      const withinLimit = () => !download && !type.startsWith("image/") || bytes <= workspaceUploadMaxBytes(remote.client.getStats().mode, remote.features.memberRelayUpload);
+      if (!withinLimit()) {
+        res.writeHead(413).end();
+        return;
+      }
+      if (download) {
+        const encoded = encodeURIComponent(name2 || "download").replace(/['()*]/gu, (c) => "%" + c.charCodeAt(0).toString(16));
+        res.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+      }
+      res.setHeader("Accept-Ranges", "bytes");
+      const range = byteRange(req.headers.range, bytes);
+      if (!range) {
+        res.writeHead(416, { "Content-Range": "bytes */" + bytes }).end();
+        return;
+      }
+      const { start, end } = range;
+      if (req.headers.range) res.setHeader("Content-Range", "bytes " + start + "-" + end + "/" + bytes);
+      res.writeHead(req.headers.range ? 206 : 200, { "Content-Type": type, "Content-Length": end - start + 1 });
+      if (req.method === "HEAD" || !bytes) {
+        res.end();
+        return;
+      }
+      const blocks = readBlocks(gateway, file2, start, end, controller.signal, () => {
+        check2();
+        if (!withinLimit()) throw new Error("Remote transfer limit changed.");
+      });
+      await pipeline(PreviewStream.from(blocks, { objectMode: false, highWaterMark: 1 }), res, { signal: controller.signal });
+    } catch {
+      if (!res.headersSent && !res.destroyed) res.writeHead(remote !== this.selected() ? 409 : 404).end();
+      else if (!res.destroyed) res.destroy();
+    } finally {
+      res.off("close", abort);
+    }
+  }
+};
+
 // packages/plugin/src/desktop-workspace-download.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
 import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
+import { pipeline as pipeline2 } from "node:stream/promises";
 
 // packages/webrtc/dist/websocket-backpressure.js
 var DEFAULT_RELAY_HIGH_WATER_BYTES = 512 * 1024;
@@ -78705,12 +79046,12 @@ var RtcDataChannelTransport = class {
     if (this.watchdogTimer !== void 0)
       clearTimeout(this.watchdogTimer);
     this.watchdogTimer = void 0;
-    const baseline = channel.bufferedAmount;
-    if (baseline <= 0) {
+    const baseline2 = channel.bufferedAmount;
+    if (baseline2 <= 0) {
       this.lastBufferedAmount = 0;
       return;
     }
-    this.lastBufferedAmount = baseline;
+    this.lastBufferedAmount = baseline2;
     this.watchdogTimer = setTimeout(() => {
       this.watchdogTimer = void 0;
       if (this.closed || this.channel !== channel || channel.readyState !== "open")
@@ -80567,158 +80908,6 @@ function iceServersForAttempt(attempt, iceServers) {
   return attempt === "direct" ? stunOnlyIceServers(iceServers) : iceServers;
 }
 
-// packages/plugin/src/workspace-download-peer.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
-var officeResult = workspaceOfficeMetadataSchema.extend({
-  offset: external_exports.literal(0),
-  eof: external_exports.literal(true),
-  bytes: external_exports.number().int().positive().optional(),
-  data: external_exports.instanceof(Uint8Array),
-  missingFonts: external_exports.array(external_exports.string().min(1).max(256)).transform((fonts) => fonts.slice(0, 32))
-});
-var transferId = external_exports.string().uuid();
-var chunkRequest = external_exports.object({ transferId, index: external_exports.number().int().nonnegative() }).strict();
-var closeRequest = external_exports.object({ transferId }).strict();
-var fileIdentity = external_exports.object({
-  absolutePath: external_exports.string().min(1),
-  version: external_exports.string().min(1),
-  bytes: external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
-});
-var fileChunk = fileIdentity.extend({
-  offset: external_exports.number().int().nonnegative(),
-  data: external_exports.instanceof(Uint8Array),
-  eof: external_exports.boolean()
-});
-var WorkspaceDownloadPeer = class {
-  constructor(read, limit, render) {
-    this.read = read;
-    this.limit = limit;
-    this.render = render;
-  }
-  active = /* @__PURE__ */ new Map();
-  opening = 0;
-  closed = false;
-  async open(input4) {
-    if (this.closed) throw new RpcError("TRANSPORT_CLOSED", "The download connection is closed.");
-    const { sessionId, path, chunkBytes: chunkBytes2, office } = workspaceDownloadOpenSchema.parse(input4);
-    this.prune();
-    if (this.opening + this.active.size >= MAX_ACTIVE_TRANSFERS_PER_DIRECTION) {
-      throw new RpcError("RATE_LIMITED", "Too many workspace downloads are active.");
-    }
-    const args = { workspaceFileScopeId: sessionId, path };
-    this.opening += 1;
-    try {
-      const file2 = fileIdentity.parse(unwrap(await this.read("stat", args)));
-      let pdf;
-      let metadata;
-      if (office) {
-        if (!this.render) throw new RpcError("FEATURE_NOT_SUPPORTED", "Office conversion is unavailable.");
-        if (this.closed) throw new RpcError("TRANSPORT_CLOSED", "The download connection is closed.");
-        const result = officeResult.parse(unwrap(await this.render(office, args)));
-        if (file2.absolutePath !== result.absolutePath || file2.version !== result.version) throw changedFile();
-        pdf = result.data;
-        if (!pdf.byteLength || result.bytes !== void 0 && result.bytes !== pdf.byteLength) {
-          throw new RpcError("INVALID_MESSAGE", "Invalid converted document length.");
-        }
-        metadata = workspaceOfficeMetadataSchema.parse(result);
-      }
-      const totalBytes = pdf?.byteLength ?? file2.bytes;
-      this.checkSize(totalBytes);
-      if (this.closed) throw new RpcError("TRANSPORT_CLOSED", "The download connection is closed.");
-      const transferId2 = randomUUID2();
-      if (totalBytes > 0) {
-        const download = {
-          args,
-          file: file2,
-          pdf,
-          index: 0,
-          chunkBytes: chunkBytes2 ?? HARNESS_API_TRANSFER_CHUNK_BYTES,
-          touchedAt: Date.now(),
-          reading: false
-        };
-        this.active.set(transferId2, download);
-        if (pdf) download.timer = setTimeout(() => this.release(transferId2), TRANSFER_IDLE_MS).unref();
-      }
-      return { transferId: transferId2, totalBytes, ...chunkBytes2 === void 0 ? {} : { chunkBytes: chunkBytes2 }, ...metadata && { office: metadata } };
-    } finally {
-      this.opening -= 1;
-    }
-  }
-  async chunk(input4) {
-    const { transferId: transferId2, index } = chunkRequest.parse(input4);
-    this.prune();
-    const download = this.active.get(transferId2);
-    if (!download) throw new RpcError("TRANSFER_NOT_FOUND", "The workspace download is no longer active.");
-    if (download.reading) throw new RpcError("RATE_LIMITED", "A workspace download chunk is already pending.");
-    download.reading = true;
-    try {
-      const total = download.pdf?.byteLength ?? download.file.bytes;
-      this.checkSize(total);
-      if (index !== download.index) throw new RpcError("INVALID_MESSAGE", "Unexpected workspace download chunk index.");
-      const offset2 = index * download.chunkBytes;
-      const length = Math.min(download.chunkBytes, total - offset2);
-      const last = offset2 + length === total;
-      let data2;
-      if (download.pdf) {
-        data2 = download.pdf.subarray(offset2, offset2 + length);
-      } else {
-        const chunk = fileChunk.parse(unwrap(await this.read("readBytes", { ...download.args, range: { offset: offset2, length } })));
-        if (!sameFile(download.file, chunk) || chunk.offset !== offset2 || chunk.data.byteLength !== length || chunk.eof !== last) {
-          throw changedFile();
-        }
-        data2 = chunk.data;
-      }
-      if ((download.pdf || last) && !sameFile(download.file, fileIdentity.parse(unwrap(await this.read("stat", download.args))))) {
-        throw changedFile();
-      }
-      this.checkSize(total);
-      if (this.active.get(transferId2) !== download) throw new RpcError("TRANSFER_NOT_FOUND", "The workspace download was closed.");
-      download.index += 1;
-      download.touchedAt = Date.now();
-      if (last) this.release(transferId2);
-      else download.timer?.refresh();
-      return { kind: "workspace.binary.chunk", transferId: transferId2, index, data: data2 };
-    } catch (error62) {
-      this.release(transferId2);
-      throw error62;
-    } finally {
-      download.reading = false;
-    }
-  }
-  close(input4) {
-    return { closed: this.release(closeRequest.parse(input4).transferId) };
-  }
-  closeAll() {
-    this.closed = true;
-    for (const id7 of this.active.keys()) this.release(id7);
-  }
-  release(id7) {
-    clearTimeout(this.active.get(id7)?.timer);
-    return this.active.delete(id7);
-  }
-  checkSize(bytes) {
-    if (bytes > this.limit()) {
-      throw workspaceFileFailure("WORKSPACE_TOO_LARGE", "The file exceeds the current connection download limit.", "too-large");
-    }
-  }
-  prune() {
-    const now = Date.now();
-    for (const [id7, download] of this.active) {
-      if (!download.reading && now - download.touchedAt >= TRANSFER_IDLE_MS) this.release(id7);
-    }
-  }
-};
-function unwrap(result) {
-  if (result.ok) return result.value;
-  throw new RpcError(result.error.code, result.error.message, result.error.details);
-}
-function sameFile(a, b) {
-  return a.absolutePath === b.absolutePath && a.version === b.version && a.bytes === b.bytes;
-}
-function changedFile() {
-  return new RpcError("WORKSPACE_CHANGED", "The workspace file changed during download.");
-}
-
 // packages/plugin/src/desktop-workspace-download.ts
 var TICKET_TTL_MS = 3e4;
 var MAX_TICKETS = 8;
@@ -80805,7 +80994,7 @@ var DesktopWorkspaceDownload = class {
           yield chunk.data;
         }
       };
-      await pipeline(Readable.from(chunks(), { objectMode: false, highWaterMark: 1 }), response, { signal: controller.signal });
+      await pipeline2(Readable.from(chunks(), { objectMode: false, highWaterMark: 1 }), response, { signal: controller.signal });
     } catch (error62) {
       if (!response.headersSent && !response.destroyed) {
         const code = error62 instanceof Error && "code" in error62 ? error62.code : void 0;
@@ -80948,21 +81137,21 @@ async function uploadLocalMentions(payload, remote, signal, platform3 = process.
   let uploaded = 0;
   let seen = 0;
   let staged = 0;
-  for (const block of request2.content) {
-    if (!isMentionRecord(block) || block.type !== "text" || typeof block.text !== "string") {
-      content.push(block);
+  for (const block2 of request2.content) {
+    if (!isMentionRecord(block2) || block2.type !== "text" || typeof block2.text !== "string") {
+      content.push(block2);
       continue;
     }
-    const matches = [...block.text.matchAll(LOCAL_MENTION)].filter((match) => (platform3 === "win32" ? win32 : posix).isAbsolute(match[2] ?? match[3]));
+    const matches = [...block2.text.matchAll(LOCAL_MENTION)].filter((match) => (platform3 === "win32" ? win32 : posix).isAbsolute(match[2] ?? match[3]));
     if (matches.length === 0) {
-      content.push(block);
+      content.push(block2);
       continue;
     }
     let cursor3 = 0;
     for (const match of matches) {
       signal.throwIfAborted();
       const start = match.index + (match[1]?.length ?? 0);
-      if (start > cursor3) content.push({ ...block, text: block.text.slice(cursor3, start) });
+      if (start > cursor3) content.push({ ...block2, text: block2.text.slice(cursor3, start) });
       const path = match[2] ?? match[3];
       const candidates = await remote.dispatch("fileReferences/list", { args: {
         agentId: request2.sessionId,
@@ -80993,7 +81182,7 @@ async function uploadLocalMentions(payload, remote, signal, platform3 = process.
       staged++;
       cursor3 = match.index + match[0].length;
     }
-    if (cursor3 < block.text.length) content.push({ ...block, text: block.text.slice(cursor3) });
+    if (cursor3 < block2.text.length) content.push({ ...block2, text: block2.text.slice(cursor3) });
   }
   return staged === 0 ? payload : { ...payload, args: { ...payload.args, request: { ...request2, content } } };
 }
@@ -85182,9 +85371,9 @@ function acpImageLimits(backend) {
   return backend === "antigravity" || backend === "hermes" || backend === "kimi" ? { maxImageBytes: AGY_MAX_IMAGE_BYTES, maxImagesPerMessage: AGY_MAX_IMAGES, maxMessageImageBytes: AGY_MAX_MESSAGE_IMAGE_BYTES, maxImagePixels: 4e7, maxImageDimension: 8192, mediaTypes: [...AGY_IMAGE_MEDIA_TYPES] } : { maxImageBytes: 0, maxImagesPerMessage: 0, mediaTypes: [] };
 }
 function acpOutputImages(images, seed) {
-  return images.flatMap((block, index) => {
+  return images.flatMap((block2, index) => {
     try {
-      return [acpImageContent(parseAcpImage(block), `agy-image:reply-${seed}-${index}`)];
+      return [acpImageContent(parseAcpImage(block2), `agy-image:reply-${seed}-${index}`)];
     } catch {
       return [];
     }
@@ -85274,9 +85463,9 @@ var AcpHistoryAccumulator = class {
       const raw = update.content ?? update.text;
       const messageId = role2 === "assistant" ? sanitizeAcpMessageId(update.messageId) : void 0;
       const blocks = typeof raw === "string" ? [{ type: "text", text: raw }] : acpContentBlocks(raw);
-      if (kind === "agent_message" && !blocks.some((block) => block.type === "image")) return true;
-      for (const block of blocks) {
-        if (!this.appendMessageBlock(role2, block, thought, messageId)) return false;
+      if (kind === "agent_message" && !blocks.some((block2) => block2.type === "image")) return true;
+      for (const block2 of blocks) {
+        if (!this.appendMessageBlock(role2, block2, thought, messageId)) return false;
       }
       return true;
     }
@@ -85335,7 +85524,7 @@ var AcpHistoryAccumulator = class {
         });
       }
       if (output2.length) {
-        if (!images.length) output2.push(...tool.output.filter((block) => block.type === "image"));
+        if (!images.length) output2.push(...tool.output.filter((block2) => block2.type === "image"));
         if (!tool.emitted) {
           const nextOutputBytes = Buffer2.byteLength(JSON.stringify(output2), "utf8");
           this.toolPendingBytes += nextOutputBytes - tool.outputBytes;
@@ -85382,9 +85571,9 @@ var AcpHistoryAccumulator = class {
     if (text === void 0) {
       const ext = image?.mimeType === "image/jpeg" ? "jpg" : image?.mimeType.slice(6);
       const attachmentId = `agy-image:history-${this.sessionId}-${this.emittedCount}-${this.pending.content.length}.${ext}`;
-      const block = image ? { ...acpImageContent(image, attachmentId), mimeType: image.mimeType } : { type: "image", mimeType: content.mimeType, mediaType: content.mimeType, data: content.data };
-      this.pending.content.push(block);
-      this.pending.bytes += Buffer2.byteLength(JSON.stringify(block), "utf8");
+      const block2 = image ? { ...acpImageContent(image, attachmentId), mimeType: image.mimeType } : { type: "image", mimeType: content.mimeType, mediaType: content.mimeType, data: content.data };
+      this.pending.content.push(block2);
+      this.pending.bytes += Buffer2.byteLength(JSON.stringify(block2), "utf8");
     } else {
       const type = thought ? "reasoning" : "text";
       const previous = this.pending.content.at(-1);
@@ -86150,7 +86339,7 @@ var AcpLiveProjection = class {
     const blocks = [
       { index: follow.reasoningBlockIndex, type: "reasoning", text: reasoningText },
       { index: follow.blockIndex, type: "text", text: follow.accumulatedText }
-    ].filter((block) => block.index !== void 0).sort((a, b) => a.index - b.index);
+    ].filter((block2) => block2.index !== void 0).sort((a, b) => a.index - b.index);
     for (const { index, type, text } of blocks) {
       this.pushAssistantChunk(follow, { type: "block-end", index, block: { type, text } });
     }
@@ -86360,10 +86549,10 @@ var AcpVirtualHistory = class {
   sessionCacheSync = /* @__PURE__ */ new WeakMap();
   cacheImageAttachments(sessionId, content) {
     for (const value of content) {
-      const block = record5(value);
-      const attachment = record5(block.attachment);
-      if (block.type === "image" && typeof attachment.attachmentId === "string" && typeof block.data === "string") {
-        this.ctx.imageAttachments.set(attachment.attachmentId, { sessionId, attachment, data: block.data });
+      const block2 = record5(value);
+      const attachment = record5(block2.attachment);
+      if (block2.type === "image" && typeof attachment.attachmentId === "string" && typeof block2.data === "string") {
+        this.ctx.imageAttachments.set(attachment.attachmentId, { sessionId, attachment, data: block2.data });
       }
     }
   }
@@ -89431,13 +89620,13 @@ async function guardWorktreeRoute(gateway, body, signal) {
   signal.throwIfAborted();
   const stream = await gateway.open("workspace/follow", { args: {} }, signal);
   const iterator = stream[Symbol.asyncIterator]();
-  let baseline;
+  let baseline2;
   try {
-    baseline = (await iterator.next()).value;
+    baseline2 = (await iterator.next()).value;
   } finally {
     await iterator.return?.();
   }
-  const event2 = record6(baseline);
+  const event2 = record6(baseline2);
   const value = record6(event2.value);
   const items = Array.isArray(value.items) ? value.items : [];
   const item = items.map(record6).find((row) => row.workspaceId === body.workspaceId);
@@ -90638,24 +90827,24 @@ function contentBlocks(value, attachmentSeed) {
       blocks.push({ type: "text", text: raw });
       continue;
     }
-    const block = record8(raw);
-    const image = imageContentBlock(block, attachmentSeed, imageIndex);
+    const block2 = record8(raw);
+    const image = imageContentBlock(block2, attachmentSeed, imageIndex);
     if (image !== void 0) {
       imageIndex += 1;
       blocks.push(image);
       continue;
     }
-    const text = string5(block.text) ?? string5(block.content);
-    if (text !== void 0) blocks.push({ type: block.type === "reasoning" ? "reasoning" : "text", text });
+    const text = string5(block2.text) ?? string5(block2.content);
+    if (text !== void 0) blocks.push({ type: block2.type === "reasoning" ? "reasoning" : "text", text });
   }
   return blocks;
 }
-function imageContentBlock(block, attachmentSeed, index) {
-  if (!isImageContent2(block)) return void 0;
-  const image = parseImageBlock(block);
+function imageContentBlock(block2, attachmentSeed, index) {
+  if (!isImageContent2(block2)) return void 0;
+  const image = parseImageBlock(block2);
   if (image === void 0) return void 0;
   const dimensions2 = imageDimensions2(image.mediaType, image.data);
-  const name2 = string5(block.name);
+  const name2 = string5(block2.name);
   const attachment = {
     attachmentId: `${CODEX_IMAGE_ATTACHMENT_PREFIX}${hashString2(`${attachmentSeed}:${index}`)}:${index}`,
     mediaType: image.mediaType,
@@ -90673,17 +90862,17 @@ function imageContentBlock(block, attachmentSeed, index) {
     ...name2 === void 0 ? {} : { name: name2 }
   };
 }
-function isImageContent2(block) {
-  return block.type === "image" || block.type === "input_image";
+function isImageContent2(block2) {
+  return block2.type === "image" || block2.type === "input_image";
 }
-function parseImageBlock(block) {
-  const url2 = string5(block.url) ?? string5(block.image_url) ?? string5(record8(block.image_url).url);
+function parseImageBlock(block2) {
+  const url2 = string5(block2.url) ?? string5(block2.image_url) ?? string5(record8(block2.image_url).url);
   const parsed = url2 === void 0 ? void 0 : parseDataImageUrl(url2);
   if (parsed !== void 0) return parsed;
-  const data2 = string5(block.data);
+  const data2 = string5(block2.data);
   if (data2 === void 0 || !isCanonicalBase64(data2)) return void 0;
   if (data2.length > MAX_CODEX_IMAGE_BASE64) return void 0;
-  const mediaType = string5(block.mediaType) ?? string5(block.mimeType) ?? sniffImageMediaType2(data2);
+  const mediaType = string5(block2.mediaType) ?? string5(block2.mimeType) ?? sniffImageMediaType2(data2);
   return mediaType !== void 0 && CODEX_IMAGE_MEDIA_TYPES2.has(mediaType) ? { mediaType, data: data2, url: `data:${mediaType};base64,${data2}` } : void 0;
 }
 function parseDataImageUrl(value) {
@@ -91436,8 +91625,8 @@ function itemText2(value) {
   if (content !== void 0) {
     const text = content.map((part) => {
       if (typeof part === "string") return part;
-      const block = record5(part);
-      return string4(block.text) ?? string4(block.content) ?? "";
+      const block2 = record5(part);
+      return string4(block2.text) ?? string4(block2.content) ?? "";
     }).filter(Boolean).join("\n");
     if (text !== "") return text;
   }
@@ -91947,10 +92136,10 @@ var CodexLiveProjection = class {
     return seq;
   }
   cacheImageBlocks(sessionId, value) {
-    for (const block of collectImageBlocks(value)) {
-      const attachment = record5(block.attachment);
+    for (const block2 of collectImageBlocks(value)) {
+      const attachment = record5(block2.attachment);
       const attachmentId = string4(attachment.attachmentId);
-      const data2 = string4(block.data);
+      const data2 = string4(block2.data);
       if (attachmentId === void 0 || data2 === void 0 || !attachmentId.startsWith(CODEX_IMAGE_ATTACHMENT_PREFIX2)) continue;
       this.context.imageAttachments.set(attachmentId, { sessionId, attachment, data: data2 });
     }
@@ -91958,39 +92147,39 @@ var CodexLiveProjection = class {
   ensureStreamBlock(follow, key, itemId, kind) {
     const current = follow.streamedBlocks.get(key);
     if (current !== void 0) return current;
-    const block = { itemId, index: follow.nextBlockIndex++, kind, text: "" };
-    follow.streamedBlocks.set(key, block);
+    const block2 = { itemId, index: follow.nextBlockIndex++, kind, text: "" };
+    follow.streamedBlocks.set(key, block2);
     follow.streamActive = true;
-    this.pushAssistantChunk(follow, { type: "block-start", index: block.index, blockType: kind });
-    return block;
+    this.pushAssistantChunk(follow, { type: "block-start", index: block2.index, blockType: kind });
+    return block2;
   }
   appendStreamDelta(follow, key, itemId, kind, delta) {
-    const block = this.ensureStreamBlock(follow, key, itemId, kind);
-    block.text = appendBoundedText(block.text, delta);
+    const block2 = this.ensureStreamBlock(follow, key, itemId, kind);
+    block2.text = appendBoundedText(block2.text, delta);
     this.pushAssistantChunk(follow, {
       type: kind === "reasoning" ? "reasoning-delta" : "text-delta",
-      index: block.index,
+      index: block2.index,
       text: delta
     });
   }
   closeItemStreamBlocks(follow, itemId, fallback) {
-    const matches = [...follow.streamedBlocks].filter(([, block]) => block.itemId === itemId);
-    for (const [key, block] of matches) {
-      const text = block.text || fallback || "";
+    const matches = [...follow.streamedBlocks].filter(([, block2]) => block2.itemId === itemId);
+    for (const [key, block2] of matches) {
+      const text = block2.text || fallback || "";
       this.pushAssistantChunk(follow, {
         type: "block-end",
-        index: block.index,
-        block: { type: block.kind, text }
+        index: block2.index,
+        block: { type: block2.kind, text }
       });
       follow.streamedBlocks.delete(key);
     }
   }
   closeAllStreamBlocks(follow) {
-    for (const block of follow.streamedBlocks.values()) {
+    for (const block2 of follow.streamedBlocks.values()) {
       this.pushAssistantChunk(follow, {
         type: "block-end",
-        index: block.index,
-        block: { type: block.kind, text: block.text }
+        index: block2.index,
+        block: { type: block2.kind, text: block2.text }
       });
     }
     follow.streamedBlocks.clear();
@@ -92762,8 +92951,8 @@ var CodexVirtualHarness = class _CodexVirtualHarness {
     const sessionId = requiredString2(request2.sessionId, "sessionId");
     const receipts = /* @__PURE__ */ new Set();
     const content = array2(request2.content).map((part) => {
-      const block = record5(part);
-      const receiptId = block.type === "file" ? string4(block.receiptId) : void 0;
+      const block2 = record5(part);
+      const receiptId = block2.type === "file" ? string4(block2.receiptId) : void 0;
       if (receiptId === void 0) return part;
       const receipt = this.desktopFileReceipts.get(receiptId);
       if (receipt?.sessionId !== sessionId || receipts.has(receiptId)) return part;
@@ -93101,13 +93290,13 @@ var DOWNLOAD_TICKET_PATH = /^workspace\.download\/([0-9a-f-]{36})$/u;
 var STATUS_STREAM_PATH = `${CONTROL_RPC_PREFIX}/${STATUS_STREAM_ENDPOINT}`;
 var ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/;
 var INVALID_REQUEST_RPC_ID = "invalid-request";
-function registerControlRoute(connection, handler, webServer, statusStream, serveDownload) {
+function registerControlRoute(connection, handler, webServer, statusStream, serveDownload, servePreview) {
   if (webServer !== void 0) {
     const dispose = webServer.register({
       kind: "prefix",
       path: CONTROL_RPC_PREFIX,
       auth: "required",
-      handler: (req, res, peer) => handleControlRequest(connection, handler, req, res, statusStream, peer, serveDownload)
+      handler: (req, res, peer) => handleControlRequest(connection, handler, req, res, statusStream, peer, serveDownload, servePreview)
     });
     return async () => {
       statusStream?.close();
@@ -93125,7 +93314,7 @@ function registerControlRoute(connection, handler, webServer, statusStream, serv
     authority: "loopback"
   });
 }
-async function handleControlRequest(connection, handler, req, res, statusStream, admittedPeer, serveDownload) {
+async function handleControlRequest(connection, handler, req, res, statusStream, admittedPeer, serveDownload, servePreview) {
   const rejection = requestRejectionStatus(connection, req, admittedPeer);
   if (rejection !== void 0) {
     res.writeHead(rejection);
@@ -93135,6 +93324,10 @@ async function handleControlRequest(connection, handler, req, res, statusStream,
   const endpoint = endpointFromPath(CONTROL_RPC_PREFIX, new URL(req.url ?? "/", "http://dsh.internal").pathname);
   if (req.method === "GET" && endpoint === STATUS_STREAM_ENDPOINT && statusStream !== void 0) {
     await statusStream.handle(res);
+    return;
+  }
+  if ((req.method === "GET" || req.method === "HEAD") && endpoint === "workspace.preview/api/file" && servePreview) {
+    await servePreview(req, res);
     return;
   }
   const download = req.method === "GET" ? DOWNLOAD_TICKET_PATH.exec(endpoint ?? "") : null;
@@ -93448,6 +93641,151 @@ async function readHarnessDistributionVersion(entrypoint = process.argv[1], cont
   return void 0;
 }
 
+// packages/plugin/src/message-file-attachment.ts
+var PREFIX = ".dsh-remote-message-file/";
+var attachmentIdPattern = /^sha256:[a-f0-9]{64}$/;
+function record9(value) {
+  return typeof value === "object" && value !== null ? value : void 0;
+}
+function messageFileAttachment(block2) {
+  const value = record9(block2);
+  const ref = value?.type === "file" ? record9(value.attachment) : void 0;
+  if (typeof ref?.attachmentId !== "string" || !attachmentIdPattern.test(ref.attachmentId) || typeof ref.name !== "string" || ref.name.length === 0 || ref.name.length > 255 || ref.name === "." || ref.name === ".." || /[\\/\x00-\x1f]/u.test(ref.name) || typeof ref.bytes !== "number" || !Number.isSafeInteger(ref.bytes) || ref.bytes < 0) return;
+  return { attachmentId: ref.attachmentId, name: ref.name, bytes: ref.bytes };
+}
+function messageFilePath(ref) {
+  return `${PREFIX}${ref.attachmentId}/${ref.name}`;
+}
+function isMessageFilePath(path) {
+  return typeof path === "string" && path.startsWith(PREFIX);
+}
+var MessageFileAttachments = class {
+  references = /* @__PURE__ */ new Map();
+  observe(sessionId, value) {
+    const frame = record9(value);
+    const entries = Array.isArray(frame?.records) ? frame.records : [value];
+    for (const entry2 of entries) {
+      const event2 = record9(record9(entry2)?.event);
+      const data2 = record9(event2?.data);
+      if (event2?.type !== "user/message" || data2?.role !== "user" || !Array.isArray(data2.content)) continue;
+      for (const block2 of data2.content) {
+        const ref = messageFileAttachment(block2);
+        if (ref === void 0) continue;
+        const key = this.key(sessionId, messageFilePath(ref));
+        this.references.delete(key);
+        this.references.set(key, ref);
+        if (this.references.size > 4096) this.references.delete(this.references.keys().next().value);
+      }
+    }
+  }
+  get(sessionId, path) {
+    return this.references.get(this.key(sessionId, path));
+  }
+  clear() {
+    this.references.clear();
+  }
+  key(sessionId, path) {
+    return JSON.stringify([sessionId, path]);
+  }
+};
+
+// packages/plugin/src/workspace-preview-route.ts
+var PREVIEW_ENDPOINTS = /* @__PURE__ */ new Set([
+  "workspaceFiles/stat",
+  "workspaceFiles/read",
+  "workspaceFiles/readBytes",
+  "workspaceFiles/readAll",
+  "workspaceFiles/readRelated",
+  "officeKit/render",
+  "officeToPdf/render"
+]);
+function previewRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function validId(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+function safeSegments(path, windows) {
+  return path.split("/").every((part) => part && part !== "." && part !== ".." && !/[\\\x00-\x1f\x7f]/u.test(part) && !(windows && (/[:<>"|?*]|[. ]$/u.test(part) || /^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/iu.test(part))));
+}
+function absolute(input4) {
+  if (typeof input4 !== "string" || input4.length > 4096) return;
+  const windows = /^[a-z]:[\\/]/iu.test(input4);
+  if (!windows && !input4.startsWith("/")) return;
+  const path = windows ? input4.replaceAll("\\", "/") : input4;
+  if (!safeSegments(path.slice(windows ? 3 : 1), windows)) return;
+  return { path, windows, key: windows ? path.toLowerCase() : path };
+}
+function samePreviewFile(requested, returned) {
+  const expected = absolute(requested);
+  return expected !== void 0 && expected.key === absolute(returned)?.key;
+}
+async function baseline(gateway, signal) {
+  const lookup = new AbortController();
+  const active2 = AbortSignal.any([signal, lookup.signal, AbortSignal.timeout(5e3)]);
+  let iterator;
+  try {
+    const stream = await gateway.open("workspace/follow", { args: {} }, active2);
+    iterator = stream[Symbol.asyncIterator]();
+    const frame = await iterator.next();
+    if (!frame.done && previewRecord(frame.value) && frame.value.type === "baseline") return frame.value.value;
+  } catch {
+  } finally {
+    lookup.abort();
+    await iterator?.return?.().catch(() => void 0);
+    signal.throwIfAborted();
+  }
+}
+function findOwner(value, source, target3) {
+  if (!previewRecord(value) || !Array.isArray(value.items) || !Array.isArray(value.archivedSessionIds)) return;
+  const archived = new Set(value.archivedSessionIds);
+  if (archived.has(source)) return;
+  const rows = value.items.flatMap((row) => {
+    if (!previewRecord(row) || !validId(row.workspaceId) || typeof row.path !== "string" || !Array.isArray(row.sessionIds)) return [];
+    const root2 = absolute(row.path.replace(/[\\/]+$/u, ""));
+    return root2 ? [{ id: row.workspaceId, root: root2, sessions: row.sessionIds.filter(validId) }] : [];
+  });
+  const sources = rows.filter((row) => row.sessions.includes(source));
+  const owners = rows.filter((row) => target3.key.startsWith(row.root.key + "/")).sort((a, b) => b.root.key.length - a.root.key.length);
+  const owner = owners[0];
+  if (sources.length !== 1 || !owner || owner.id === sources[0].id || owners[1]?.root.key === owner.root.key || owners.includes(sources[0])) return;
+  const sessionId = owner.sessions.find((id7) => id7 !== source && !archived.has(id7));
+  if (!sessionId || rows.some((row) => row !== owner && row.sessions.includes(sessionId))) return;
+  const path = target3.path.split("/").slice(owner.root.path.split("/").length).join("/");
+  return { sessionId, path };
+}
+async function workspacePreviewRoute(gateway, endpoint, payload, failure4, signal) {
+  if (!previewRecord(failure4) || failure4.code !== "WORKSPACE_PATH_DENIED" || failure4.message !== "The requested workspace path is outside the workspace." || previewRecord(failure4.details) && failure4.details.reason !== void 0 && failure4.details.reason !== "outside-root") return;
+  if (!previewRecord(payload) || Object.keys(payload).length !== 1 || !previewRecord(payload.args)) return;
+  const args = payload.args;
+  const scopes = ["workspaceFileScopeId", "sessionId", "agentId"].filter((key) => Object.hasOwn(args, key));
+  const source = args[scopes[0]];
+  if (scopes.length !== 1 || !validId(source) || typeof args.path !== "string") return;
+  const allowed = [scopes[0], "path", "range", "offset", "length", "limit", "options", "baseFile", "priority"];
+  if (Object.keys(args).some((key) => !allowed.includes(key))) return;
+  const options = args.options === void 0 ? {} : args.options;
+  if (!previewRecord(options) || Object.keys(options).some((key) => key !== "range" && key !== "baseFile")) return;
+  if (args.baseFile !== void 0 && options.baseFile !== void 0) return;
+  const base = args.baseFile === void 0 ? options.baseFile : args.baseFile;
+  const target3 = absolute(base === void 0 ? args.path : base);
+  if (!target3) return;
+  let expected = target3.path;
+  if (base !== void 0) {
+    if (endpoint !== "workspaceFiles/readBytes") return;
+    const relative9 = target3.windows ? args.path.replaceAll("\\", "/") : args.path;
+    if (/^[a-z][a-z\d+.-]*:/iu.test(relative9) || !safeSegments(relative9, target3.windows)) return;
+    expected = target3.path.slice(0, target3.path.lastIndexOf("/") + 1) + relative9;
+  }
+  signal.throwIfAborted();
+  const owner = findOwner(await baseline(gateway, signal), source, target3);
+  if (!owner) return;
+  const next = { ...args, [scopes[0]]: owner.sessionId };
+  if (base === void 0) next.path = owner.path;
+  else if (args.baseFile !== void 0) next.baseFile = owner.path;
+  else next.options = { ...options, baseFile: owner.path };
+  return { ...owner, expected, payload: { args: next } };
+}
+
 // packages/plugin/src/session-format-compat.ts
 function normalizeLegacySessionGatewayValue(endpoint, value) {
   if (endpoint === "session/page") return normalizePage(value);
@@ -93629,12 +93967,13 @@ var WORKSPACE_BINARY_ENDPOINTS = /* @__PURE__ */ new Set([
   "officeKit/render"
 ]);
 var RemoteTypertGateway2 = class {
-  constructor(client, compatibility, harnessVersion, deferStreamDisconnect = false, historyCache = new RemoteSessionHistoryCache()) {
+  constructor(client, compatibility, harnessVersion, deferStreamDisconnect = false, historyCache = new RemoteSessionHistoryCache(), desktopFiles = false) {
     this.client = client;
     this.compatibility = compatibility;
     this.harnessVersion = harnessVersion;
     this.deferStreamDisconnect = deferStreamDisconnect;
     this.historyCache = historyCache;
+    this.desktopFiles = desktopFiles;
   }
   frameTransfers;
   workspaceFeatures;
@@ -93648,6 +93987,9 @@ var RemoteTypertGateway2 = class {
     throw remoteFailure(result.error);
   }
   async dispatch(endpoint, payload, signal) {
+    if (this.desktopFiles && PREVIEW_ENDPOINTS.has(endpoint)) {
+      return (await this.dispatchPreview(endpoint, payload, signal)).result;
+    }
     if (endpoint === "workspace/delete") {
       this.historyCache.clear();
     } else if (isSessionMutationEndpoint(endpoint)) {
@@ -93691,6 +94033,46 @@ var RemoteTypertGateway2 = class {
     }
     return result;
   }
+  /** Resolve the same Host-checked file for an explicit download without transferring its content. */
+  async resolveWorkspaceFile(sessionId, path, signal) {
+    const { result, route } = await this.dispatchPreview("workspaceFiles/stat", {
+      args: { workspaceFileScopeId: sessionId, path }
+    }, signal);
+    if (!result.ok) throw remoteFailure(result.error);
+    const file2 = result.value;
+    if (!isRecord10(file2) || typeof file2.absolutePath !== "string" || !file2.absolutePath || typeof file2.version !== "string" || !file2.version || typeof file2.bytes !== "number" || !Number.isSafeInteger(file2.bytes) || file2.bytes < 0 || /^(?:[a-z]:[\\/]|\/)/iu.test(path) && !samePreviewFile(path, file2.absolutePath)) {
+      throw remoteFailure({ code: "INVALID_MESSAGE", message: "Invalid remote workspace file identity.", details: {} });
+    }
+    return {
+      sessionId: route?.sessionId ?? sessionId,
+      path: route?.path ?? path,
+      bytes: file2.bytes,
+      absolutePath: file2.absolutePath,
+      version: file2.version
+    };
+  }
+  async dispatchPreview(endpoint, payload, signal) {
+    signal.throwIfAborted();
+    let original;
+    let failure4;
+    try {
+      original = await this.dispatchRemote(endpoint, payload, signal);
+      if (original.ok) return { result: original };
+      failure4 = original.error;
+    } catch (error62) {
+      failure4 = error62;
+    }
+    const route = await workspacePreviewRoute(this, endpoint, payload, failure4, signal);
+    signal.throwIfAborted();
+    if (route) {
+      const result = await this.dispatchRemote(endpoint, route.payload, signal);
+      if (!result.ok || isRecord10(result.value) && samePreviewFile(route.expected, result.value.absolutePath)) {
+        return { result, route };
+      }
+    }
+    if (original) return { result: original };
+    throw failure4;
+  }
   async dispatchRemote(endpoint, payload, signal) {
     const rpcOptions = endpoint === "speech/transcribe" ? { timeoutMs: SPEECH_TRANSCRIBE_TIMEOUT_MS2 } : endpoint === "session/list" ? { timeoutMs: SESSION_LIST_TIMEOUT_MS } : void 0;
     const request2 = { endpoint, payload };
@@ -93720,6 +94102,17 @@ var RemoteTypertGateway2 = class {
       }
     }
     const result = normalizeThemeSettingsResult(endpoint, parseRpcResult(response));
+    if (this.desktopFiles && completeRead && isRecord10(payload) && isRecord10(payload.args) && !isMessageFilePath(payload.args.path) && result.ok && isRecord10(result.value)) {
+      const { bytes, data: data2 } = result.value;
+      const limit = MAX_COMPLETE_WORKSPACE_READ_BYTES;
+      if (typeof bytes === "number" && bytes > limit || data2 instanceof Uint8Array && data2.byteLength > limit || typeof data2 === "string" && data2.length > Math.ceil(limit / 3) * 4) {
+        return { ok: false, error: {
+          code: "WORKSPACE_TOO_LARGE",
+          message: "The requested workspace file is too large.",
+          details: { reason: "too-large" }
+        } };
+      }
+    }
     const settingsResult = this.normalizeLegacyWelcomeSettings(endpoint, payload, result);
     if (settingsResult !== void 0) return settingsResult;
     if (result.ok) {
@@ -94560,7 +94953,7 @@ var rowSchema = external_exports.object({
   projections: external_exports.unknown().optional()
 });
 var workspaceRow = external_exports.object({ workspaceId: id3, path: external_exports.string(), title: external_exports.string(), sessionIds: external_exports.array(id3).max(MAX_SESSIONS_PER_WORKSPACE) });
-var record9 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+var record10 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 var fail3 = (code, explicit = false) => {
   throw new RemoteSessionToolError(code, explicit);
 };
@@ -94670,11 +95063,11 @@ var RemoteSessionTools = class {
           const workspace2 = await RemoteAcpToolWorkspace.open(remote, args, active2);
           const page = await workspace2.read(args.sessionId, args.maxMessages, args.cursor?.beforeSeq);
           const records = historyRecords({ hasMore: page.hasMore, records: page.events.map((value) => {
-            const row = record9(value);
+            const row = record10(value);
             return row.type === "event" || row.type === "chunks" ? row : { type: "event", event: row };
           }) });
-          if (args.cursor && records.some((row) => Number(record9(row.event).seq) >= args.cursor.beforeSeq)) fail3("INVALID_HISTORY_PAGE");
-          const throughSeq = args.cursor?.throughSeq ?? record9(records.at(-1)?.event).seq ?? -1;
+          if (args.cursor && records.some((row) => Number(record10(row.event).seq) >= args.cursor.beforeSeq)) fail3("INVALID_HISTORY_PAGE");
+          const throughSeq = args.cursor?.throughSeq ?? record10(records.at(-1)?.event).seq ?? -1;
           return {
             ...target2(args),
             sessionId: args.sessionId,
@@ -94684,7 +95077,7 @@ var RemoteSessionTools = class {
         });
         return this.onHost(args, signal, async (gateway, active2) => {
           const row = await this.requireSession(gateway, args, active2);
-          const page = args.cursor === void 0 ? await first(gateway, "session/follow", { request: { address: address(args.sessionId), maxMessages: args.maxMessages } }, active2) : record9(await gateway.invoke({ namespace: "session", method: "page", args: { request: {
+          const page = args.cursor === void 0 ? await first(gateway, "session/follow", { request: { address: address(args.sessionId), maxMessages: args.maxMessages } }, active2) : record10(await gateway.invoke({ namespace: "session", method: "page", args: { request: {
             address: address(args.sessionId),
             ...args.cursor,
             maxMessages: args.maxMessages
@@ -94692,7 +95085,7 @@ var RemoteSessionTools = class {
           const throughSeq = args.cursor?.throughSeq ?? page.cursor;
           if (args.cursor === void 0 && page.type !== "snapshot") fail3("INVALID_SESSION_SNAPSHOT");
           const records = historyRecords(page);
-          if (args.cursor && records.some((row2) => Number(record9(row2.event).seq) >= args.cursor.beforeSeq)) fail3("INVALID_HISTORY_PAGE");
+          if (args.cursor && records.some((row2) => Number(record10(row2.event).seq) >= args.cursor.beforeSeq)) fail3("INVALID_HISTORY_PAGE");
           const state2 = new ObservedState(row);
           if (args.cursor === void 0) state2.snapshot(page);
           const agentPreset = args.cursor === void 0 ? extractAgentPreset(page, row) : extractAgentPreset(row);
@@ -94745,13 +95138,13 @@ var RemoteSessionTools = class {
           const path = json2.path;
           receipt.path = path;
           receipt.created = json2.created;
-          const registered = record9(await gateway.invoke({
+          const registered = record10(await gateway.invoke({
             namespace: "workspace",
             method: "create",
             args: { request: { path } },
             signal: active2
           }));
-          const row = record9(registered.workspace);
+          const row = record10(registered.workspace);
           if (typeof row.workspaceId !== "string" || row.workspaceId.length === 0) fail3("WORKTREE_REGISTER_FAILED");
           return { workspaceId: row.workspaceId, path, created: json2.created };
         })).then((created) => Object.assign(receipt, created, { status: "accepted" }), (error62) => {
@@ -94787,10 +95180,10 @@ var RemoteSessionTools = class {
   async listPresets(gateway, signal) {
     const result = await gateway.dispatch("agentPresets/list", { args: {} }, signal);
     if (!result.ok) throw new RemoteSessionToolError("AGENT_PRESETS_UNAVAILABLE: This Host does not expose agent presets.", true);
-    const rows = record9(result.value).presets;
+    const rows = record10(result.value).presets;
     if (!Array.isArray(rows)) throw new RemoteSessionToolError("INVALID_AGENT_PRESET_LIST");
     return rows.slice(0, MAX_REMOTE_PRESETS).flatMap((item) => {
-      const row = record9(item);
+      const row = record10(item);
       if (typeof row.id !== "string" || row.id.trim().length === 0) return [];
       return [{
         id: row.id.slice(0, 128),
@@ -94817,16 +95210,16 @@ var RemoteSessionTools = class {
     return { ...receipt, sessionId, agentPreset: committed, status: "accepted" };
   }
   async requireWorkspace(gateway, args, signal) {
-    const baseline = await first(gateway, "workspace/follow", {}, signal);
-    if (baseline.type !== "baseline") fail3("INVALID_WORKSPACE_BASELINE");
-    const rows = external_exports.array(workspaceRow).max(MAX_REMOTE_WORKSPACES).parse(record9(baseline.value).items);
+    const baseline2 = await first(gateway, "workspace/follow", {}, signal);
+    if (baseline2.type !== "baseline") fail3("INVALID_WORKSPACE_BASELINE");
+    const rows = external_exports.array(workspaceRow).max(MAX_REMOTE_WORKSPACES).parse(record10(baseline2.value).items);
     const found = rows.find((row) => row.workspaceId === args.workspaceId);
     if (!found) fail3("WORKSPACE_NOT_FOUND");
     return found;
   }
   async catalog(gateway, args, signal) {
     const found = await this.requireWorkspace(gateway, args, signal);
-    const response = record9(await gateway.invoke({ namespace: "session", method: "list", args: { _request: {} }, signal }));
+    const response = record10(await gateway.invoke({ namespace: "session", method: "list", args: { _request: {} }, signal }));
     const rows = external_exports.array(rowSchema).parse(response.items);
     const allowed = new Set(found.sessionIds);
     const owned = rows.filter((row) => allowed.has(row.sessionId) && row.parentSessionId === void 0 && row.origin === void 0);
@@ -94908,7 +95301,7 @@ var RemoteSessionTools = class {
                   entry2.receipt = { ...receipt, status: "rejected" };
                   return;
                 }
-                const sessionId2 = id3.parse(record9(fallback.value).sessionId);
+                const sessionId2 = id3.parse(record10(fallback.value).sessionId);
                 receipt.sessionId = sessionId2;
                 entry2.receipt = await this.selectPresetOnCreatedSession(gateway, receipt, sessionId2, args.preset, active2);
                 return;
@@ -94920,7 +95313,7 @@ var RemoteSessionTools = class {
               };
               return;
             }
-            const value2 = record9(result2.value);
+            const value2 = record10(result2.value);
             const sessionId = id3.parse(value2.sessionId);
             receipt.sessionId = sessionId;
             const createdPreset = extractAgentPreset(value2);
@@ -94958,7 +95351,7 @@ var RemoteSessionTools = class {
             entry2.receipt = { ...receipt, status: "rejected" };
             return;
           }
-          const value = record9(result.value);
+          const value = record10(result.value);
           if (operation === "remote_interrupt_session" && value.accepted !== true) {
             entry2.receipt = { ...receipt, status: "unknown" };
           } else entry2.receipt = { ...receipt, status: "accepted" };
@@ -95009,8 +95402,8 @@ var RemoteSessionTools = class {
         try {
           const observed = new ObservedState(row);
           const snapshot2 = await iterator.next();
-          if (snapshot2.done || record9(snapshot2.value).type !== "snapshot") fail3("INVALID_SESSION_SNAPSHOT");
-          observed.snapshot(record9(snapshot2.value));
+          if (snapshot2.done || record10(snapshot2.value).type !== "snapshot") fail3("INVALID_SESSION_SNAPSHOT");
+          observed.snapshot(record10(snapshot2.value));
           states[index].status = observed.status;
           if (args.timeoutMs === 0 || observed.status !== "running") return;
           while (!current.aborted) {
@@ -95019,7 +95412,7 @@ var RemoteSessionTools = class {
               current.throwIfAborted();
               fail3("SESSION_STREAM_CLOSED");
             }
-            observed.frame(record9(next.value));
+            observed.frame(record10(next.value));
             states[index].status = observed.status;
             if (observed.status !== "running") return;
           }
@@ -95070,14 +95463,14 @@ function address(sessionId) {
 }
 function extractAgentPreset(...sources) {
   for (const source of sources) {
-    const obj = record9(source);
-    const values = record9(record9(obj.projections).values);
+    const obj = record10(source);
+    const values = record10(record10(obj.projections).values);
     if (Object.hasOwn(values, "agentPreset")) {
       const value = values.agentPreset;
       if (value === null) return null;
       if (typeof value === "string" && value.length > 0) return value.slice(0, 128);
     }
-    const header = record9(obj.header);
+    const header = record10(obj.header);
     const direct = Object.hasOwn(obj, "agentPreset") ? obj.agentPreset : Object.hasOwn(header, "agentPreset") ? header.agentPreset : void 0;
     if (direct === null) return null;
     if (typeof direct === "string" && direct.length > 0) return direct.slice(0, 128);
@@ -95121,7 +95514,7 @@ async function first(gateway, endpoint, args, signal) {
     const next = await iterator.next();
     signal.throwIfAborted();
     if (next.done) fail3("REMOTE_STREAM_CLOSED");
-    return record9(next.value);
+    return record10(next.value);
   } finally {
     stop.abort();
     await iterator.return?.();
@@ -95130,18 +95523,18 @@ async function first(gateway, endpoint, args, signal) {
 function historyRecords(page) {
   if (!Array.isArray(page.records) || typeof page.hasMore !== "boolean") fail3("INVALID_HISTORY_PAGE");
   return page.records.map((value) => {
-    const row = record9(value), event2 = record9(row.event);
+    const row = record10(value), event2 = record10(row.event);
     if (!["event", "chunks"].includes(String(row.type)) || !Number.isSafeInteger(event2.seq) || Number(event2.seq) < 0 || typeof event2.type !== "string") fail3("INVALID_HISTORY_RECORD");
     return row;
   });
 }
 function boundedHistory(records, hasMore, throughSeq) {
   if (!Number.isSafeInteger(throughSeq) || Number(throughSeq) < -1) fail3("INVALID_HISTORY_CURSOR");
-  if (records.some((row) => Number(record9(row.event).seq) > Number(throughSeq))) fail3("INVALID_HISTORY_CURSOR");
+  if (records.some((row) => Number(record10(row.event).seq) > Number(throughSeq))) fail3("INVALID_HISTORY_CURSOR");
   const selected = [];
   let budget = 48e3;
   for (const row of [...records].reverse()) {
-    const event2 = record9(row.event), json2 = JSON.stringify(row);
+    const event2 = record10(row.event), json2 = JSON.stringify(row);
     if (selected.length > 0 && json2.length > budget) break;
     const text = json2.slice(0, Math.min(budget, 16e3));
     selected.unshift({ seq: Number(event2.seq), type: String(event2.type), json: text, truncated: text.length < json2.length });
@@ -95168,21 +95561,21 @@ var ObservedState = class {
   constructor(row) {
     this.running = row.running;
     this.status = row.running ? "running" : "idle";
-    this.projection("inbox", record9(record9(row.projections).values).inbox);
+    this.projection("inbox", record10(record10(row.projections).values).inbox);
   }
   snapshot(value) {
-    for (const row of historyRecords(value)) this.event(record9(row.event), true);
-    const values = record9(record9(value.projections).values);
+    for (const row of historyRecords(value)) this.event(record10(row.event), true);
+    const values = record10(record10(value.projections).values);
     if ("inbox" in values) this.projection("inbox", values.inbox);
     this.update();
   }
   frame(value) {
-    if (value.type === "event" || value.type === "chunks") this.event(record9(value.event), true);
+    if (value.type === "event" || value.type === "chunks") this.event(record10(value.event), true);
     else if (value.type === "projection" && typeof value.key === "string") this.projection(value.key, value.value);
     this.update();
   }
   event(event2, live) {
-    const data2 = record9(event2.data), id7 = typeof data2.id === "string" ? data2.id : void 0;
+    const data2 = record10(event2.data), id7 = typeof data2.id === "string" ? data2.id : void 0;
     if (event2.type === "turn/start") {
       this.failed = false;
       this.approvals.clear();
@@ -95193,19 +95586,19 @@ var ObservedState = class {
       }
     }
     if (event2.type === "turn/end") {
-      this.failed = [data2.reason, record9(data2.reason).kind].some((reason) => reason === "error" || reason === "failed");
+      this.failed = [data2.reason, record10(data2.reason).kind].some((reason) => reason === "error" || reason === "failed");
       this.approvals.clear();
       this.questions.clear();
       if (live) this.running = false;
     }
     if (event2.type === "approval/asked" && id7) this.approvals.add(id7);
     if (event2.type === "approval/decided" && id7) this.approvals.delete(id7);
-    const callId = record9(record9(data2.message).source).callId ?? data2.callId ?? data2.id;
+    const callId = record10(record10(data2.message).source).callId ?? data2.callId ?? data2.id;
     if (event2.type === "tool/call" && (data2.name ?? data2.toolName) === "ask_user_question" && typeof callId === "string") this.questions.add(callId);
     if (event2.type === "tool/result" && typeof callId === "string") this.questions.delete(callId);
   }
   projection(key, value) {
-    if (key === "inbox") this.queued = Array.isArray(record9(value)["next-turn"]) && record9(value)["next-turn"].length > 0;
+    if (key === "inbox") this.queued = Array.isArray(record10(value)["next-turn"]) && record10(value)["next-turn"].length > 0;
     this.update();
   }
   update() {
@@ -101648,10 +102041,10 @@ function offloadedImageText(ref, access6) {
   return `[${identity3}${normalizedAccessText(ref, access6)}]`;
 }
 function contentHasImage(content) {
-  return content.some((block) => block.type === "image");
+  return content.some((block2) => block2.type === "image");
 }
 function contentHasFile(content) {
-  for (const block of content) if (block.type === "file") return true;
+  for (const block2 of content) if (block2.type === "file") return true;
   return false;
 }
 function fileHandleText(ref, readonlyPath) {
@@ -101662,16 +102055,16 @@ function fileHandleText(ref, readonlyPath) {
 }
 function replaceFilesWithHandles(blocks, resolvePath) {
   let next;
-  for (const [index, block] of blocks.entries()) {
-    if (block.type === "file") {
+  for (const [index, block2] of blocks.entries()) {
+    if (block2.type === "file") {
       next ??= blocks.slice(0, index);
       next.push({
         type: "text",
-        text: fileHandleText(block.attachment, resolvePath(block.attachment))
+        text: fileHandleText(block2.attachment, resolvePath(block2.attachment))
       });
       continue;
     }
-    next?.push(block);
+    next?.push(block2);
   }
   return next ?? blocks;
 }
@@ -101687,16 +102080,16 @@ function projectFilesToText(messages, resolvePath) {
 }
 function replaceImagesForTextModel(blocks) {
   let next;
-  for (const [index, block] of blocks.entries()) {
-    if (block.type === "image") {
+  for (const [index, block2] of blocks.entries()) {
+    if (block2.type === "image") {
       next ??= blocks.slice(0, index);
       next.push({
         type: "text",
-        text: textOnlyImageText(block.attachment)
+        text: textOnlyImageText(block2.attachment)
       });
       continue;
     }
-    next?.push(block);
+    next?.push(block2);
   }
   return next ?? blocks;
 }
@@ -101724,25 +102117,25 @@ function toolDeclarations(history2) {
 }
 function rebaseAdditionOnlyHistory(history2, messages) {
   const available = new Map(history2.tools.map((tool) => [tool.name, tool]));
-  let baseline = history2.tools;
+  let baseline2 = history2.tools;
   let retainedFrom = 0;
   for (const [index, update] of history2.updates.entries()) {
     const additions = new Map(update.additions.map((tool) => [tool.name, tool]));
     let reset = available.size === 0 && additions.size > 0;
-    for (const block of messages.get(update.messageId)) if (block.type === "tool-addition") {
-      const { deferLoading: _loading, ...tool } = additions.get(block.toolName);
+    for (const block2 of messages.get(update.messageId)) if (block2.type === "tool-addition") {
+      const { deferLoading: _loading, ...tool } = additions.get(block2.toolName);
       available.set(tool.name, tool);
-    } else if (block.type === "tool-removal") {
+    } else if (block2.type === "tool-removal") {
       reset = true;
-      available.delete(block.toolName);
+      available.delete(block2.toolName);
     }
     if (reset) {
-      baseline = [...available.values()];
+      baseline2 = [...available.values()];
       retainedFrom = index + 1;
     }
   }
   return retainedFrom === 0 ? history2 : {
-    tools: baseline,
+    tools: baseline2,
     updates: history2.updates.slice(retainedFrom)
   };
 }
@@ -101776,16 +102169,16 @@ function projectToolUpdates(messages, tools, toolUpdate, history2) {
       continue;
     }
     if (!updateIds.has(message.id)) continue;
-    const content = message.content.filter((block) => {
-      switch (block.type) {
+    const content = message.content.filter((block2) => {
+      switch (block2.type) {
         case "tool-addition":
           if (!retainedUpdateIds.has(message.id)) return false;
-          if (!declarations.has(block.toolName) || offered.has(block.toolName)) return false;
-          offered.add(block.toolName);
+          if (!declarations.has(block2.toolName) || offered.has(block2.toolName)) return false;
+          offered.add(block2.toolName);
           return true;
         case "tool-removal":
           if (toolUpdate !== "in-history") return false;
-          return offered.delete(block.toolName);
+          return offered.delete(block2.toolName);
         default:
           return true;
       }
@@ -102853,14 +103246,14 @@ function inspectAndProjectImages(messages) {
     const content = message.content;
     if (!Array.isArray(content)) continue;
     let nextContent;
-    for (const [blockIndex, block] of content.entries()) {
-      if (block === null || typeof block !== "object") {
-        nextContent?.push(block);
+    for (const [blockIndex, block2] of content.entries()) {
+      if (block2 === null || typeof block2 !== "object") {
+        nextContent?.push(block2);
         continue;
       }
-      const candidate = block;
+      const candidate = block2;
       if (candidate.type !== "image") {
-        nextContent?.push(block);
+        nextContent?.push(block2);
         continue;
       }
       if (candidate.offloaded === true) {
@@ -102875,7 +103268,7 @@ function inspectAndProjectImages(messages) {
         throw new RpcError("INVALID_MESSAGE", "Image block is missing its attachment reference.");
       }
       retainedAttachmentIds.push(attachmentId);
-      nextContent?.push(block);
+      nextContent?.push(block2);
     }
     if (nextContent !== void 0) {
       rewritten ??= messages.slice(0, messageIndex);
@@ -103568,7 +103961,7 @@ function hasRetainedImage(message) {
   if (message === null || typeof message !== "object") return false;
   const content = message.content;
   if (!Array.isArray(content)) return false;
-  return content.some((block) => block !== null && typeof block === "object" && block.type === "image" && block.offloaded !== true);
+  return content.some((block2) => block2 !== null && typeof block2 === "object" && block2.type === "image" && block2.offloaded !== true);
 }
 function nextStreamId() {
   return `ms-${randomUUID13()}`;
@@ -103753,9 +104146,9 @@ var RemoteModelAdapter = class extends LlmAdapter {
       const content = message.content;
       if (!Array.isArray(content)) continue;
       let nextContent;
-      for (const [blockIndex, block] of content.entries()) {
-        if (block === null || typeof block !== "object") continue;
-        const image = block;
+      for (const [blockIndex, block2] of content.entries()) {
+        if (block2 === null || typeof block2 !== "object") continue;
+        const image = block2;
         if (image.type !== "image" || image.offloaded === true) continue;
         const ref = image.attachment;
         if (ref === void 0 || typeof ref.attachmentId !== "string") continue;
@@ -104690,7 +105083,7 @@ var ClientModeRuntime = class {
   async handleControl(endpoint, payload, signal) {
     if (endpoint === "workspace.download.ticket") {
       try {
-        return { ok: true, value: this.workspaceDownload.issue(payload) };
+        return { ok: true, value: await this.workspacePreview.issue(payload, signal) };
       } catch (error62) {
         return fail(error62);
       }
@@ -104700,7 +105093,20 @@ var ClientModeRuntime = class {
   serveWorkspaceDownload(ticket, response) {
     return this.workspaceDownload.serve(ticket, response);
   }
-  workspaceDownload = new DesktopWorkspaceDownload(() => this.activeRemote());
+  serveWorkspacePreview(request2, response) {
+    return this.workspacePreview.serve(request2, response);
+  }
+  selectedHarness() {
+    const status2 = this.gatewaySwitch.status();
+    if (status2.mode !== "remote" || this.cursorVirtual || this.codexVirtual || !this.connected || status2.target?.deviceId !== this.connected.target.deviceId) return void 0;
+    return this.connected;
+  }
+  workspaceDownload = new DesktopWorkspaceDownload(() => this.selectedHarness());
+  workspacePreview = new DesktopWorkspacePreview(
+    () => this.selectedHarness(),
+    (remote) => this.remoteTypertGateway(remote, true),
+    this.workspaceDownload
+  );
   connection;
   control;
   codexStreamBridge;
@@ -105040,7 +105446,8 @@ var ClientModeRuntime = class {
       (endpoint, payload, signal) => this.handleControl(endpoint, payload, signal),
       webServer,
       void 0,
-      (ticket, response) => this.serveWorkspaceDownload(ticket, response)
+      (ticket, response) => this.serveWorkspaceDownload(ticket, response),
+      (request2, response) => this.serveWorkspacePreview(request2, response)
     );
   }
   status() {
@@ -105744,14 +106151,20 @@ Attached workspace file: ${JSON.stringify(uploaded.path)}
     this.assertRemoteCompatible(remote);
     this.clientAuthRequired = false;
     const target3 = { deviceId: remote.target.deviceId, name: remote.target.name };
-    const gateway = this.remoteTypertGateway(remote);
+    const gateway = this.remoteTypertGateway(remote, true);
     const selected = {
       invoke: async (request2) => {
-        if (`${request2.namespace}/${request2.method}` !== "session/prompt") return gateway.invoke(request2);
+        const endpoint = `${request2.namespace}/${request2.method}`;
+        const action = desktopFileAction(endpoint);
+        if (action) {
+          if (!action.ok) throw new Error(action.error.message);
+          return action.value;
+        }
+        if (endpoint !== "session/prompt") return gateway.invoke(request2);
         const payload = await uploadLocalMentions({ args: request2.args }, gateway, request2.signal ?? new AbortController().signal);
         return gateway.invoke({ ...request2, args: payload.args });
       },
-      dispatch: async (endpoint, payload, signal) => gateway.dispatch(
+      dispatch: async (endpoint, payload, signal) => desktopFileAction(endpoint) ?? gateway.dispatch(
         endpoint,
         endpoint === "session/prompt" ? await uploadLocalMentions(payload, gateway, signal) : payload,
         signal
@@ -105761,14 +106174,15 @@ Attached workspace file: ${JSON.stringify(uploaded.path)}
     this.gatewaySwitch.selectRemote(selected, void 0, target3);
     this.recoverable = remote;
   }
-  remoteTypertGateway(remote) {
+  remoteTypertGateway(remote, desktopFiles = false) {
     const localSessionGeneration = harnessSessionGeneration(this.host?.localHarnessVersion?.());
     return new RemoteTypertGateway2(
       remote.client,
       localSessionGeneration === "v3" && remote.features.sessionFormat !== 3 ? "legacy-to-v3" : void 0,
       remote.harnessVersion,
       true,
-      this.remoteHistoryCache(remote.target.deviceId)
+      this.remoteHistoryCache(remote.target.deviceId),
+      desktopFiles
     );
   }
   remoteHistoryCache(deviceId) {
@@ -109072,10 +109486,10 @@ var HarnessObserver = class {
     const nextIds = /* @__PURE__ */ new Set();
     const sessionsWithUserQuestions = /* @__PURE__ */ new Set();
     const baselineStates = [];
-    for (const [sessionId, block] of Object.entries(projections)) {
+    for (const [sessionId, block2] of Object.entries(projections)) {
       if (sessionId.length === 0) continue;
       addBoundedLru(nextIds, sessionId, MAX_TRACKED_TITLES);
-      this.applyBaselineProjectionBlock(sessionId, block, sessionsWithUserQuestions, baselineStates);
+      this.applyBaselineProjectionBlock(sessionId, block2, sessionsWithUserQuestions, baselineStates);
     }
     this.resolveRemovedBaselineQuestions(sessionsWithUserQuestions);
     this.reconcileBaselineCatalog(nextIds, baselineStates);
@@ -109083,27 +109497,27 @@ var HarnessObserver = class {
       if (!Object.hasOwn(projections, id7)) this.forgetControlTurn(id7);
     }
   }
-  applyBaselineProjectionBlock(sessionId, block, sessionsWithUserQuestions, baselineStates) {
-    if (!isRecord15(block) || !isRecord15(block.values)) return;
-    const seq = typeof block.asOfSeq === "number" ? block.asOfSeq : void 0;
+  applyBaselineProjectionBlock(sessionId, block2, sessionsWithUserQuestions, baselineStates) {
+    if (!isRecord15(block2) || !isRecord15(block2.values)) return;
+    const seq = typeof block2.asOfSeq === "number" ? block2.asOfSeq : void 0;
     for (const key of ["sessionListMetadata", "subagent", "descriptor", "subagentCatalog", "agentTeam"]) {
-      if (Object.hasOwn(block.values, key)) {
-        this.applyHarnessControlProjection(sessionId, key, block.values[key], seq);
+      if (Object.hasOwn(block2.values, key)) {
+        this.applyHarnessControlProjection(sessionId, key, block2.values[key], seq);
       }
     }
-    if (Object.hasOwn(block.values, "title")) {
-      this.applyHarnessControlProjection(sessionId, "title", block.values.title, seq);
+    if (Object.hasOwn(block2.values, "title")) {
+      this.applyHarnessControlProjection(sessionId, "title", block2.values.title, seq);
     }
-    if (Object.hasOwn(block.values, "userQuestions")) {
+    if (Object.hasOwn(block2.values, "userQuestions")) {
       sessionsWithUserQuestions.add(sessionId);
-      this.applyHarnessControlProjection(sessionId, "userQuestions", block.values.userQuestions, seq);
+      this.applyHarnessControlProjection(sessionId, "userQuestions", block2.values.userQuestions, seq);
     }
-    this.observeControlTurn(sessionId, block.values.status, block.values.turnState);
-    if (Object.hasOwn(block.values, "status")) {
-      baselineStates.push([sessionId, "status", block.values.status]);
+    this.observeControlTurn(sessionId, block2.values.status, block2.values.turnState);
+    if (Object.hasOwn(block2.values, "status")) {
+      baselineStates.push([sessionId, "status", block2.values.status]);
     }
-    if (Object.hasOwn(block.values, "turnState")) {
-      baselineStates.push([sessionId, "turnState", block.values.turnState]);
+    if (Object.hasOwn(block2.values, "turnState")) {
+      baselineStates.push([sessionId, "turnState", block2.values.turnState]);
     }
   }
   resolveRemovedBaselineQuestions(sessionsWithUserQuestions) {
@@ -111779,7 +112193,7 @@ function threadIdFromParams(params) {
 // packages/plugin/src/image-frame.ts
 import { randomUUID as randomUUID16 } from "node:crypto";
 import { Buffer as Buffer4 } from "node:buffer";
-function record10(value) {
+function record11(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 function imageLength(value, raw = false) {
@@ -111789,31 +112203,31 @@ function imageLength(value, raw = false) {
   const data2 = prefix ? value.slice(prefix.length) : value;
   return isImageBase64(data2) ? data2.length : 0;
 }
-function blockLength(block) {
-  return imageLength(block.data, true) + imageLength(block.url) + imageLength(block.image_url) + imageLength(record10(block.image_url).url);
+function blockLength(block2) {
+  return imageLength(block2.data, true) + imageLength(block2.url) + imageLength(block2.image_url) + imageLength(record11(block2.image_url).url);
 }
 function imageLengthInFrame(method, params) {
   if (method === "session/update") {
-    const update = record10(params.update);
+    const update = record11(params.update);
     const kind = update.sessionUpdate;
     const tool = kind === "tool_call" || kind === "tool_call_update";
     if (!tool && kind !== "agent_message_chunk" && kind !== "agent_message") return 0;
     const sources = tool ? [update.content, update.rawOutput, update.output] : [update.content];
-    return sources.flatMap(acpContentBlocks).reduce((sum, block) => block.type === "image" ? sum + blockLength(block) : sum, 0);
+    return sources.flatMap(acpContentBlocks).reduce((sum, block2) => block2.type === "image" ? sum + blockLength(block2) : sum, 0);
   }
-  const items = method === "turn/completed" ? record10(params.turn).items : [params.item];
+  const items = method === "turn/completed" ? record11(params.turn).items : [params.item];
   if (!Array.isArray(items)) return 0;
   let total = 0;
   for (const raw of items) {
-    const item = record10(raw);
+    const item = record11(raw);
     if (item.type === "imageGeneration" || item.type === "imageView") {
-      total += imageLength(item.result, true) + blockLength(item) + blockLength(record10(item.result));
+      total += imageLength(item.result, true) + blockLength(item) + blockLength(record11(item.result));
     }
-    for (const blocks of [item.content, item.input, item.contentItems, item.output, record10(item.result).content, record10(item.output).content]) {
+    for (const blocks of [item.content, item.input, item.contentItems, item.output, record11(item.result).content, record11(item.output).content]) {
       if (!Array.isArray(blocks)) continue;
       for (const value of blocks) {
-        const block = record10(value);
-        if (block.type === "image" || block.type === "input_image") total += blockLength(block);
+        const block2 = record11(value);
+        if (block2.type === "image" || block2.type === "input_image") total += blockLength(block2);
       }
     }
   }
@@ -111824,7 +112238,7 @@ function encodeImageFrameParts(event2, data2, limit) {
   const id7 = randomUUID16();
   const meta3 = imageFragmentSchema.safeParse({ method, id: id7, index: 0, count: 2 }).data;
   if (!meta3 || method === "session/update" !== (event2 === "agent.acp.frame")) return;
-  const imageChars = imageLengthInFrame(method, record10(params));
+  const imageChars = imageLengthInFrame(method, record11(params));
   if (!imageChars || imageChars > MAX_IMAGE_FRAME_LENGTH) return;
   const json2 = JSON.stringify(params);
   if (!json2 || json2.length > MAX_IMAGE_FRAME_LENGTH) return;
@@ -112033,16 +112447,16 @@ function toolValue(value, budget) {
       result[key] = typeof child === "string" ? summary2(child, budget) : { summary: summary2(child, budget) };
     } else if (key === "content" && Array.isArray(child)) {
       let previews = 0;
-      const blocks = child.flatMap((block) => {
-        if (object3(block) && block.type === "image") return [{ ...block }];
-        if (object3(block) && (block.type === "tool-call" || block.type === "tool-result")) return [toolValue(block, budget)];
-        const preview = object3(block) ? block.text ?? block : block;
+      const blocks = child.flatMap((block2) => {
+        if (object3(block2) && block2.type === "image") return [{ ...block2 }];
+        if (object3(block2) && (block2.type === "tool-call" || block2.type === "tool-result")) return [toolValue(block2, budget)];
+        const preview = object3(block2) ? block2.text ?? block2 : block2;
         const round = typeof preview === "string" && preview.length > LIMIT && previews >= 2 ? preservedRound(preview, budget) : void 0;
         if (round?.preserved) return [{ type: "text", text: round.text }];
         if (previews++ >= 2) return [];
         return [{ type: "text", text: summary2(preview, budget) }];
       });
-      if (child.some((block) => object3(block) && block.isError === true) && object3(blocks[0])) blocks[0].isError = true;
+      if (child.some((block2) => object3(block2) && block2.isError === true) && object3(blocks[0])) blocks[0].isError = true;
       result[key] = blocks;
     } else if (key === "text" && typeof child === "string") result[key] = summary2(child, budget);
     else result[key] = toolValue(child, budget);
@@ -112171,8 +112585,8 @@ async function previewCall(peer, input4, invoke) {
     pendingBytes += bytes;
     const message = object4(data2.message);
     const images = Array.isArray(message.content) ? message.content.flatMap((value) => {
-      const block = object4(value);
-      return block.type === "tool-result" && Array.isArray(block.content) ? block.content.filter((part) => object4(part).type === "image") : [];
+      const block2 = object4(value);
+      return block2.type === "tool-result" && Array.isArray(block2.content) ? block2.content.filter((part) => object4(part).type === "image") : [];
     }) : [];
     return { ...record15, view: void 0, event: { ...event2, data: {
       id: data2.id,
@@ -117819,7 +118233,7 @@ function findDisallowedBackendPromptCommand(backend, prompt) {
   if (!Array.isArray(prompt)) return void 0;
   const textParts = [];
   for (const part of prompt) {
-    if (!record11(part) || part.type !== "text" || typeof part.text !== "string") continue;
+    if (!record12(part) || part.type !== "text" || typeof part.text !== "string") continue;
     const hit = matchText(part.text);
     if (hit) return hit;
     textParts.push(part.text);
@@ -117841,14 +118255,14 @@ var AcpSessionModelState = class {
   allowAllOption;
   legacy = false;
   update(value, options = {}) {
-    if (!record11(value)) return;
+    if (!record12(value)) return;
     const partial2 = options.partial === true || value.sessionUpdate === "config_option_update";
-    const hasModeBlock = record11(value.modes) || Array.isArray(value.configOptions) && value.configOptions.some((option) => record11(option) && (option.id === "mode" || option.category === "mode"));
+    const hasModeBlock = record12(value.modes) || Array.isArray(value.configOptions) && value.configOptions.some((option) => record12(option) && (option.id === "mode" || option.category === "mode"));
     if (!partial2 && hasModeBlock) {
       this.disallowedModeActive = false;
     }
-    if (record11(value.modes) && Array.isArray(value.modes.availableModes)) {
-      const availableModes = value.modes.availableModes.flatMap((item) => record11(item) && typeof item.id === "string" && typeof item.name === "string" && !isDisallowedBackendMode(this.backend, item.id) ? [{
+    if (record12(value.modes) && Array.isArray(value.modes.availableModes)) {
+      const availableModes = value.modes.availableModes.flatMap((item) => record12(item) && typeof item.id === "string" && typeof item.name === "string" && !isDisallowedBackendMode(this.backend, item.id) ? [{
         id: item.id,
         name: item.name,
         ...typeof item.description === "string" ? { description: item.description } : {}
@@ -117865,8 +118279,8 @@ var AcpSessionModelState = class {
     }
     if (Array.isArray(value.configOptions)) {
       const prevModelId = this.model?.current;
-      const nextModel = readOption(value.configOptions.find((option) => record11(option) && (option.id === "model" || option.category === "model")));
-      const nextEffort = readOption(value.configOptions.find((option) => record11(option) && (option.id === "effort" || option.id === "thought_level" || option.category === "thought_level")));
+      const nextModel = readOption(value.configOptions.find((option) => record12(option) && (option.id === "model" || option.category === "model")));
+      const nextEffort = readOption(value.configOptions.find((option) => record12(option) && (option.id === "effort" || option.id === "thought_level" || option.category === "thought_level")));
       if (!partial2) {
         this.model = nextModel;
         this.effort = nextEffort;
@@ -117878,13 +118292,13 @@ var AcpSessionModelState = class {
           this.effort = void 0;
         }
       }
-      const nextAllowAll = readAllowAllOption(value.configOptions.find((option) => record11(option) && isAllowAllConfigId(option.id)));
+      const nextAllowAll = readAllowAllOption(value.configOptions.find((option) => record12(option) && isAllowAllConfigId(option.id)));
       if (!partial2 || nextAllowAll !== void 0) {
         this.allowAllOption = nextAllowAll;
       }
-      const modeOption = value.configOptions.find((option) => record11(option) && (option.id === "mode" || option.category === "mode"));
-      if (record11(modeOption) && typeof modeOption.id === "string" && Array.isArray(modeOption.options)) {
-        const availableModes = flattenOptions(modeOption.options).flatMap((option) => record11(option) && typeof option.value === "string" && typeof option.name === "string" && !isDisallowedBackendMode(this.backend, option.value) ? [{
+      const modeOption = value.configOptions.find((option) => record12(option) && (option.id === "mode" || option.category === "mode"));
+      if (record12(modeOption) && typeof modeOption.id === "string" && Array.isArray(modeOption.options)) {
+        const availableModes = flattenOptions(modeOption.options).flatMap((option) => record12(option) && typeof option.value === "string" && typeof option.name === "string" && !isDisallowedBackendMode(this.backend, option.value) ? [{
           id: option.value,
           name: option.name,
           ...typeof option.description === "string" ? { description: option.description } : {}
@@ -117904,22 +118318,22 @@ var AcpSessionModelState = class {
           this.modes = { ...this.modes, currentModeId: rawModeValue };
         }
       }
-      if (!partial2 && nextModel === void 0 && record11(value.models) && Array.isArray(value.models.availableModels) && typeof value.models.currentModelId === "string") {
+      if (!partial2 && nextModel === void 0 && record12(value.models) && Array.isArray(value.models.availableModels) && typeof value.models.currentModelId === "string") {
         this.model = {
           id: "model",
           current: value.models.currentModelId,
-          options: value.models.availableModels.flatMap((model) => record11(model) && typeof model.modelId === "string" && typeof model.name === "string" ? [{ id: model.modelId, name: model.name }] : [])
+          options: value.models.availableModels.flatMap((model) => record12(model) && typeof model.modelId === "string" && typeof model.name === "string" ? [{ id: model.modelId, name: model.name }] : [])
         };
         this.effort = void 0;
         this.legacy = true;
       } else if (!partial2 || nextModel !== void 0) {
         this.legacy = false;
       }
-    } else if (record11(value.models) && Array.isArray(value.models.availableModels) && typeof value.models.currentModelId === "string") {
+    } else if (record12(value.models) && Array.isArray(value.models.availableModels) && typeof value.models.currentModelId === "string") {
       this.model = {
         id: "model",
         current: value.models.currentModelId,
-        options: value.models.availableModels.flatMap((model) => record11(model) && typeof model.modelId === "string" && typeof model.name === "string" ? [{ id: model.modelId, name: model.name }] : [])
+        options: value.models.availableModels.flatMap((model) => record12(model) && typeof model.modelId === "string" && typeof model.name === "string" ? [{ id: model.modelId, name: model.name }] : [])
       };
       this.effort = void 0;
       this.legacy = true;
@@ -118035,38 +118449,38 @@ var AcpSessionModelState = class {
   }
 };
 function flattenOptions(raw) {
-  return raw.flatMap((option) => record11(option) && Array.isArray(option.options) ? option.options : [option]);
+  return raw.flatMap((option) => record12(option) && Array.isArray(option.options) ? option.options : [option]);
 }
 function readOption(value) {
-  if (!record11(value) || value.type !== void 0 && value.type !== "select" || typeof value.id !== "string" || typeof value.currentValue !== "string" || !Array.isArray(value.options)) return void 0;
+  if (!record12(value) || value.type !== void 0 && value.type !== "select" || typeof value.id !== "string" || typeof value.currentValue !== "string" || !Array.isArray(value.options)) return void 0;
   const options = flattenOptions(value.options);
   return {
     id: value.id,
     current: value.currentValue,
-    options: options.flatMap((option) => record11(option) && typeof option.value === "string" && typeof option.name === "string" ? [{ id: option.value, name: option.name }] : [])
+    options: options.flatMap((option) => record12(option) && typeof option.value === "string" && typeof option.name === "string" ? [{ id: option.value, name: option.name }] : [])
   };
 }
 function isAllowAllConfigId(id7) {
   return typeof id7 === "string" && (id7 === "allow_all" || id7 === "allow-all");
 }
 function readAllowAllOption(value) {
-  if (!record11(value) || typeof value.id !== "string") return void 0;
+  if (!record12(value) || typeof value.id !== "string") return void 0;
   const currentValue = typeof value.currentValue === "string" ? value.currentValue : typeof value.currentValue === "boolean" ? value.currentValue ? "on" : "off" : void 0;
   if (currentValue === void 0) return void 0;
   const options = Array.isArray(value.options) ? flattenOptions(value.options) : void 0;
-  const offOption = options?.find((option) => record11(option) && typeof option.value === "string" && option.value.trim().toLowerCase() === "off");
+  const offOption = options?.find((option) => record12(option) && typeof option.value === "string" && option.value.trim().toLowerCase() === "off");
   return {
     id: value.id,
     currentValue,
-    offValue: record11(offOption) && typeof offOption.value === "string" ? offOption.value : "off",
+    offValue: record12(offOption) && typeof offOption.value === "string" ? offOption.value : "off",
     hasOffOption: options === void 0 || options.length === 0 || offOption !== void 0
   };
 }
 function hasConfirmedAllowAllOff(value, configId) {
-  if (!record11(value) || !Array.isArray(value.configOptions)) return false;
-  return value.configOptions.some((option) => record11(option) && option.id === configId && (typeof option.currentValue === "string" && option.currentValue.trim().toLowerCase() === "off" || option.currentValue === false));
+  if (!record12(value) || !Array.isArray(value.configOptions)) return false;
+  return value.configOptions.some((option) => record12(option) && option.id === configId && (typeof option.currentValue === "string" && option.currentValue.trim().toLowerCase() === "off" || option.currentValue === false));
 }
-function record11(value) {
+function record12(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -121947,13 +122361,13 @@ var PiAcpClient = class extends IsolatedAcpClient {
 // packages/plugin/src/acp/adapters/antigravity/reply.ts
 function agyReply(content, images) {
   const blocks = [...acpContentBlocks(content), ...acpContentBlocks(images)];
-  const text = typeof content === "string" ? content : blocks.flatMap((block) => block.type === "text" && typeof block.text === "string" ? [block.text] : []).join("");
+  const text = typeof content === "string" ? content : blocks.flatMap((block2) => block2.type === "text" && typeof block2.text === "string" ? [block2.text] : []).join("");
   return {
     text,
-    images: blocks.flatMap((block) => {
-      if (block.type !== "image") return [];
+    images: blocks.flatMap((block2) => {
+      if (block2.type !== "image") return [];
       try {
-        return [parseAcpImage(block)];
+        return [parseAcpImage(block2)];
       } catch {
         return [];
       }
@@ -122089,10 +122503,10 @@ function stripAgyImageReferences(text) {
   return text.replace(/\n?<AGY_REMOTE_IMAGES>[\s\S]*?<\/AGY_REMOTE_IMAGES>/g, "").trim();
 }
 function agyImageReferences(text) {
-  const block = /<AGY_REMOTE_IMAGES>\n[^\n]*\n([^\n]+)\n<\/AGY_REMOTE_IMAGES>/.exec(text);
-  if (!block) return [];
+  const block2 = /<AGY_REMOTE_IMAGES>\n[^\n]*\n([^\n]+)\n<\/AGY_REMOTE_IMAGES>/.exec(text);
+  if (!block2) return [];
   try {
-    const value = JSON.parse(block[1]);
+    const value = JSON.parse(block2[1]);
     return Array.isArray(value) && value.length <= 4 ? value.filter((path) => typeof path === "string") : [];
   } catch {
     return [];
@@ -128450,6 +128864,10 @@ var PluginControlRuntime = class {
       async (ticket, response) => {
         if (this.client) await this.client.serveWorkspaceDownload(ticket, response);
         else response.writeHead(404).end();
+      },
+      async (request2, response) => {
+        if (this.client) await this.client.serveWorkspacePreview(request2, response);
+        else response.writeHead(404).end();
       }
     );
   }
@@ -128502,7 +128920,7 @@ var PluginControlRuntime = class {
         if (this.host?.pairingControl === void 0) throw new ClientModeError("METHOD_NOT_ALLOWED", "Host device pairing is unavailable.");
         const action = endpoint.slice("host.pairing.".length);
         if (action !== "start" && action !== "status" && action !== "confirm" && action !== "cancel") throw new ClientModeError("METHOD_NOT_ALLOWED", "Unknown pairing action.");
-        const input4 = record12(payload);
+        const input4 = record13(payload);
         if (Object.keys(input4).some((key) => key !== "sessionId" && key !== "verificationCode") || input4.sessionId !== void 0 && typeof input4.sessionId !== "string" || input4.verificationCode !== void 0 && typeof input4.verificationCode !== "string") throw new ClientModeError("INVALID_MESSAGE", "Invalid pairing request.");
         if (action === "start") await this.client?.handleControl("mode.set", { mode: "local" }, signal);
         const view = await this.host.pairingControl(action, input4);
@@ -128562,7 +128980,7 @@ var PluginControlRuntime = class {
       if (endpoint === "modelshare.set") return ok3(await this.modelShareSet(payload));
       if (endpoint === "modelshare.resync") return ok3(await this.modelShareResync());
       if (endpoint === "host.authorization.set" && this.client !== void 0) {
-        const value = record12(payload);
+        const value = record13(payload);
         if (typeof value.enabled !== "boolean") throw new ClientModeError("INVALID_MESSAGE", "Host authorization state is required.");
         if (!value.enabled) {
           this.config.hostControl = { enabled: false };
@@ -128618,7 +129036,7 @@ var PluginControlRuntime = class {
           return result;
         }
         if (this.host === void 0) throw new ClientModeError("METHOD_NOT_ALLOWED", "This plugin is not running as a Host.");
-        const value = record12(payload);
+        const value = record13(payload);
         if (typeof value.email !== "string" || typeof value.password !== "string") {
           throw new ClientModeError("INVALID_MESSAGE", "Email and password are required.");
         }
@@ -128637,7 +129055,7 @@ var PluginControlRuntime = class {
           return result;
         }
         if (this.host === void 0) throw new ClientModeError("METHOD_NOT_ALLOWED", "This plugin is not running as a Host.");
-        const value = record12(payload);
+        const value = record13(payload);
         if (typeof value.code !== "string" || value.code.trim() === "") {
           throw new ClientModeError("INVALID_MESSAGE", "A Host registration code is required.");
         }
@@ -128651,7 +129069,7 @@ var PluginControlRuntime = class {
       }
       if (this.client !== void 0) return this.client.handleControl(endpoint, payload, signal);
       if (endpoint === "devices") return ok3([]);
-      if (endpoint === "mode.set" && record12(payload).mode === "local") {
+      if (endpoint === "mode.set" && record13(payload).mode === "local") {
         return this.statusResult(ok3(this.hostOnlyStatus()));
       }
       if (this.startupFailure instanceof Error) {
@@ -128666,7 +129084,7 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const value = record12(payload);
+    const value = record13(payload);
     if (value.role !== "host" && value.role !== "client") {
       throw new ClientModeError("INVALID_MESSAGE", "Role must be Host or Client.");
     }
@@ -128801,7 +129219,7 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const value = record12(payload);
+    const value = record13(payload);
     if (typeof value.serverUrl !== "string") {
       throw new ClientModeError("INVALID_MESSAGE", "Server URL is required.");
     }
@@ -128838,7 +129256,7 @@ var PluginControlRuntime = class {
     }
   }
   async applyResetIdentity(payload) {
-    const value = payload === void 0 ? {} : record12(payload);
+    const value = payload === void 0 ? {} : record13(payload);
     const roleArg = value.role === void 0 ? "all" : value.role;
     if (roleArg !== "host" && roleArg !== "client" && roleArg !== "all") {
       throw new ClientModeError("INVALID_MESSAGE", "Role must be host, client, or all.");
@@ -128874,7 +129292,7 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const role2 = record12(payload).role;
+    const role2 = record13(payload).role;
     if (role2 !== "host" && role2 !== "client") {
       throw new ClientModeError("INVALID_MESSAGE", "Role must be Host or Client.");
     }
@@ -128897,7 +129315,7 @@ var PluginControlRuntime = class {
     return this.config.logLevel;
   }
   async getLogs(payload) {
-    const value = payload === void 0 ? {} : record12(payload);
+    const value = payload === void 0 ? {} : record13(payload);
     const filter = value.filter;
     if (filter !== void 0 && filter !== "all" && filter !== "warn") {
       throw new ClientModeError("INVALID_MESSAGE", "The log filter must be all or warn.");
@@ -128926,7 +129344,7 @@ var PluginControlRuntime = class {
   }
   async setDevelopment(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const value = record12(payload);
+    const value = record13(payload);
     if (value.debugLogging !== void 0 && typeof value.debugLogging !== "boolean") throw new ClientModeError("INVALID_MESSAGE", "The debug logging switch must be a boolean.");
     if (value.remoteToolsEnabled !== void 0 && typeof value.remoteToolsEnabled !== "boolean") throw new ClientModeError("INVALID_MESSAGE", "The Remote Tools switch must be a boolean.");
     if (value.hiveEnabled !== void 0 && typeof value.hiveEnabled !== "boolean") throw new ClientModeError("INVALID_MESSAGE", "The Hive switch must be a boolean.");
@@ -128952,7 +129370,7 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const value = record12(payload);
+    const value = record13(payload);
     const current = this.settings.get();
     const effective = resolveConfig({ ...current, remoteRpcAllowlist: storedRemoteRpcAllowlist(current.remoteRpcAllowlist) });
     let grants = effective.remoteRpcPluginGrants ?? [];
@@ -128989,7 +129407,7 @@ var PluginControlRuntime = class {
   }
   async setAppearance(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const entry2 = record12(payload).sidebarEntry;
+    const entry2 = record13(payload).sidebarEntry;
     if (entry2 !== "standard" && entry2 !== "compact") throw new ClientModeError("INVALID_MESSAGE", "The sidebar entry style must be Standard or Compact.");
     const current = editableConfig(resolveConfig(this.settings.get()));
     await this.settings.replace(editableConfig(resolveConfig({ ...current, sidebar: { entry: entry2 } })));
@@ -128997,7 +129415,7 @@ var PluginControlRuntime = class {
   }
   async setNotifications(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const enabled = record12(payload).enabled;
+    const enabled = record13(payload).enabled;
     if (typeof enabled !== "boolean") throw new ClientModeError("INVALID_MESSAGE", "The task notification switch must be a boolean.");
     const current = editableConfig(resolveConfig(this.settings.get()));
     await this.settings.replace(editableConfig(resolveConfig({ ...current, notifications: { enabled } })));
@@ -129007,7 +129425,7 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const enabled = record12(payload).enabled;
+    const enabled = record13(payload).enabled;
     if (typeof enabled !== "boolean") {
       throw new ClientModeError("INVALID_MESSAGE", "Codex Remote enabled must be a boolean.");
     }
@@ -129017,7 +129435,7 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const enabled = record12(payload).enabled;
+    const enabled = record13(payload).enabled;
     if (typeof enabled !== "boolean") {
       throw new ClientModeError("INVALID_MESSAGE", "Cursor Remote enabled must be a boolean.");
     }
@@ -129037,7 +129455,7 @@ var PluginControlRuntime = class {
   }
   async setAcp(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const value = record12(payload);
+    const value = record13(payload);
     const backend = value.backend;
     const enabled = value.enabled;
     if (typeof backend !== "string" || typeof enabled !== "boolean") throw new ClientModeError("INVALID_MESSAGE", "ACP backend and enabled are required.");
@@ -129056,7 +129474,7 @@ var PluginControlRuntime = class {
   }
   async addAcp(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const value = record12(payload);
+    const value = record13(payload);
     if (typeof value.id !== "string" || typeof value.command !== "string" || !Array.isArray(value.args) || !value.args.every((item) => typeof item === "string")) {
       throw new ClientModeError("INVALID_MESSAGE", "ACP name, command, and arguments are required.");
     }
@@ -129078,7 +129496,7 @@ var PluginControlRuntime = class {
   }
   async removeAcp(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const id7 = record12(payload).id;
+    const id7 = record13(payload).id;
     if (typeof id7 !== "string" || ["codex", "cursor", "antigravity", "pi", "claude", "opencode", "hermes", "kimi", "copilot"].includes(id7)) throw new ClientModeError("INVALID_MESSAGE", "Only custom ACP backends can be removed.");
     const current = resolveConfig(this.settings.get());
     const backends = (current.acp?.backends ?? []).filter((item) => item.id !== id7);
@@ -129089,7 +129507,7 @@ var PluginControlRuntime = class {
   }
   async installOrConfigureAcp(payload) {
     if (this.settings === void 0) throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
-    const value = record12(payload);
+    const value = record13(payload);
     const backend = value.backend;
     if (typeof backend !== "string" || !isBuiltinAcpBackend(backend)) {
       throw new ClientModeError("INVALID_MESSAGE", "A valid built-in ACP backend is required.");
@@ -129303,7 +129721,7 @@ var PluginControlRuntime = class {
     })));
   }
   async modelShareConnections(payload) {
-    const value = record12(payload);
+    const value = record13(payload);
     if (value.hostId !== void 0 && (typeof value.hostId !== "string" || value.hostId.length > 256)) {
       throw new ClientModeError("INVALID_MESSAGE", "Invalid Host device id.");
     }
@@ -129339,7 +129757,7 @@ var PluginControlRuntime = class {
   }
   async modelShareSet(payload) {
     const binding2 = this.modelShareBinding();
-    const raw = record12(payload);
+    const raw = record13(payload);
     if (raw.store === void 0 || raw.expected === void 0) {
       throw new ClientModeError("INVALID_MESSAGE", "The model sharing update requires the previous settings.");
     }
@@ -129398,7 +129816,7 @@ var PluginControlRuntime = class {
     return flight;
   }
   async checkAcp(payload) {
-    const backend = record12(payload).backend;
+    const backend = record13(payload).backend;
     if (typeof backend !== "string" || backend.trim() === "") {
       throw new ClientModeError("INVALID_MESSAGE", "A backend id is required.");
     }
@@ -129500,7 +129918,7 @@ var PluginControlRuntime = class {
    * manager cannot update stay on the manual releases path.
    */
   async updatePlugin(payload) {
-    const version3 = record12(payload).version;
+    const version3 = record13(payload).version;
     if (typeof version3 !== "string" || version3.trim() === "") {
       throw new ClientModeError("INVALID_MESSAGE", "A plugin version is required.");
     }
@@ -129605,7 +130023,7 @@ function editableConfig(config2) {
 function isRecord29(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function record12(value) {
+function record13(value) {
   if (!isRecord29(value)) throw new ClientModeError("INVALID_MESSAGE", "The control request payload is invalid.");
   return value;
 }
@@ -134508,54 +134926,6 @@ function crumbs(path) {
   return result;
 }
 
-// packages/plugin/src/message-file-attachment.ts
-var PREFIX = ".dsh-remote-message-file/";
-var attachmentIdPattern = /^sha256:[a-f0-9]{64}$/;
-function record13(value) {
-  return typeof value === "object" && value !== null ? value : void 0;
-}
-function messageFileAttachment(block) {
-  const value = record13(block);
-  const ref = value?.type === "file" ? record13(value.attachment) : void 0;
-  if (typeof ref?.attachmentId !== "string" || !attachmentIdPattern.test(ref.attachmentId) || typeof ref.name !== "string" || ref.name.length === 0 || ref.name.length > 255 || ref.name === "." || ref.name === ".." || /[\\/\x00-\x1f]/u.test(ref.name) || typeof ref.bytes !== "number" || !Number.isSafeInteger(ref.bytes) || ref.bytes < 0) return;
-  return { attachmentId: ref.attachmentId, name: ref.name, bytes: ref.bytes };
-}
-function messageFilePath(ref) {
-  return `${PREFIX}${ref.attachmentId}/${ref.name}`;
-}
-function isMessageFilePath(path) {
-  return typeof path === "string" && path.startsWith(PREFIX);
-}
-var MessageFileAttachments = class {
-  references = /* @__PURE__ */ new Map();
-  observe(sessionId, value) {
-    const frame = record13(value);
-    const entries = Array.isArray(frame?.records) ? frame.records : [value];
-    for (const entry2 of entries) {
-      const event2 = record13(record13(entry2)?.event);
-      const data2 = record13(event2?.data);
-      if (event2?.type !== "user/message" || data2?.role !== "user" || !Array.isArray(data2.content)) continue;
-      for (const block of data2.content) {
-        const ref = messageFileAttachment(block);
-        if (ref === void 0) continue;
-        const key = this.key(sessionId, messageFilePath(ref));
-        this.references.delete(key);
-        this.references.set(key, ref);
-        if (this.references.size > 4096) this.references.delete(this.references.keys().next().value);
-      }
-    }
-  }
-  get(sessionId, path) {
-    return this.references.get(this.key(sessionId, path));
-  }
-  clear() {
-    this.references.clear();
-  }
-  key(sessionId, path) {
-    return JSON.stringify([sessionId, path]);
-  }
-};
-
 // packages/plugin/src/session-list-cache.ts
 var DEFAULT_SESSION_LIST_CACHE_TTL_MS = 3e4;
 var DEFAULT_SESSION_LIST_SCAN_TIMEOUT_MS = 6e4;
@@ -136622,8 +136992,8 @@ function findImageReference(value, attachmentId, depth) {
     }
     return void 0;
   }
-  const block = value;
-  const candidate = isRecord32(block.attachment) ? block.attachment : block;
+  const block2 = value;
+  const candidate = isRecord32(block2.attachment) ? block2.attachment : block2;
   const candidateId = typeof candidate.attachmentId === "string" ? candidate.attachmentId : void 0;
   if (candidateId === attachmentId && isCompleteImageReference(candidate)) {
     return {
@@ -136635,7 +137005,7 @@ function findImageReference(value, attachmentId, depth) {
       ...typeof candidate.name === "string" ? { name: candidate.name } : {}
     };
   }
-  for (const nested of Object.values(block)) {
+  for (const nested of Object.values(block2)) {
     if (nested === null || typeof nested !== "object") continue;
     const found = findImageReference(nested, attachmentId, depth + 1);
     if (found !== void 0) return found;
@@ -137430,7 +137800,7 @@ function projectText(records, hasMore) {
     } else if (event2.type === "user/message" || event2.type === "assistant/message") {
       const user = event2.type === "user/message";
       const message = user ? data2 : record5(data2.message);
-      const text = array2(message.content).map(record5).filter((block) => block.type === "text").map((block) => string4(block.text) ?? "").join("");
+      const text = array2(message.content).map(record5).filter((block2) => block2.type === "text").map((block2) => string4(block2.text) ?? "").join("");
       if (!text) continue;
       const id7 = string4(message.id) || "history-" + event2.seq;
       events.push(user ? { ...base, type: "user.message", id: id7, anchor: id7, source: "user", text, blocks: [] } : { ...base, type: "assistant.message", canonical: true, attemptId: id7, anchor: id7, blocks: [{ type: "text", text }] });
@@ -137928,7 +138298,7 @@ var DshSession = class {
         } else if (this.current !== void 0 && data2.turn === this.current) {
           const own2 = this.pending?.turn === this.current;
           if (event2.type === "assistant/message" && own2 && !data2.interrupted) {
-            const text = array2(record5(data2.message).content).map(record5).filter((block) => block.type === "text").map((block) => string4(block.text) ?? "").join("");
+            const text = array2(record5(data2.message).content).map(record5).filter((block2) => block2.type === "text").map((block2) => string4(block2.text) ?? "").join("");
             if (text) this.pending.answer = text.slice(0, 32768);
           } else if (event2.type === "turn/end") {
             this.current = void 0;
@@ -140777,7 +141147,7 @@ function installRemoteDiscoveryTools(ctx, resolve13) {
     const inbox = toolContext;
     inbox.on("agent/inbox/claimed", ({ agent, message }) => {
       if (active2.has(agent) || message.role !== "user" || message.source.kind !== "user") return;
-      if (message.content.some((block) => block.type === "text" && hasRemoteHostMention(block.text))) active2.add(agent);
+      if (message.content.some((block2) => block2.type === "text" && hasRemoteHostMention(block2.text))) active2.add(agent);
     });
   });
 }
@@ -141998,6 +142368,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
     return;
   }
   const updateChecker = new PluginUpdateChecker(logger2);
+  const useRegistryUpdates = !PLUGIN_VERSION.includes("-plus.");
   const pluginUpgrade = new LocalPluginUpgrade(
     updateChecker,
     () => readPluginManager(ctx),
@@ -142280,7 +142651,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
         if (clientRuntime !== void 0) {
           clientServiceProvided = syncOptionalService("dsHarnessRemoteClient", clientRuntime, clientServiceProvided);
         }
-        if (connection !== void 0) updateChecker.start();
+        if (connection !== void 0 && useRegistryUpdates) updateChecker.start();
         return { client: clientRuntime, host: runtime };
       };
       replacement = operation();
@@ -142379,7 +142750,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
           }
         })();
         await startup;
-        if (connection !== void 0) updateChecker.start();
+        if (connection !== void 0 && useRegistryUpdates) updateChecker.start();
       } catch (error62) {
         clientActive = false;
         logger2.error("Remote plugin startup failed", safeStartupError(error62));

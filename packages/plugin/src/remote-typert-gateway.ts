@@ -13,6 +13,8 @@ import {
   type HarnessRemoteStreamClosedData,
 } from '@ds-harness-remote/protocol'
 import { uuidV7 } from './ids.js'
+import { isMessageFilePath } from './message-file-attachment.js'
+import { PREVIEW_ENDPOINTS, samePreviewFile, workspacePreviewRoute } from './workspace-preview-route.js'
 import {
   canonicalUnaryHistoryKey,
   extractSessionIdFromGatewayPayload,
@@ -55,6 +57,8 @@ export class RemoteTypertGateway implements RemoteTypertGatewayTarget {
     // carrier is reset by subscribeRemoteRecovery only after reauthentication.
     private readonly deferStreamDisconnect = false,
     private readonly historyCache: RemoteSessionHistoryCache = new RemoteSessionHistoryCache(),
+    // Only the selected Desktop Harness. Background tools keep their original scope.
+    private readonly desktopFiles = false,
   ) {}
 
   async invoke(request: TypertGatewayRequest): Promise<unknown> {
@@ -72,6 +76,9 @@ export class RemoteTypertGateway implements RemoteTypertGatewayTarget {
     payload: unknown,
     signal: AbortSignal,
   ): Promise<TypertRpcResult> {
+    if (this.desktopFiles && PREVIEW_ENDPOINTS.has(endpoint)) {
+      return (await this.dispatchPreview(endpoint, payload, signal)).result
+    }
     if (endpoint === 'workspace/delete') {
       this.historyCache.clear()
     } else if (isSessionMutationEndpoint(endpoint)) {
@@ -117,6 +124,50 @@ export class RemoteTypertGateway implements RemoteTypertGatewayTarget {
     return result
   }
 
+  /** Resolve the same Host-checked file for an explicit download without transferring its content. */
+  async resolveWorkspaceFile(sessionId: string, path: string, signal: AbortSignal) {
+    const { result, route } = await this.dispatchPreview('workspaceFiles/stat', {
+      args: { workspaceFileScopeId: sessionId, path },
+    }, signal)
+    if (!result.ok) throw remoteFailure(result.error)
+    const file = result.value
+    if (!isRecord(file) || typeof file.absolutePath !== 'string' || !file.absolutePath
+      || typeof file.version !== 'string' || !file.version
+      || typeof file.bytes !== 'number' || !Number.isSafeInteger(file.bytes) || file.bytes < 0
+      || (/^(?:[a-z]:[\\/]|\/)/iu.test(path) && !samePreviewFile(path, file.absolutePath))) {
+      throw remoteFailure({ code: 'INVALID_MESSAGE', message: 'Invalid remote workspace file identity.', details: {} })
+    }
+    return {
+      sessionId: route?.sessionId ?? sessionId, path: route?.path ?? path,
+      bytes: file.bytes, absolutePath: file.absolutePath, version: file.version,
+    }
+  }
+
+  private async dispatchPreview(endpoint: string, payload: unknown, signal: AbortSignal) {
+    signal.throwIfAborted()
+    let original: TypertRpcResult | undefined
+    let failure: unknown
+    try {
+      original = await this.dispatchRemote(endpoint, payload, signal)
+      if (original.ok) return { result: original }
+      failure = original.error
+    } catch (error) {
+      failure = error
+    }
+    const route = await workspacePreviewRoute(this, endpoint, payload, failure, signal)
+    signal.throwIfAborted()
+    if (route) {
+      // Do not recurse. The owner Host still enforces containment, symlinks,
+      // protected files, method limits and transport restrictions on the retry.
+      const result = await this.dispatchRemote(endpoint, route.payload, signal)
+      if (!result.ok || (isRecord(result.value) && samePreviewFile(route.expected, result.value.absolutePath))) {
+        return { result, route }
+      }
+    }
+    if (original) return { result: original }
+    throw failure
+  }
+
   private async dispatchRemote(
     endpoint: string,
     payload: unknown,
@@ -156,6 +207,20 @@ export class RemoteTypertGateway implements RemoteTypertGatewayTarget {
       }
     }
     const result = normalizeThemeSettingsResult(endpoint, parseRpcResult(response))
+    // Current Hosts check size before opening a binary transfer. Legacy inline
+    // responses must also respect the cap before decoding a full base64 payload.
+    if (this.desktopFiles && completeRead && isRecord(payload) && isRecord(payload.args)
+      && !isMessageFilePath(payload.args.path) && result.ok && isRecord(result.value)) {
+      const { bytes, data } = result.value
+      const limit = MAX_COMPLETE_WORKSPACE_READ_BYTES
+      if ((typeof bytes === 'number' && bytes > limit)
+        || (data instanceof Uint8Array && data.byteLength > limit)
+        || (typeof data === 'string' && data.length > Math.ceil(limit / 3) * 4)) {
+        return { ok: false, error: {
+          code: 'WORKSPACE_TOO_LARGE', message: 'The requested workspace file is too large.', details: { reason: 'too-large' },
+        } }
+      }
+    }
     const settingsResult = this.normalizeLegacyWelcomeSettings(endpoint, payload, result)
     if (settingsResult !== undefined) return settingsResult
     if (result.ok) {

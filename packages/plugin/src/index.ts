@@ -49,6 +49,7 @@ import { createPluginRouteDispatcher, type PluginRouteConnectionLike } from './p
 import { installRemoteDiscoveryTools } from './remote-tools.js'
 import { runHmrSafe, type HmrContextLike } from './hmr-safe-settings.js'
 import { PluginUpdateChecker } from './update-check.js'
+import { PLUGIN_VERSION } from './version.js'
 import { LocalPluginUpgrade, type PluginManagerUpdate } from './plugin-self-update.js'
 import { assertRemoteEventSource } from './tui-event-source.js'
 import {
@@ -308,6 +309,8 @@ async function activate(
   // Startup and daily npm dist-tags lookup backing the client update notice.
   // Lives for the whole activation so Server switches keep its snapshot.
   const updateChecker = new PluginUpdateChecker(logger)
+  // The upstream npm dist-tag is not an update channel for the Plus distribution.
+  const useRegistryUpdates = !PLUGIN_VERSION.includes('-plus.')
   // Harness 0.2.2 updates a registry-installed third-party bundle in place.
   // The manager is a Host boot service, so it keeps running after this plugin
   // is removed and replaced. GitHub and path installs are left on the releases link.
@@ -646,7 +649,7 @@ async function activate(
         if (clientRuntime !== undefined) {
           clientServiceProvided = syncOptionalService('dsHarnessRemoteClient', clientRuntime, clientServiceProvided)
         }
-        if (connection !== undefined) updateChecker.start()
+        if (connection !== undefined && useRegistryUpdates) updateChecker.start()
         return { client: clientRuntime, host: runtime }
       }
       replacement = operation()
@@ -763,7 +766,7 @@ async function activate(
         await startup
         // Only the browser/Desktop connection surfaces the update notice, so a
         // Host composition without it skips the registry calls.
-        if (connection !== undefined) updateChecker.start()
+        if (connection !== undefined && useRegistryUpdates) updateChecker.start()
       } catch (error) {
         clientActive = false
         logger.error('Remote plugin startup failed', safeStartupError(error))

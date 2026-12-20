@@ -57,6 +57,11 @@ export interface PluginRouteClientOptions {
 /** Route authority is read before each plugin request, including the first page load. */
 export function createPluginRouteFetch(original: Fetch, baseUrl: string, options: PluginRouteClientOptions = {}): Fetch {
   const routeUrl = new URL('api/bot', baseUrl)
+  // Native deliverable actions otherwise dispatch a remote path to the controller's OS.
+  const desktop = baseUrl.startsWith('dsh-app://app/')
+  const hostInfo = new URL('api/present.host', baseUrl).pathname
+  const localFileRoutes = new Set(['present.open', 'changes.open', 'changes.diff', 'changes.summary', 'file']
+    .map(name => new URL('api/' + name, baseUrl).pathname))
   let nextRpcId = 0
 
   const control = async (method: string, payload: unknown, signal?: AbortSignal): Promise<unknown> => {
@@ -113,7 +118,9 @@ export function createPluginRouteFetch(original: Fetch, baseUrl: string, options
   return async (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : String(input), baseUrl)
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
-    if (method.toUpperCase() !== 'POST' || requestUrl.href !== routeUrl.href) return original(input, init)
+    const desktopFile = desktop && requestUrl.protocol === routeUrl.protocol && requestUrl.host === routeUrl.host
+      && (requestUrl.pathname === hostInfo || localFileRoutes.has(requestUrl.pathname))
+    if (!desktopFile && (method.toUpperCase() !== 'POST' || requestUrl.href !== routeUrl.href)) return original(input, init)
     const signal = init?.signal !== undefined ? init.signal ?? undefined : input instanceof Request ? input.signal : undefined
     const lifetime = signal ?? AbortSignal.timeout(45_000)
     try {
@@ -149,6 +156,12 @@ export function createPluginRouteFetch(original: Fetch, baseUrl: string, options
       lifetime.throwIfAborted()
       if (!isRecord(status)) throw new PluginRouteFailure('remote-plugin/authority-unavailable', 'The Remote plugin route authority is unavailable.')
       if (status.mode === 'local') return original(input, init)
+      if (desktopFile) {
+        if (requestUrl.pathname === hostInfo) {
+          return Response.json({ name: 'Remote', available: false, fileManager: null }, { headers: { 'Cache-Control': 'no-store' } })
+        }
+        return new Response('Remote paths cannot be opened on the local desktop.', { status: 422 })
+      }
       // Once Remote owns the page, never read the local plugin's roster on a
       // disconnect, missing capability, or virtual CodeX/ACP Session catalog.
       if (status.mode !== 'remote') throw new PluginRouteFailure('remote-plugin/authority-unavailable', 'The Remote plugin route authority is unavailable.')

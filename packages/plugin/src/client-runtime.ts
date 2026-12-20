@@ -1,4 +1,5 @@
-import type { ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { DesktopWorkspacePreview, desktopFileAction } from './desktop-workspace-preview.js'
 import { DesktopWorkspaceDownload } from './desktop-workspace-download.js'
 import { parseCodexSessionId } from './codex/session-id.js'
 import { uploadRemoteBuffer } from './remote-file-upload.js'
@@ -149,7 +150,7 @@ export class ClientModeRuntime {
   async handleControl(endpoint: string, payload: unknown, signal: AbortSignal): Promise<ControlResult<unknown>> {
     if (endpoint === 'workspace.download.ticket') {
       try {
-        return { ok: true, value: this.workspaceDownload.issue(payload) }
+        return { ok: true, value: await this.workspacePreview.issue(payload, signal) }
       } catch (error) {
         return fail(error)
       }
@@ -161,7 +162,21 @@ export class ClientModeRuntime {
     return this.workspaceDownload.serve(ticket, response)
   }
 
-  private readonly workspaceDownload = new DesktopWorkspaceDownload(() => this.activeRemote())
+  serveWorkspacePreview(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    return this.workspacePreview.serve(request, response)
+  }
+
+  private selectedHarness(): ConnectedRemote | undefined {
+    const status = this.gatewaySwitch.status()
+    if (status.mode !== 'remote' || this.cursorVirtual || this.codexVirtual || !this.connected
+      || status.target?.deviceId !== this.connected.target.deviceId) return undefined
+    return this.connected
+  }
+
+  private readonly workspaceDownload = new DesktopWorkspaceDownload(() => this.selectedHarness())
+  private readonly workspacePreview = new DesktopWorkspacePreview(
+    () => this.selectedHarness(), remote => this.remoteTypertGateway(remote, true), this.workspaceDownload,
+  )
   private readonly connection: ClientConnection
   private readonly control: ClientControl
   private readonly codexStreamBridge: ClientCodexStreams
@@ -604,7 +619,8 @@ export class ClientModeRuntime {
 
   registerControl(connection: HostConnectionHandle, webServer?: HostWebServerLike): () => Promise<void> {
     return registerControlRoute(connection, (endpoint, payload, signal) => this.handleControl(endpoint, payload, signal), webServer, undefined,
-      (ticket, response) => this.serveWorkspaceDownload(ticket, response))
+      (ticket, response) => this.serveWorkspaceDownload(ticket, response),
+      (request, response) => this.serveWorkspacePreview(request, response))
   }
 
   status(): Record<string, unknown> {
@@ -1383,14 +1399,20 @@ export class ClientModeRuntime {
     this.assertRemoteCompatible(remote)
     this.clientAuthRequired = false
     const target = { deviceId: remote.target.deviceId, name: remote.target.name }
-    const gateway = this.remoteTypertGateway(remote)
+    const gateway = this.remoteTypertGateway(remote, true)
     const selected = {
       invoke: async (request: Parameters<typeof gateway.invoke>[0]) => {
-        if (`${request.namespace}/${request.method}` !== 'session/prompt') return gateway.invoke(request)
+        const endpoint = `${request.namespace}/${request.method}`
+        const action = desktopFileAction(endpoint)
+        if (action) {
+          if (!action.ok) throw new Error(action.error.message)
+          return action.value
+        }
+        if (endpoint !== 'session/prompt') return gateway.invoke(request)
         const payload = await uploadLocalMentions({ args: request.args }, gateway, request.signal ?? new AbortController().signal)
         return gateway.invoke({ ...request, args: (payload as { args: typeof request.args }).args })
       },
-      dispatch: async (endpoint: string, payload: unknown, signal: AbortSignal) => gateway.dispatch(endpoint,
+      dispatch: async (endpoint: string, payload: unknown, signal: AbortSignal) => desktopFileAction(endpoint) ?? gateway.dispatch(endpoint,
         endpoint === 'session/prompt' ? await uploadLocalMentions(payload, gateway, signal) : payload, signal),
       open: (endpoint: string, payload: unknown, signal: AbortSignal) => gateway.open(endpoint, payload, signal),
     }
@@ -1398,7 +1420,7 @@ export class ClientModeRuntime {
     this.recoverable = remote
   }
 
-  private remoteTypertGateway(remote: ConnectedRemote): RemoteTypertGateway {
+  private remoteTypertGateway(remote: ConnectedRemote, desktopFiles = false): RemoteTypertGateway {
     const localSessionGeneration = harnessSessionGeneration(this.host?.localHarnessVersion?.())
     return new RemoteTypertGateway(
       remote.client,
@@ -1406,6 +1428,7 @@ export class ClientModeRuntime {
       remote.harnessVersion,
       true,
       this.remoteHistoryCache(remote.target.deviceId),
+      desktopFiles,
     )
   }
 

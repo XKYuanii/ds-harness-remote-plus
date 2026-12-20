@@ -1,6 +1,6 @@
 // Local runtime and UI loading must stay on the calling machine, even with
 // a Host-configured third-party endpoint extension.
-export const LOCAL_ONLY_NAMESPACES: ReadonlySet<string> = new Set(['dynamicCordisRunner'])
+export const LOCAL_ONLY_NAMESPACES: ReadonlySet<string> = new Set(['dynamicCordisRunner', 'dshEars'])
 
 export interface TypertGatewayRequest {
   namespace: string

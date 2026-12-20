@@ -214,6 +214,10 @@ export class PluginControlRuntime {
         if (this.client) await this.client.serveWorkspaceDownload(ticket, response)
         else response.writeHead(404).end()
       },
+      async (request, response) => {
+        if (this.client) await this.client.serveWorkspacePreview(request, response)
+        else response.writeHead(404).end()
+      },
     )
   }
 

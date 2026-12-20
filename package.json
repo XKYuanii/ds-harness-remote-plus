@@ -1,7 +1,7 @@
 {
   "name": "ds-harness-remote",
-  "version": "0.6.12",
-  "description": "P2P-based, end-to-end encrypted remote access to DeepSeek Harness, CodeX, Claude Code, Pi, and other workspaces from web and mobile clients.",
+  "version": "0.6.12-plus.1",
+  "description": "DS Harness Remote Plus — desktop remote workspace previews, media streaming and controller-side dictation routing.",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -12,13 +12,13 @@
     "end-to-end-encryption",
     "webrtc"
   ],
-  "homepage": "https://github.com/liguobao/ds-harness-remote#readme",
+  "homepage": "https://github.com/XKYuanii/ds-harness-remote-plus#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/liguobao/ds-harness-remote.git"
+    "url": "git+https://github.com/XKYuanii/ds-harness-remote-plus.git"
   },
   "bugs": {
-    "url": "https://github.com/liguobao/ds-harness-remote/issues"
+    "url": "https://github.com/XKYuanii/ds-harness-remote-plus/issues"
   },
   "author": "liguobao <lgb835485368@gmail.com>",
   "license": "MIT",
@@ -47,6 +47,7 @@
     "packages/plugin/bin/ds-harness-remote.js",
     "packages/plugin/public.d.ts",
     "packages/plugin/LICENSE",
+    "packages/plugin/LICENSE-ears",
     "packages/plugin/package.json",
     "dsh-plugin.json",
     "cordis.patch.yml",
