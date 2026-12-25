@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { ConnectedRemote } from './client-runtime-contract.js'
 import { RemoteTypertGateway } from './remote-typert-gateway.js'
+import type { RemoteTypertGatewayTarget } from './typert-gateway-contract.js'
 import { uuidV7 } from './ids.js'
 import { worktreeBranchSchema, worktreeNameSchema } from './worktree-input.js'
 
@@ -84,7 +85,7 @@ const rowSchema = z.object({
   sessionId: id, title: z.string().optional(), running: z.boolean(), blank: z.boolean(), updatedAt: z.number(),
   parentSessionId: z.string().optional(), origin: z.string().optional(), agentPreset: z.union([z.string(), z.null()]).optional(), projections: z.unknown().optional(),
 })
-type SessionRow = z.infer<typeof rowSchema>
+export type SessionRow = z.infer<typeof rowSchema>
 const workspaceRow = z.object({ workspaceId: id, path: z.string(), title: z.string(), sessionIds: z.array(id).max(MAX_SESSIONS_PER_WORKSPACE) })
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 const fail = (code: string, explicit = false): never => { throw new RemoteSessionToolError(code, explicit) }
@@ -333,27 +334,13 @@ export class RemoteSessionTools {
   }
 
   private async requireWorkspace(gateway: RemoteTypertGateway, args: WorkspaceTarget, signal: AbortSignal) {
-    const baseline = await first(gateway, 'workspace/follow', {}, signal)
-    if (baseline.type !== 'baseline') fail('INVALID_WORKSPACE_BASELINE')
-    const rows = z.array(workspaceRow).max(MAX_REMOTE_WORKSPACES).parse(record(baseline.value).items)
-    const found = rows.find(row => row.workspaceId === args.workspaceId)
+    const found = (await workspaceRows(gateway, signal)).find(row => row.workspaceId === args.workspaceId)
     if (!found) fail('WORKSPACE_NOT_FOUND')
     return found!
   }
 
   private async catalog(gateway: RemoteTypertGateway, args: WorkspaceTarget, signal: AbortSignal): Promise<SessionRow[]> {
-    const found = await this.requireWorkspace(gateway, args, signal)
-    const response = record(await gateway.invoke({ namespace: 'session', method: 'list', args: { _request: {} }, signal }))
-    // The Host catalogue covers the whole account while one workspace owns a
-    // small slice of it, so the row bound must apply after workspace ownership
-    // and the subagent filter: bound-then-filter rejects a large account
-    // outright (measured 5 431 rows against a 2 048 bound) instead of listing
-    // the handful of sessions this workspace actually owns.
-    const rows = z.array(rowSchema).parse(response.items)
-    const allowed = new Set(found.sessionIds)
-    // Workspace ownership comes from the official catalog, never a guessed cwd.
-    const owned = rows.filter(row => allowed.has(row.sessionId) && row.parentSessionId === undefined && row.origin === undefined)
-    return owned.length > MAX_REMOTE_SESSIONS ? owned.slice(0, MAX_REMOTE_SESSIONS) : owned
+    return workspaceSessions(gateway, args.workspaceId, signal)
   }
 
   private async requireSession(gateway: RemoteTypertGateway, args: SessionTarget, signal: AbortSignal) {
@@ -609,7 +596,25 @@ function mapPresetFailureReason(code: unknown): string {
     default: return 'PRESET_SELECT_FAILED'
   }
 }
-function summary(row: SessionRow) {
+export async function workspaceRows(gateway: RemoteTypertGatewayTarget, signal: AbortSignal) {
+  const baseline = await first(gateway, 'workspace/follow', {}, signal)
+  if (baseline.type !== 'baseline') fail('INVALID_WORKSPACE_BASELINE')
+  return z.array(workspaceRow).max(MAX_REMOTE_WORKSPACES).parse(record(baseline.value).items)
+}
+
+export async function workspaceSessions(gateway: RemoteTypertGatewayTarget, workspaceId: string, signal: AbortSignal) {
+  const found = (await workspaceRows(gateway, signal)).find(row => row.workspaceId === workspaceId)
+  if (!found) return fail('WORKSPACE_NOT_FOUND')
+  const response = record(await gateway.invoke({ namespace: 'session', method: 'list', args: { _request: {} }, signal }))
+  // The Host catalogue covers the whole account. Apply the bound after checking
+  // workspace membership and excluding subagents, never on the account-wide list.
+  const rows = z.array(rowSchema).parse(response.items)
+  const allowed = new Set(found.sessionIds)
+  const owned = rows.filter(row => allowed.has(row.sessionId) && row.parentSessionId === undefined && row.origin === undefined)
+  return owned.length > MAX_REMOTE_SESSIONS ? owned.slice(0, MAX_REMOTE_SESSIONS) : owned
+}
+
+export function summary(row: SessionRow) {
   const agentPreset = extractAgentPreset(row)
   return {
     sessionId: row.sessionId,
@@ -621,7 +626,7 @@ function summary(row: SessionRow) {
   }
 }
 
-async function first(gateway: RemoteTypertGateway, endpoint: string, args: Record<string, unknown>, signal: AbortSignal) {
+export async function first(gateway: RemoteTypertGatewayTarget, endpoint: string, args: Record<string, unknown>, signal: AbortSignal) {
   const stop = new AbortController()
   const source = await gateway.open(endpoint, { args }, AbortSignal.any([signal, stop.signal]))
   const iterator = source[Symbol.asyncIterator]()
@@ -635,7 +640,7 @@ async function first(gateway: RemoteTypertGateway, endpoint: string, args: Recor
     await iterator.return?.()
   }
 }
-function historyRecords(page: Record<string, unknown>): Record<string, unknown>[] {
+export function historyRecords(page: Record<string, unknown>): Record<string, unknown>[] {
   if (!Array.isArray(page.records) || typeof page.hasMore !== 'boolean') fail('INVALID_HISTORY_PAGE')
   return (page.records as unknown[]).map(value => {
     const row = record(value), event = record(row.event)
@@ -666,7 +671,7 @@ function boundedHistory(records: Record<string, unknown>[], hasMore: boolean, th
 }
 
 /** Status is execution state, never a claim that the user's objective is complete. */
-class ObservedState {
+export class ObservedState {
   status: Status
   private running: boolean
   private queued = false

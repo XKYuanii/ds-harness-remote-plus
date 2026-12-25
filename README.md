@@ -4,6 +4,12 @@
 
 [安装和回退](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/docs/plus-install.md) · [更新日志](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/CHANGELOG.md) · [发布页](https://github.com/XKYuanii/ds-harness-remote-plus/releases) · [上游功能说明](https://github.com/liguobao/ds-harness-remote/blob/main/docs/README.zh.md)
 
+## 让 AI 在后台与 DSH 对话
+
+可以请另一个 AI 在本机或已配对电脑上找到指定的 DSH 会话，发送文字、图片和文件，再把那一轮回复带回来。消息保留在原对话里，整个过程不占用鼠标。经常协作的会话可以固定到一个名称，忙碌时可选择排队或插话。
+
+从[发布页](https://github.com/XKYuanii/ds-harness-remote-plus/releases/latest)下载插件安装包和可选的 `dsh-chat.zip`。已支持 MCP 的客户端也能直接调用插件。接收方需要是已有的普通 Harness 主会话。[安装 Skill](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/docs/plus-install.md#ai-客户端) · [查看 13 个接口和用例](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/packages/plugin/AI-BRIDGE.zh.md)
+
 ## 装在哪台电脑
 
 **只在发起连接的电脑上装 Plus。** 被控电脑可以保留原版 Remote。安装包沿用 `ds-harness-remote` 这个 ID，和原版共用安装位置、配置与身份。二选一，不能并装。请先结束正在进行的任务，保留当前安装来源和配置，再切换版本。

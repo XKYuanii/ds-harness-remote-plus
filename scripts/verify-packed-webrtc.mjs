@@ -27,6 +27,11 @@ function collectJsFiles(directory) {
   return results.sort()
 }
 function run(command, args, cwd) {
+  // Node no longer runs Windows .cmd shims via execFileSync. Keep argv separate.
+  if (process.platform === 'win32' && command === npm) {
+    const cli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')
+    return run(process.execPath, [cli, ...args], cwd)
+  }
   return execFileSync(command, args, { cwd, encoding: 'utf8', timeout: 180_000, stdio: ['ignore', 'pipe', 'pipe'] })
 }
 function inside(path, directory) {
@@ -127,6 +132,8 @@ try {
     assert.ok(existsSync(cliPath), `${label}: missing packed CLI entry ${cliBin}`)
     const cliHelp = run(process.execPath, [cliPath, '--help'], generation)
     assert.match(cliHelp, /ds-harness-remote/, `${label}: packed CLI --help output mismatch`)
+    const aiHelp = run(process.execPath, [join(plugin, manifest.bin['dsh-ai']), '--help'], generation)
+    assert.match(aiHelp, /dsh-ai mcp/, `${label}: packed AI CLI --help output mismatch`)
     // An ordinary import tests the untouched package entry. A second import
     // uses a loader-only export seam to reach private transport functions in
     // the SAME packed bundle. It neither substitutes nor rebuilds their code.

@@ -68,7 +68,9 @@ const FORBIDDEN_SERVER_PACKAGES = new Set([
 // options (including promisify(execFile) and destructured dynamic imports). They intentionally
 // do NOT perform inter-procedural dataflow analysis over options variables/spreads or dynamic
 // argv values; those guarantees live in runtime wrappers (e.g. windows-spawn.ts) and tests.
+const AI_LOCAL_IPC = 'packages/plugin/src/ai-ipc.ts';
 export const ALLOWED_PLUGIN_FS_WRITE_FILES = new Map([
+  [AI_LOCAL_IPC, 'local private IPC locator and cleanup only'],
   // Local Host state storage ($DSH_HOME/ds-harness-remote & ACP catalog)
   ['packages/plugin/src/identity-store.ts', 'local Host identity & migration storage'],
   ['packages/plugin/src/server-credentials.ts', 'local Host credentials & V2 refresh lock'],
@@ -85,6 +87,7 @@ export const ALLOWED_PLUGIN_FS_WRITE_FILES = new Map([
 ]);
 
 export const ALLOWED_PLUGIN_LISTEN_FILES = new Map([
+  [AI_LOCAL_IPC, 'local named pipe or Unix socket only; TCP forbidden below'],
   // AGENTS.md §2 bounded listeners (loopback, RFC1918 LAN, verified Linux on-link IPv6)
   ['packages/plugin/src/loopback-preview.ts', 'Desktop Client 127.0.0.1 loopback.ports preview'],
   ['packages/plugin/src/lan-upload.ts', 'Host RFC1918 LAN upload ephemeral listener'],
@@ -95,6 +98,7 @@ export const ALLOWED_PLUGIN_LISTEN_FILES = new Map([
 ]);
 
 export const ALLOWED_PLUGIN_CHILD_PROCESS_FILES = new Map([
+  [AI_LOCAL_IPC, 'Windows user SID and private directory ACL via system binaries'],
   // ACP backend launch, binary discovery & Antigravity CLI/sqlite3 probes
   ['packages/plugin/src/acp.ts', 'ACP backend launcher'],
   ['packages/plugin/src/acp/windows-spawn.ts', 'Windows shim-free spawn wrapper'],
@@ -534,10 +538,20 @@ function isSafeFalseOrUndefined(node) {
     || (ts.isIdentifier(expr) && expr.text === 'undefined');
 }
 
-function checkListenCall(callNode) {
+function checkListenCall(callNode, path) {
   const args = callNode.arguments;
   if (args.length === 0) return '.listen() omits host';
   const first = unwrapExpr(args[0]);
+  if (path === AI_LOCAL_IPC) {
+    // A named pipe has no host. Only accept the exact path-only overload;
+    // port, fd, host and spreads could change the kind of socket.
+    if (ts.isObjectLiteralExpression(first) && first.properties.length === 1) {
+      const key = first.properties[0];
+      if (ts.isPropertyAssignment(key) && ts.isIdentifier(key.name) && key.name.text === 'path'
+        && ts.isIdentifier(key.initializer) && key.initializer.text === 'address') return null;
+    }
+    return 'local IPC requires a path-only listener';
+  }
   if (ts.isObjectLiteralExpression(first)) {
     let hostProp;
     for (const prop of first.properties) {
@@ -910,7 +924,7 @@ export function validateStaticArchitecture(sourceFiles) {
         }
       }
       if (checksListenCalls && ts.isPropertyAccessExpression(callee) && callee.name.text === 'listen') {
-        const listenErr = checkListenCall(callNode);
+        const listenErr = checkListenCall(callNode, path);
         if (listenErr) errors.push(`plugin-listen: ${path} has unsafe listener bind: ${listenErr}`);
       }
       const isExecCall = (ts.isIdentifier(callee) && execLocals.has(callee.text))

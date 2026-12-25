@@ -1,6 +1,6 @@
 {
   "name": "ds-harness-remote",
-  "version": "0.6.12-plus.1",
+  "version": "0.6.12-plus.1.ai.2",
   "description": "DS Harness Remote Plus — desktop remote workspace previews, media streaming and controller-side dictation routing.",
   "keywords": [
     "deepseek",
@@ -25,7 +25,8 @@
   "type": "module",
   "main": "./index.js",
   "bin": {
-    "ds-harness-remote": "./packages/plugin/bin/ds-harness-remote.js"
+    "ds-harness-remote": "./packages/plugin/bin/ds-harness-remote.js",
+    "dsh-ai": "./packages/plugin/bin/dsh-ai.mjs"
   },
   "types": "./packages/plugin/public.d.ts",
   "exports": {
@@ -45,6 +46,10 @@
     "packages/plugin/dist/index.js",
     "packages/plugin/dist/client.github.js",
     "packages/plugin/bin/ds-harness-remote.js",
+    "packages/plugin/bin/ai-client.mjs",
+    "packages/plugin/bin/ai-sessions.mjs",
+    "packages/plugin/bin/dsh-ai.mjs",
+    "packages/plugin/AI-BRIDGE.zh.md",
     "packages/plugin/public.d.ts",
     "packages/plugin/LICENSE",
     "packages/plugin/LICENSE-ears",

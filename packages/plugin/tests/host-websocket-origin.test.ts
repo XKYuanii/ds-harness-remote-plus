@@ -1,4 +1,5 @@
 import { createServer, type Server } from 'node:http'
+import { fileURLToPath } from 'node:url'
 import { generateKeyPair } from '@ds-harness-remote/crypto'
 import {
   createControlFrame,
@@ -20,7 +21,7 @@ import type { WebSocketFactory } from '../src/server-connection.js'
 // Opt in to exercising the committed release artifact, including its bundled ws.
 const releaseBundle = process.env.DSH_TEST_RELEASE_BUNDLE === '1'
 const { HostServerConnection } = await (releaseBundle
-  ? import(/* @vite-ignore */ new URL('../dist/index.js', import.meta.url).href)
+  ? import(/* @vite-ignore */ fileURLToPath(new URL('../dist/index.js', import.meta.url)))
   : import('../src/server-connection.js')) as typeof import('../src/server-connection.js')
 
 /**

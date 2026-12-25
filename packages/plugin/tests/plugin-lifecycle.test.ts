@@ -18,6 +18,35 @@ afterEach(async () => {
 })
 
 describe('Cordis plugin lifecycle', () => {
+  it('routes an enabled IPC client to the local Gateway and disconnects it on disposal', async () => {
+    const dshHome = await mkdtemp(join(tmpdir(), 'dsh-ai-'))
+    directories.push(dshHome)
+    vi.stubEnv('DSH_HOME', dshHome)
+    vi.stubEnv('DSH_REMOTE_AI', '1')
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline fixture') }))
+    const clientPath = '../bin/ai-client.mjs'
+    const { callBridge } = await import(clientPath) as { callBridge(request: unknown): Promise<unknown> }
+    const ctx = new Context()
+    ctx.provide('settings', settings({ serverUrl: 'https://offline.example.com' }))
+    ctx.provide('connection', connection())
+    const row = { workspaceId: 'mock-space', title: 'Work', sessionIds: ['one'], path: '/fixture' }
+    const open = vi.fn(async (endpoint: string) => (async function* () {
+      if (endpoint === 'workspace/follow') yield { type: 'baseline', value: { items: [row] } }
+    })())
+    ctx.provide('typertGateway', { invoke: async () => undefined, dispatchRpc: async () => ({ ok: true }), openWireStream: open } as never)
+    const fiber = await ctx.plugin(remotePlugin, disabledAgentDomains)
+    const request = { op: 'workspaces', hostId: 'local' }
+    try {
+      await vi.waitFor(async () => {
+        expect(await callBridge(request)).toMatchObject({ workspaces: [{ workspaceId: 'mock-space' }] })
+      }, LIFECYCLE_WAIT_OPTIONS)
+    } finally {
+      await fiber.dispose()
+      await ctx.fiber.dispose()
+    }
+    await expect(callBridge(request)).rejects.toThrow('BRIDGE_UNAVAILABLE')
+  }, 15000)
+
   it('migrates only owned legacy entries without disabling an unrelated plugin', async () => {
     const dshHome = await mkdtemp(join(tmpdir(), 'dsh-remote-legacy-ownership-'))
     directories.push(dshHome)

@@ -1,5 +1,12 @@
 # DS Harness Remote Plus 更新日志
 
+## 0.6.12-plus.1.ai.2
+
+- AI 客户端可以在后台访问本机 Local 和已配对设备的普通 DSH 主会话。发送的消息与回复都保留在原会话中。
+- 支持按标题或 ID 搜索、绑定固定会话、读取历史、发送图文和文件、正常发送、排队、插话与按请求 ID 回读回复。
+- 提供命令行、MCP stdio 和可选的本机 HTTP 接口。配套的 [dsh-chat Skill](skills/dsh-chat/SKILL.md) 可单独下载。
+- 插件沿用原有 ID，发起端升级即可。详见[安装和回退](docs/plus-install.md)与 [AI 接口说明](packages/plugin/AI-BRIDGE.zh.md)。
+
 ## 0.6.12-plus.1
 
 基于 [liguobao/ds-harness-remote 0.6.12](https://github.com/liguobao/ds-harness-remote/commit/d17ccbee828e2c5c97f302f1fbe71e55d71778f8) 的首个 Plus 构建。保留原有配对、账号、连接协议与界面，沿用 `ds-harness-remote` 插件标识。

@@ -58,6 +58,8 @@ import {
   type OwnerPeerLike,
   type OwnerPeerServiceLike,
 } from './owner-peer.js'
+import { AiBridge } from './ai-bridge.js'
+import { startAiIpc } from './ai-ipc.js'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -711,6 +713,7 @@ async function activate(
 
   await ctx.effect(async () => {
     // Resolve the tracker on every event so a Server switch cannot retain the old inbox.
+    let stopAi: (() => void) | undefined
     const bus = rootContext(ctx)?.events ?? ctx.events
     const disposeTaskEvents = bus?.on === undefined ? undefined
       : bindHarnessTaskEvents(bus, () => closed ? undefined : runtime?.attentionTracker())
@@ -764,6 +767,27 @@ async function activate(
           }
         })()
         await startup
+        if (connection !== undefined && config.remoteTools?.enabled) {
+          const bridge = new AiBridge({
+            hosts: async signal => {
+              if (!clientActive || !clientRuntime) return []
+              return (await clientRuntime.devices(signal)).filter(device => device.online)
+                .map(({ deviceId: hostId, name, platform }) => ({ hostId, name, platform }))
+            },
+            withGateway: async (hostId, signal, fn) => {
+              if (closed) throw new Error('BRIDGE_CLOSED')
+              if (hostId === 'local') {
+                const peer = localTypertGateway.createPeer?.({ interactions: 'none' })
+                try { return await fn(peer ?? localTypertGateway, signal) }
+                finally { await peer?.dispose?.() }
+              }
+              if (!clientActive || !clientRuntime) throw new Error('HOST_UNAVAILABLE')
+              return clientRuntime.withAiGateway(hostId, signal, fn)
+            },
+          })
+          try { stopAi = await startAiIpc((input, signal) => bridge.call(input, signal)) }
+          catch { logger.warn('Local AI bridge unavailable') }
+        }
         // Only the browser/Desktop connection surfaces the update notice, so a
         // Host composition without it skips the registry calls.
         if (connection !== undefined && useRegistryUpdates) updateChecker.start()
@@ -777,6 +801,7 @@ async function activate(
     return async () => {
       closed = true
       clientActive = false
+      stopAi?.()
       disposeTaskEvents?.()
       updateChecker.stop()
       try { borrowCoordinator?.close() } catch { /* best-effort */ }

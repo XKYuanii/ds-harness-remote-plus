@@ -265,6 +265,9 @@ void test('static architecture: plugin listen allowlist and .listen() host valid
     ['rejects .listen(0, "0.0.0.0") wildcard', (s) => { s.sourceFiles.set('packages/plugin/src/loopback-preview.ts', 'server.listen(0, "0.0.0.0")\n'); }, /plugin-listen:.*wildcard/],
     ['rejects .listen({ port: 0, host: "::" }) wildcard', (s) => { s.sourceFiles.set('packages/plugin/src/dsh-web-lan.ts', 'server.listen({ port: 0, host: "::" })\n'); }, /plugin-listen:.*wildcard/],
     ['rejects .listen({ port: 0, host: undefined })', (s) => { s.sourceFiles.set('packages/plugin/src/dsh-web-lan.ts', 'server.listen({ port: 0, host: undefined })\n'); }, /plugin-listen:.*wildcard/],
+    ['allows local IPC with only a named pipe path', s => { s.sourceFiles.set('packages/plugin/src/ai-ipc.ts', 'server.listen({path: address}, ready)'); }],
+    ['rejects even loopback TCP for local IPC', s => { s.sourceFiles.set('packages/plugin/src/ai-ipc.ts', 'server.listen(0, "127.0.0.1")'); }, /plugin-listen:.*path-only/],
+    ['rejects mixed bind options for local IPC', s => { s.sourceFiles.set('packages/plugin/src/ai-ipc.ts', 'server.listen({path: address, ...options})'); }, /plugin-listen:.*path-only/],
     ['allows explicit listen, client-only ws/http, member names, and non-network .listen()', (s) => {
       s.sourceFiles.set('packages/plugin/src/loopback-preview.ts', 'import { createServer } from "node:http"\ncreateServer().listen(0, "127.0.0.1", () => {})\n');
       s.sourceFiles.set('packages/plugin/src/dsh-web-lan.ts', 'import { createServer } from "node:http"\ncreateServer().listen({ host: address, port: 0 })\n');

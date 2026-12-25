@@ -13,10 +13,11 @@ const output = join(root, 'artifacts', 'plus')
 const manifest = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'))
 const component = JSON.parse(await readFile(join(source, 'dsh-plugin.json'), 'utf8'))
 if (manifest.name !== 'ds-harness-remote' || manifest.version !== component.version
-    || !/^\d+\.\d+\.\d+-plus\.\d+$/.test(manifest.version)) throw new Error('Expected a matching Plus version.')
+    || !/^\d+\.\d+\.\d+-plus\.\d+(?:\.ai\.\d+)?$/.test(manifest.version)) throw new Error('Expected a matching Plus version.')
 const stage = await mkdtemp(join(tmpdir(), 'dsh-remote-plus-pack-'))
 const files = [
   'bin/ds-harness-remote.js', 'dist/index.js', 'dist/client.js', 'dsh-plugin.json', 'cordis.patch.yml',
+  'bin/dsh-ai.mjs', 'bin/ai-client.mjs', 'bin/ai-sessions.mjs', 'AI-BRIDGE.zh.md',
   'public.d.ts', 'README.md', 'LICENSE', 'LICENSE-hostc', 'LICENSE-ears', 'icon.png',
   ...['zh', 'en', 'ja', 'ru', 'uk'].flatMap(language => ['locale/' + language + '.json', 'locale/README.' + language + '.md']),
 ]

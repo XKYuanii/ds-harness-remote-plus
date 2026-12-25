@@ -229,6 +229,13 @@ export class ClientModeRuntime {
   }
   private readonly sessionTools = new RemoteSessionTools((hostId, signal, query) => this.withToolRemote(hostId, signal, query))
 
+  withAiGateway<T>(hostId: string, signal: AbortSignal, query: (gateway: RemoteTypertGateway, active: AbortSignal) => Promise<T>): Promise<T> {
+    return this.withToolRemote(hostId, signal, (remote, active) => {
+      if (!remote.features.remoteGateway) throw new ClientModeError('FEATURE_NOT_SUPPORTED', 'Harness unavailable.')
+      return query(new RemoteTypertGateway(remote.client), active)
+    })
+  }
+
   runSessionTool(operation: SessionToolOperation, args: unknown, signal: AbortSignal): Promise<unknown> {
     this.assertHostAuthorizationForDeviceDiscovery()
     if (this.closed) throw new ClientModeError('CANCELLED', 'The Remote runtime is closed.')
