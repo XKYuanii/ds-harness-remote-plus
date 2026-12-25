@@ -52,6 +52,17 @@ void test('search preserves duplicate titles across workspaces and follows list 
   ])
 })
 
+void test('native session controls resolve the exact same binding as send without touching the UI', async t => {
+  const calls = []
+  const client = sessionClient(async req => { calls.push(req); return {} }, await sandbox(t))
+  const binding = 'fixed'
+  const operationId = '1'.repeat(32)
+  await client({ op: 'bind', ...target, binding })
+  await client({ op: 'stop', binding, operationId })
+  await client({ op: 'queue', binding })
+  assert.deepEqual(calls, [{ op: 'status', ...target }, { ...target, op: 'stop', operationId }, { ...target, op: 'queue' }])
+})
+
 void test('a binding survives reopening, rejects retargeting and forwards exactly one unmodified prompt', async t => {
   const directory = await sandbox(t)
   const calls = []

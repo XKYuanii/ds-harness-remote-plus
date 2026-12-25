@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import { basename, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { callBridge } from './ai-client.mjs'
-import { sessionClient } from './ai-sessions.mjs'
+import { controls, sessionClient } from './ai-sessions.mjs'
 
 const { version } = createRequire(import.meta.url)('../package.json')
 const maxBytes = 32 * 1024 * 1024
@@ -60,17 +60,37 @@ const operations = {
     text, attachments: { type: 'array', items: attachment },
   }),
 }
+for (const [name, { description, scope, properties, required }] of Object.entries(controls)) {
+  if (Object.hasOwn(operations, name)) throw Error('DUPLICATE_ACTION')
+  const requiredFields = {}, optionalFields = {}
+  for (const [key, rule] of Object.entries(properties)) {
+    if (scope === 'session' && Object.hasOwn(target, key)) continue
+    const fields = required.includes(key) ? requiredFields : optionalFields
+    fields[key] = key === 'operationId' ? operationId : key === 'hostId' ? hostId : rule
+  }
+  const define = scope === 'session' ? conversation : tool
+  operations[name] = define(description, requiredFields, optionalFields)
+}
 const tools = Object.entries(operations).map(([op, def]) => ({ name: 'dsh_' + op, ...def }))
 
 function valid(value, rule) {
+  if (Object.hasOwn(rule, 'const')) return value === rule.const
+  if (rule.anyOf) return rule.anyOf.some(part => valid(value, part))
+  if (rule.type === 'boolean') return typeof value === 'boolean'
+  if (rule.type === 'null') return value === null
   if (rule.type === 'object') {
     return value !== null && typeof value === 'object' && !Array.isArray(value)
-      && rule.required.every(key => Object.hasOwn(value, key))
+      && (rule.required ?? []).every(key => Object.hasOwn(value, key))
       && Object.keys(value).every(key => Object.hasOwn(rule.properties, key) && valid(value[key], rule.properties[key]))
   }
-  if (rule.type === 'array') return Array.isArray(value) && value.every(item => valid(item, rule.items))
-  if (rule.type === 'integer') return Number.isSafeInteger(value) && value >= rule.minimum && value <= rule.maximum
-  return typeof value === 'string' && value.length >= (rule.minLength ?? 0)
+  if (rule.type === 'array') return Array.isArray(value) && value.length >= (rule.minItems ?? 0)
+    && value.length <= (rule.maxItems ?? Infinity) && value.every(item => valid(item, rule.items))
+  if (rule.type === 'integer' || rule.type === 'number') return Number.isFinite(value)
+    && (rule.type !== 'integer' || Number.isSafeInteger(value))
+    && value >= (rule.minimum ?? -Infinity) && value <= (rule.maximum ?? Infinity)
+    && value > (rule.exclusiveMinimum ?? -Infinity) && value < (rule.exclusiveMaximum ?? Infinity)
+  return rule.type === 'string' && typeof value === 'string' && value.length >= (rule.minLength ?? 0)
+    && value.length <= (rule.maxLength ?? Infinity)
     && (!rule.enum || rule.enum.includes(value)) && (!rule.pattern || new RegExp(rule.pattern).test(value))
 }
 
@@ -248,7 +268,7 @@ const imageTypes = new Map([
 export async function cli(input, args, call) {
   const request = await readJson(input)
   if (args.length) {
-    if (request?.op !== 'send' || (request.attachments !== undefined && !Array.isArray(request.attachments))) {
+    if (!['send', 'sendSubagent'].includes(request?.op) || (request.attachments !== undefined && !Array.isArray(request.attachments))) {
       throw Error('INVALID_REQUEST')
     }
     request.attachments ??= []
@@ -281,6 +301,12 @@ async function main([command = 'call', ...args]) {
   const client = sessionClient(callBridge)
   switch (command) {
     case '--help':
+      if (args.length) {
+        const name = args[0].replace(/^dsh_/, '')
+        if (!Object.hasOwn(operations, name)) throw Error('INVALID_OPERATION')
+        console.log(JSON.stringify(operations[name], null, 2))
+        return
+      }
       console.log('dsh-ai ' + version + '\ndsh-ai call [--attach PATH ...] < request.json\ndsh-ai mcp\ndsh-ai http PORT  (DSH_AI_HTTP_TOKEN = base64url or hex, 32 random bytes)\nOperations: ' + Object.keys(operations).join(', '))
       return
     case 'mcp':

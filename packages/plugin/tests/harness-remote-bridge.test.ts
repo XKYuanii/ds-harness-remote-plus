@@ -678,6 +678,19 @@ describe('HarnessRemoteBridge', () => {
     }
   })
 
+  it('forwards modern session reminders once to the native controller without invoking the flat adapter', async () => {
+    const dispatch = vi.fn(async () => ({ ok: true as const, value: { id: 'reminder' } }))
+    const bridge = new HarnessRemoteBridge(gateway({ dispatch }), vi.fn())
+    const request = { title: 'A', prompt: 'B', timing: { kind: 'after', after_seconds: 120 },
+      target: { kind: 'session', sessionId: 'session-1' } }
+    const payload = { args: { request } }
+    await expect(bridge.call({ endpoint: 'schedule/create', payload })).resolves.toEqual({ ok: true, value: { id: 'reminder' } })
+    await expect(bridge.call({ endpoint: 'schedule/create',
+      payload: { args: { request: { ...request, sessionId: 'shadow' } } } })).rejects.toMatchObject({ code: 'INVALID_MESSAGE' })
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith('schedule/create', payload, expect.any(AbortSignal))
+  })
+
   it('creates reminders through the Host schedule service and reports its refusals', async () => {
     const record = {
       id: 'task-1', kind: 'daily', title: 'A', prompt: 'B',

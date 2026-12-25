@@ -6,6 +6,8 @@ import { Readable, Writable } from 'node:stream'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { cli, listenHttp, mcp, rpc } from '../bin/dsh-ai.mjs'
+import { controls } from '../bin/ai-sessions.mjs'
+import { runScenarios } from '../../../scripts/test-scenarios.mjs'
 
 const target = { hostId: 'local', workspaceId: 'test-space', sessionId: 'test-session' }
 const image = { type: 'image', name: '原图.png', mimeType: 'image/png', data: 'AAEC' }
@@ -49,9 +51,30 @@ void test('MCP accepts split UTF-8 frames, handles initialization, ignores notif
   assert.deepEqual(replies.map(item => item.id), [0, 1, 2])
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
   assert.deepEqual(replies[1].result.tools.map(t => t.name).sort(),
-    ['bind', 'bindings', 'hosts', 'read', 'receipt', 'reply', 'search', 'send', 'sessions', 'status', 'unbind', 'wait', 'workspaces'].map(op => 'dsh_' + op))
+    ['bind', 'bindings', 'hosts', 'read', 'receipt', 'reply', 'search', 'send', 'sessions', 'status', 'unbind', 'wait', 'workspaces',
+      ...Object.keys(controls)].sort().map(op => 'dsh_' + op))
   assert.deepEqual(JSON.parse(replies[2].result.content[0].text), { status: 'accepted' })
   assert.deepEqual(calls, [send])
+})
+
+void test('MCP validates native controls and carries exact IDs, nested answers and boolean false', async () => {
+  const calls = []
+  const call = (name, args) => rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'dsh_' + name, arguments: args } }, async req => { calls.push(req); return { status: 'accepted' } })
+  const operationId = message.operationId
+  const requests = [
+    { op: 'stop', binding: 'A', operationId },
+    { op: 'setTeam', ...target, enabled: false, operationId },
+    { op: 'answerQuestion', ...target, eventId: 'ev', answers: [{ id: 'q', selected: ['选择一'] }], operationId },
+    { op: 'updateGoal', ...target, goalId: 'goal', revision: 1, action: 'pause', operationId },
+  ]
+  await runScenarios(requests.map(({ op, ...args }) => ({
+    name: op, run: async () => assert.equal((await call(op, args)).result.isError, undefined),
+  })))
+  assert.equal((await call('stop', { ...target, binding: 'A', operationId })).result.isError, true)
+  assert.equal((await call('stop', { ...target })).result.isError, true)
+  assert.equal((await call('updateQueue', { ...target, operationId, action: 'cancel' })).result.isError, true)
+  assert.deepEqual(calls, requests)
 })
 
 void test('MCP admits a steer during an outstanding wait and returns both replies by id', async () => {

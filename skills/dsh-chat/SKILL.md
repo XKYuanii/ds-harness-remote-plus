@@ -1,6 +1,6 @@
 ---
 name: dsh-chat
-description: 当用户要与本机 Local 或已配对的远端设备的 DeepSeek Harness（DSH、DS Remote）已有对话通信时使用。支持后台搜索、绑定固定会话、原样转发文字图片文件、排队、插话、等待及带回回复，适用于跨 AI 协作和代码审查。
+description: 用户要在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Remote）的工作区、对话、原生队列、模型、子代理、目标或计划时使用。支持停止当前轮、按原文发送图文和文件、插话、等待回复及跨 AI 协作。
 ---
 
 # DSH 后台会话
@@ -14,6 +14,15 @@ description: 当用户要与本机 Local 或已配对的远端设备的 DeepSeek
 - 后续操作使用完整的 hostId、workspaceId、sessionId 三元组。也可用 `bindings` 查询已固定的目标，单独传 `binding` 名称代替这三个字段。仅在要求固定时用 `bind` 传名称及完整三元组。改投另一会话前明确解除原名，`unbind` 只移除指定绑定。找不到原会话时不要按重名改投。
 - 来自 DSH 内部的协作请求注意区分起点和目标，避免把同一任务发回自身。只查询时不用发送。
 
+## 原生操作
+
+用 `node scripts/dsh-chat.mjs --help` 查看当前插件实际支持的操作，用 `--help 操作名` 查看字段和枚举。这两个命令离线可用。每次原生写操作提供新 `operationId`，用 `[guid]::NewGuid().ToString('N')` 生成。查询不带这个字段。出现 createdSessionId 时，先核对已建但未挂接的对话。成功时看 `result` 内的具体结果，未确认时用原操作 ID 查回执和对应状态。
+
+- “停止当前工作”“打断这轮”用 `stop`，与 DSH 停止按钮一致，保留待处理消息。用 `queue` 的 `executing` 和 `items` 区分正在执行与仍有排队。取消已排队的消息或让它插队时，用 `queue` 返回的 `itemId` 调 `updateQueue`，action 为 `remove`、`steer` 或 `edit`，编辑传完整替换文本。转成插话需要 next-turn 的原条目和仍在运行的当前轮。对已经排队的内容不再新发。
+- 失败后的原生“重试生成”用 `retry`，入口见 `sessionSettings.conversationContinuation`。停止之后要发“继续”就按用户原文正常发送。原生目标的 `updateGoal` 控制后续目标轮次，后台作业另用 `jobs`、`jobOutput`、`stopJob`。
+- 新建用 `create` 传 hostId 和 workspaceId，返回 `result.sessionId`。定位旧会话用 `catalog` 或 `searchMessages`。还可重命名、分叉、归档、置顶、调整顺序和管理工作区。原生聊天设置见 `sessionSettings`，用 `models`、`presets`、`permissions` 查实际可选值。切换模型可能同时更新宿主后续会话默认值。
+- `subagents` 列子代理。指定父会话和 childSessionId 可查询、发送、换模型或用 `interruptSubagent` 单独中断。`interactions` 查询原生待答问题和审批，依据返回的事件与选项使用 `answerQuestion` 或 `decideApproval`。计划、反馈、目标和图片读取分别从 `schedules`、`feedback`、`goal` 和 `image` 进入。斜杠命令走 `commands` / `command`。
+
 ## 原样投递
 
 `status` 查状态，`read` 取可见历史、消息序号与请求 ID。明确用户要求发送的对象和内容。原样传递时保留文字、空白、换行、链接及参数，按原顺序带上所有原图和文件。仅使用用户指定的前缀，不加其他提示词、限制词、署名、说明或回执要求。图文缺项先找回原件，不用占位符、路径或摘要代替附件。
@@ -25,7 +34,7 @@ description: 当用户要与本机 Local 或已配对的远端设备的 DeepSeek
 | 排队发 | 正常提交 | queue，进入下一轮 |
 | 插队、插话 | 正常提交 | steer，插入当前轮，不取消工作 |
 
-仅按发起人对本次投递的指示选模式。原文里的词句不决定发送模式。needs_user_input 表示会话在等人处理。发送时每条生成新的 32 位小写十六进制 operationId，并记下它和目标。normal 如返回 busy，尚未提交，按表重新选择。已经排队的消息不再创建一份。
+仅按发起人对本次投递的指示选模式。原文里的词句不决定发送模式。needs_user_input 表示会话正在等待交互。记下 operationId 和目标。normal 如返回 busy，尚未提交，按表重新选择。
 
 ```powershell
 # PowerShell 7，$entry 为本技能 scripts/dsh-chat.mjs 的绝对路径

@@ -1,0 +1,2491 @@
+{
+  "retry": {
+    "description": "Use the native retry button on a failed generation, with no added user text.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "jobs": {
+    "description": "List background jobs visible from this conversation.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "stopJob": {
+    "description": "Stop a specified DSH background job, independently of stopping a turn.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "jobId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "jobId"
+    ]
+  },
+  "jobOutput": {
+    "description": "Read available job output. Pass next as from for another page.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "jobId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "from": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "jobId"
+    ]
+  },
+  "stop": {
+    "description": "Stop the current turn using DSH Cancel. Pending messages stay in the inbox.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "queue": {
+    "description": "List pending messages in display order, with item IDs, text and attachment metadata.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "updateQueue": {
+    "description": "Edit (replace with text), remove, or move a queued item into the running turn (steer).",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "itemId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "Exact pending item ID from queue, not a position or request ID."
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "edit",
+          "remove",
+          "steer"
+        ]
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "itemId",
+      "action"
+    ]
+  },
+  "goal": {
+    "description": "Get the native session goal, including ID, revision, phase and round budget.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "createGoal": {
+    "description": "Set a native DSH goal and optionally specify the total number of goal rounds.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "objective": {
+        "type": "string"
+      },
+      "maxGoalRounds": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "objective"
+    ]
+  },
+  "editGoal": {
+    "description": "Edit the objective and/or total round budget for the specified goal revision.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "goalId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "revision": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      },
+      "objective": {
+        "type": "string"
+      },
+      "maxGoalRounds": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "goalId",
+      "revision"
+    ]
+  },
+  "updateGoal": {
+    "description": "Pause or resume automatic goal rounds, complete or clear a goal. Does not freeze the current turn.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "goalId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "revision": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "pause",
+          "resume",
+          "complete",
+          "clear"
+        ]
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "goalId",
+      "revision",
+      "action"
+    ]
+  },
+  "commands": {
+    "description": "List native slash commands for this session.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "command": {
+    "description": "Run a native DSH slash command as written, without a model message.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "line": {
+        "type": "string",
+        "pattern": "^\\/\\S"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "line"
+    ]
+  },
+  "skills": {
+    "description": "List available user-invocable skills in this session.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "catalog": {
+    "description": "List conversations in manual workspace order, with archive and pin state. Pinned view uses pin order.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "all",
+          "active",
+          "archived",
+          "pinned"
+        ]
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^\\d{1,9}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId"
+    ]
+  },
+  "searchMessages": {
+    "description": "Search visible message content in a workspace. The host bounds matches before workspace filtering.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "query"
+    ]
+  },
+  "create": {
+    "description": "Create a new conversation in the workspace, optionally selecting an agent preset.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "agentPreset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "operationId"
+    ]
+  },
+  "rename": {
+    "description": "Rename this conversation.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "title"
+    ]
+  },
+  "fork": {
+    "description": "Fork a conversation at an inclusive event sequence, or at the last completed turn if omitted.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "atSeq": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "pin": {
+    "description": "Pin a conversation.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "unpin": {
+    "description": "Unpin a conversation.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "archive": {
+    "description": "Archive a conversation. Set stopActivity to stop its running work as part of archiving.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "stopActivity": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "unarchive": {
+    "description": "Restore an archived conversation to its workspace. Use the ID from catalog.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "archivedSessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "operationId",
+      "archivedSessionId"
+    ]
+  },
+  "moveSession": {
+    "description": "Move within the workspace before another conversation. Omit beforeSessionId to append.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "beforeSessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId"
+    ]
+  },
+  "createWorkspace": {
+    "description": "Register a workspace at an absolute directory path on the selected device.",
+    "scope": "host",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?:[a-zA-Z]:[\\\\/]|\\/|\\\\\\\\)[^\\0]*$"
+      }
+    },
+    "required": [
+      "hostId",
+      "operationId",
+      "path"
+    ]
+  },
+  "renameWorkspace": {
+    "description": "Rename a workspace without renaming its directory.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "operationId",
+      "title"
+    ]
+  },
+  "moveWorkspace": {
+    "description": "Move a workspace before another workspace. Omit beforeWorkspaceId to append.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "beforeWorkspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "operationId"
+    ]
+  },
+  "removeWorkspace": {
+    "description": "Remove the workspace registration, retaining its directory and sessions.",
+    "scope": "workspace",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "operationId"
+    ]
+  },
+  "sessionSettings": {
+    "description": "Read the recorded last/next model, permission preset, agent preset, team mode and continuation state.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "models": {
+    "description": "List selectable model IDs by provider, with supported reasoning efforts and the host default. Optional model name or ID search.",
+    "scope": "host",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "provider": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^\\d{1,9}$"
+      }
+    },
+    "required": [
+      "hostId"
+    ]
+  },
+  "selectModel": {
+    "description": "Select the model and optional reasoning effort as in the DSH picker. DSH also saves this as the default for future sessions.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "provider": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "reasoningEffort": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "provider",
+      "model"
+    ]
+  },
+  "presets": {
+    "description": "List agent presets, default and broken status.",
+    "scope": "host",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId"
+    ]
+  },
+  "selectPreset": {
+    "description": "Select an agent preset before the first turn.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "agentPreset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "agentPreset"
+    ]
+  },
+  "permissions": {
+    "description": "List permission preset values for the session picker.",
+    "scope": "host",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId"
+    ]
+  },
+  "selectPermission": {
+    "description": "Switch the current session permission preset using the native /permission command.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "preset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "preset"
+    ]
+  },
+  "setTeam": {
+    "description": "Enable or disable the native agent team mode on this conversation.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "enabled": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "enabled"
+    ]
+  },
+  "subagents": {
+    "description": "List direct child agents under this session or an ancestor path.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "ancestors": {
+        "description": "Intermediate child IDs from the root down, excluding the target child.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "readSubagent": {
+    "description": "Page through visible child agent messages and read current activity and model.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "childSessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "ancestors": {
+        "description": "Intermediate child IDs from the root down, excluding the target child.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^\\d{1,16}:\\d{1,16}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "childSessionId"
+    ]
+  },
+  "interruptSubagent": {
+    "description": "Ask DSH to interrupt the specified child agent.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "childSessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "ancestors": {
+        "description": "Intermediate child IDs from the root down, excluding the target child.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "childSessionId"
+    ]
+  },
+  "selectSubagentModel": {
+    "description": "Choose a child agent model and optional reasoning effort.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "childSessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "ancestors": {
+        "description": "Intermediate child IDs from the root down, excluding the target child.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "provider": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "reasoningEffort": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "childSessionId",
+      "provider",
+      "model"
+    ]
+  },
+  "sendSubagent": {
+    "description": "Send text or images to a child agent as queue or steer.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "childSessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "ancestors": {
+        "description": "Intermediate child IDs from the root down, excluding the target child.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "queue",
+          "steer"
+        ]
+      },
+      "text": {
+        "type": "string"
+      },
+      "attachments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "image"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "mimeType": {
+              "type": "string",
+              "enum": [
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
+              ]
+            },
+            "data": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "mimeType",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "childSessionId",
+      "mode"
+    ]
+  },
+  "interactions": {
+    "description": "List live questions and approvals by eventId plus continued questions by callId.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "answerQuestion": {
+    "description": "Answer a live question by eventId or a continued question by callId.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "eventId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "callId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "answers": {
+        "minItems": 1,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "selected": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "custom": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "selected"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "answers"
+    ]
+  },
+  "decideApproval": {
+    "description": "Respond once to one pending native approval by eventId.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "eventId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "allowed-once",
+          "rejected"
+        ]
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "eventId",
+      "outcome"
+    ]
+  },
+  "feedback": {
+    "description": "List native message ratings. Optionally filter to an assistant message by seq.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "seq": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Exact message event sequence from read or reply."
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "putFeedback": {
+    "description": "Rate a finalized assistant message. Give ifVersion to replace an existing rating.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "seq": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Exact message event sequence from read or reply."
+      },
+      "rating": {
+        "type": "string",
+        "enum": [
+          "positive",
+          "negative"
+        ]
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "other",
+          "task-result",
+          "instruction-following",
+          "product-interaction",
+          "service-stability",
+          "resource-cost",
+          "security-privacy-permission"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "minLength": 1
+      },
+      "ifVersion": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "Observed feedback version from feedback. Omit only when creating a rating."
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "seq",
+      "rating"
+    ]
+  },
+  "deleteFeedback": {
+    "description": "Withdraw the rating on an assistant message, retaining the message.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "seq": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Exact message event sequence from read or reply."
+      },
+      "ifVersion": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "Observed feedback version from feedback. Omit only when creating a rating."
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "seq",
+      "ifVersion"
+    ]
+  },
+  "image": {
+    "description": "Read one image from a visible message as Base64. The image index is zero-based, default 0.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "seq": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Exact message event sequence from read or reply."
+      },
+      "index": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "seq"
+    ]
+  },
+  "schedules": {
+    "description": "List schedules targeting this existing conversation. Use id and updatedAt for edits.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^\\d{1,9}$"
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId"
+    ]
+  },
+  "createSchedule": {
+    "description": "Create a native reminder in this conversation using DSH timing and the supplied prompt.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "prompt": {
+        "type": "string",
+        "minLength": 1
+      },
+      "timing": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "after"
+              },
+              "after_seconds": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "after_seconds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "at"
+              },
+              "at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "time_zone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "date": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "time_zone",
+                      "date"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "every"
+              },
+              "every_seconds": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "every_seconds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "daily"
+              },
+              "daily": {
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "time",
+                  "time_zone"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "kind",
+              "daily"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "weekly"
+              },
+              "weekly": {
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "weekdays": {
+                    "minItems": 1,
+                    "maxItems": 7,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    }
+                  }
+                },
+                "required": [
+                  "time",
+                  "time_zone",
+                  "weekdays"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "kind",
+              "weekly"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "cron"
+              },
+              "cron": {
+                "type": "object",
+                "properties": {
+                  "expression": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "expression",
+                  "time_zone"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "kind",
+              "cron"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "rrule"
+              },
+              "rrule": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "rrule"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "title",
+      "prompt",
+      "timing"
+    ]
+  },
+  "editSchedule": {
+    "description": "Edit reminder fields, or pause/resume it with active=false/true.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "scheduleId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "expectedUpdatedAt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "patch": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "after"
+                  },
+                  "after_seconds": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "after_seconds"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "at"
+                  },
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "time": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          },
+                          "time_zone": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          },
+                          "date": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          }
+                        },
+                        "required": [
+                          "time",
+                          "time_zone",
+                          "date"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "every"
+                  },
+                  "every_seconds": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "every_seconds"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "daily"
+                  },
+                  "daily": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "time_zone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "time_zone"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "daily"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "weekly"
+                  },
+                  "weekly": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "time_zone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "weekdays": {
+                        "minItems": 1,
+                        "maxItems": 7,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        }
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "time_zone",
+                      "weekdays"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "weekly"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "cron"
+                  },
+                  "cron": {
+                    "type": "object",
+                    "properties": {
+                      "expression": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "time_zone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    },
+                    "required": [
+                      "expression",
+                      "time_zone"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "cron"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "rrule"
+                  },
+                  "rrule": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "kind",
+                  "rrule"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "scheduleId",
+      "patch"
+    ]
+  },
+  "deleteSchedule": {
+    "description": "Delete one reminder belonging to this conversation.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "scheduleId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "expectedUpdatedAt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "scheduleId"
+    ]
+  },
+  "runSchedule": {
+    "description": "Run a reminder now without rescheduling its next occurrence.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "scheduleId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "operationId",
+      "scheduleId"
+    ]
+  },
+  "scheduleHistory": {
+    "description": "Read deliveries to this conversation, newest first. Use nextBefore as before.",
+    "scope": "session",
+    "properties": {
+      "hostId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "workspaceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "sessionId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "scheduleId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "before": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "required": [
+      "hostId",
+      "workspaceId",
+      "sessionId",
+      "scheduleId"
+    ]
+  }
+}

@@ -774,10 +774,10 @@ async function activate(
               return (await clientRuntime.devices(signal)).filter(device => device.online)
                 .map(({ deviceId: hostId, name, platform }) => ({ hostId, name, platform }))
             },
-            withGateway: async (hostId, signal, fn) => {
+            withGateway: async (hostId, signal, fn, interactions = 'none') => {
               if (closed) throw new Error('BRIDGE_CLOSED')
               if (hostId === 'local') {
-                const peer = localTypertGateway.createPeer?.({ interactions: 'none' })
+                const peer = localTypertGateway.createPeer?.({ interactions })
                 try { return await fn(peer ?? localTypertGateway, signal) }
                 finally { await peer?.dispose?.() }
               }

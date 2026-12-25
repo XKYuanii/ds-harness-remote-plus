@@ -548,7 +548,17 @@ export class HarnessRemoteBridge {
     }
     if (codexResult !== undefined) return reservation === undefined ? codexResult : this.terminal.result(params.endpoint, params.payload, codexResult, reservation)
     if (params.endpoint === 'schedule/create') {
-      return this.createSchedule(params.payload)
+      const request = parseStrictRequestEnvelope(params.payload, 'Invalid reminder request.')
+      // Modern session reminders have a native controller with a nested rule.
+      // Flat selectors still use the original Host adapter. Never try both.
+      if (!isRecord(request.timing) || !isRecord(request.target) || request.target.kind !== 'session') {
+        return this.createSchedule(params.payload)
+      }
+      if (typeof request.target.sessionId !== 'string' || !request.target.sessionId
+        || Object.keys(request).some(key => !['title', 'prompt', 'timing', 'target'].includes(key))) {
+        throw new RpcError('INVALID_MESSAGE', 'Invalid reminder request.')
+      }
+      params = { ...params, payload: { args: { request } } }
     }
     if (params.endpoint === 'session/canOpenWorkspacePath' || params.endpoint === 'desktopFiles/canOpen') {
       return { ok: true, value: true }

@@ -1,6 +1,6 @@
 # Remote Plus 的 AI 接口
 
-一个插件提供 Local 与已配对的远端 Harness 两条通道。设备由 `hostId` 选择，`local` 始终访问本机。背景连接不依赖当前选中的工作区。双方使用同一个原生会话，消息保留在 DSH 可见历史中。发起方可以是能启动 Node.js 或调用 MCP、HTTP 的任意 AI。收件方支持已有的普通 DSH 主会话，不包括 Codex、ACP 或子代理。
+一个插件提供 Local 与已配对的远端 Harness 两条通道。设备由 `hostId` 选择，`local` 始终访问本机。后台连接不依赖当前选中的工作区，消息保留在 DSH 原生历史中。能启动 Node.js 或调用 MCP、HTTP 的 AI 都可接入。普通 DSH 会话可作为目标，子代理从所属主会话进入。Codex、ACP 后端有独立的原生接口。
 
 ## 接入
 
@@ -18,7 +18,31 @@ $entry = Join-Path $plugin (Get-Content "$plugin\package.json" -Raw | ConvertFro
 
 MCP stdio 的 command 为 `node`，args 为入口文件绝对路径和 `mcp`。工具名为 `dsh_` 加操作名，参数省略 `op`。CLI 从标准输入读取 UTF-8 JSON，HTTP 接受相同 JSON。支持 Skill 的客户端也可通过 `dsh-chat/scripts/dsh-chat.mjs` 调用相同入口。
 
-## 操作
+## 控制对话
+
+运行 `node $entry --help` 查看全部操作，`node $entry --help updateQueue` 查看单个操作的输入结构。MCP 工具、CLI 与 HTTP 的操作名、参数一致。设备操作传 hostId，工作区操作加 workspaceId，会话操作再加 sessionId 或用 binding 替代三项。原生写操作传新的 operationId，具体返回在 result 内。原操作 ID 用于查回执，宿主重启会清空回执。断线后先核对原会话，避免重复执行。
+
+```powershell
+# 目标是已绑定的“项目审查”。停止保留待处理消息。
+@{ op='stop'; binding='项目审查'; operationId=[guid]::NewGuid().ToString('N') } | ConvertTo-Json | node $entry call
+@{ op='queue'; binding='项目审查' } | ConvertTo-Json | node $entry call
+```
+
+| 功能 | 操作及原生语义 |
+| --- | --- |
+| 当前轮 | `stop` 请求停止当前轮，独立作业与排队消息分开管理。看 `queue.executing` 核对当前执行状态。仅在失败后可重试时使用 `retry`，无附加文字。 |
+| 消息队列 | `queue` 列出待处理项。用 `updateQueue` 传 itemId、action。edit 原样替换为 text，remove 撤下此项，steer 将 next-turn 的条目转为当前轮插话。转插话要求仍有执行中的轮次。 |
+| 会话管理 | `catalog` 支持 all、active、archived、pinned。`searchMessages` 搜正文。`create`、`rename`、`fork`、`moveSession`、`pin`、`unpin`、`archive`、`unarchive` 操作原生会话。恢复归档传工作区和 archivedSessionId。 |
+| 工作区 | `createWorkspace`、`renameWorkspace`、`moveWorkspace`、`removeWorkspace` 管理工作区登记。 |
+| 会话配置 | `sessionSettings` 查看选择和状态。`models`、`presets`、`permissions` 列选项。`selectModel`、`selectPreset`、`selectPermission`、`setTeam` 应用选择。DSH 选择模型时会保存后续会话的默认值。 |
+| 子代理 | `subagents`、`readSubagent`、`sendSubagent`、`interruptSubagent`、`selectSubagentModel` 使用主会话与子代理 ID，多层传 ancestors。 |
+| 交互 | `interactions` 读取原生问题与审批快照，`answerQuestion`、`decideApproval` 按事件作答。事件流没有快照结束标记，慢连接可能需要重新查询。以 DSH 最终处理结果为准。 |
+| 目标 | `goal`、`createGoal`、`editGoal`、`updateGoal`，修改带 goalId、revision。pause 和 resume 控制目标的后续自动轮次，当前轮单独用 stop。 |
+| 作业和命令 | `jobs`、`jobOutput`、`stopJob` 使用 DSH 作业 ID。`commands`、`command`、`skills` 列出和调用原生命令或列出技能。 |
+| 消息操作 | `image` 按消息 seq、从零开始的 index 读取原图。`feedback`、`putFeedback`、`deleteFeedback` 管理评分。 |
+| 会话计划 | `schedules`、`createSchedule`、`editSchedule`、`deleteSchedule`、`runSchedule`、`scheduleHistory` 管理投递到当前会话的计划。远端创建新版计划需要接收端也支持嵌套 timing 参数。 |
+
+## 基础操作
 
 下表的“目标”指完整的 `hostId`、`workspaceId`、`sessionId` 三元组，或单独的 `binding`。不混用两种指定方式。
 

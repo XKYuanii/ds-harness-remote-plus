@@ -8,7 +8,7 @@
 
 可以请另一个 AI 在本机或已配对电脑上找到指定的 DSH 会话，发送文字、图片和文件，再把那一轮回复带回来。消息保留在原对话里，整个过程不占用鼠标。经常协作的会话可以固定到一个名称，忙碌时可选择排队或插话。
 
-从[发布页](https://github.com/XKYuanii/ds-harness-remote-plus/releases/latest)下载插件安装包和可选的 `dsh-chat.zip`。已支持 MCP 的客户端也能直接调用插件。接收方需要是已有的普通 Harness 主会话。[安装 Skill](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/docs/plus-install.md#ai-客户端) · [查看 13 个接口和用例](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/packages/plugin/AI-BRIDGE.zh.md)
+从[发布页](https://github.com/XKYuanii/ds-harness-remote-plus/releases/latest)下载插件安装包和可选的 `dsh-chat.zip`。已支持 MCP 的客户端也能直接调用插件。可以直接新建、停止、调整队列、切换模型或控制子代理。[安装 Skill](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/docs/plus-install.md#ai-客户端) · [查看操作和用例](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/packages/plugin/AI-BRIDGE.zh.md)
 
 ## 装在哪台电脑
 

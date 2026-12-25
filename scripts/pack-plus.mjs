@@ -17,7 +17,7 @@ if (manifest.name !== 'ds-harness-remote' || manifest.version !== component.vers
 const stage = await mkdtemp(join(tmpdir(), 'dsh-remote-plus-pack-'))
 const files = [
   'bin/ds-harness-remote.js', 'dist/index.js', 'dist/client.js', 'dsh-plugin.json', 'cordis.patch.yml',
-  'bin/dsh-ai.mjs', 'bin/ai-client.mjs', 'bin/ai-sessions.mjs', 'AI-BRIDGE.zh.md',
+  'bin/dsh-ai.mjs', 'bin/ai-client.mjs', 'bin/ai-sessions.mjs', 'bin/ai-tools.json', 'AI-BRIDGE.zh.md',
   'public.d.ts', 'README.md', 'LICENSE', 'LICENSE-hostc', 'LICENSE-ears', 'icon.png',
   ...['zh', 'en', 'ja', 'ru', 'uk'].flatMap(language => ['locale/' + language + '.json', 'locale/README.' + language + '.md']),
 ]

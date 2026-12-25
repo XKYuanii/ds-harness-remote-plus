@@ -1,16 +1,18 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { uuidV7 } from './ids.js'
+import { id, obj, operationId, type Action, type ActionContext } from './ai-action.js'
+import { actions } from './ai-registry.js'
+import { interactionPeerOps } from './ai-interactions.js'
 import { first, historyRecords, ObservedState, summary, workspaceRows, workspaceSessions, type SessionRow } from './remote-session-tools.js'
 import type { RemoteTypertGatewayTarget as Gateway } from './typert-gateway-contract.js'
 
 interface Access {
   hosts(signal: AbortSignal): Promise<{ hostId: string; name: string; platform?: string }[]>
-  withGateway<T>(hostId: string, signal: AbortSignal, fn: (gateway: Gateway, active: AbortSignal) => Promise<T>): Promise<T>
+  withGateway<T>(hostId: string, signal: AbortSignal, fn: (gateway: Gateway, active: AbortSignal) => Promise<T>,
+    interactions?: 'answer' | 'none'): Promise<T>
 }
 
-const id = z.string().min(1).max(256)
-const operationId = z.string().regex(/^[0-9a-f]{32}$/)
 const attachment = z.strictObject({
   type: z.enum(['image', 'file']),
   name: z.string().min(1).max(220).refine(name => !/[\\/:\x00-\x1f\x7f]/u.test(name) && name !== '.' && name !== '..'),
@@ -38,14 +40,28 @@ const schema = z.discriminatedUnion('op', [
   send,
 ])
 type Send = z.output<typeof send>
-type Receipt = Pick<Send, 'operationId' | 'hostId' | 'workspaceId' | 'sessionId' | 'mode'> & {
-  requestId: string
+type Receipt = Pick<Send, 'operationId' | 'hostId'> & Partial<Pick<Send, 'workspaceId' | 'sessionId' | 'mode'>> & {
+  op?: string
+  requestId?: string
+  result?: unknown
+  createdSessionId?: string
+  childSessionId?: string
   status: 'pending' | 'accepted' | 'busy' | 'rejected' | 'unknown'
   reason?: string
 }
 type Entry = { fingerprint: string; receipt: Receipt; pending: Promise<Receipt> }
-const obj = (x: unknown): Record<string, unknown> =>
-  typeof x === 'object' && x !== null && !Array.isArray(x) ? x as Record<string, unknown> : {}
+function reason(error: unknown) {
+  if (error instanceof Error && /^[A-Z][A-Z0-9_]{2,63}$/.test(error.message)) return error.message
+  return undefined
+}
+const refused = new Set(['FEEDBACK_VERSION_CONFLICT', 'ASSISTANT_MESSAGE_NOT_FOUND', 'FEEDBACK_NOTE_BLANK',
+  'FEEDBACK_NOTE_TOO_LARGE', 'SCHEDULE_CONFLICT', 'SCHEDULE_NOT_FOUND', 'SCHEDULE_EXECUTION_PENDING',
+  'PERMISSION_SWITCH_FAILED', 'COMMAND_NOT_FOUND', 'INTERACTION_NOT_PENDING'])
+
+function failure(code: string) {
+  const safe = /^[a-zA-Z][a-zA-Z0-9_/-]{1,62}$/.test(code) ? code.toUpperCase().replace(/[-/]/g, '_') : 'HOST_REJECTED'
+  return Object.assign(new Error(safe), { code: safe })
+}
 const address = (sessionId: string) => ({ kind: 'session', sessionId })
 
 function listPage<T>(items: T[], cursor?: string) {
@@ -82,18 +98,20 @@ async function read(g: Gateway, row: SessionRow, signal: AbortSignal, cursor?: s
   for (const item of records.reverse()) {
     const event = obj(item.event)
     const data = obj(event.data)
-    // DSH also stores runtime-context, reminders and retries as user/message.
-    const role = event.type === 'user/message' && obj(data.source).kind === 'user'
+    // A native Retry has its own request ID but no prompt text. It still
+    // delimits replies. Runtime context and reminders are not user turns.
+    const retry = obj(data.source).kind === 'retry' && typeof obj(data.source).rpcId === 'string'
+    const role = event.type === 'user/message' && (obj(data.source).kind === 'user' || retry)
       ? 'user' : event.type === 'assistant/message' ? 'assistant' : null
     if (role) {
       const content = role === 'user' ? data.content : obj(data.message).content
       const parts = Array.isArray(content) ? content.map(obj) : []
       const text = typeof content === 'string' ? content : parts.map(p => p.type === 'text' && typeof p.text === 'string' ? p.text : '').join('')
       const attachments = parts.filter(p => p.type === 'image' || p.type === 'file').map(p => ({ type: p.type }))
-      if (text || attachments.length) {
+      if (text || attachments.length || retry) {
         if (budget <= 0 || (messages.length && text.length > budget)) { more = true; break }
         const requestId = obj(data.source).rpcId
-        messages.unshift({ seq: event.seq, role, text: text.slice(0, budget), attachments,
+        messages.unshift({ seq: event.seq, role, text: text.slice(0, budget), attachments, ...(retry && { kind: 'retry' }),
           ...(typeof requestId === 'string' && { requestId }), ...(text.length > budget && { truncated: true }) })
         budget -= text.length
       }
@@ -160,6 +178,8 @@ export class AiBridge {
 
   async call(input: unknown, signal: AbortSignal): Promise<unknown> {
     signal.throwIfAborted()
+    const { op, ...fields } = obj(input)
+    if (typeof op === 'string' && Object.hasOwn(actions, op)) return this.control(op, actions[op]!, fields, signal)
     const parsed = schema.safeParse(input)
     if (!parsed.success) throw new Error('INVALID_REQUEST')
     const args = parsed.data
@@ -197,17 +217,99 @@ export class AiBridge {
     })
   }
 
-  private async submit(args: Send, signal: AbortSignal): Promise<Receipt> {
-    const { operationId, hostId, workspaceId, sessionId, mode } = args
+  private async control(op: string, action: Action, fields: Record<string, unknown>, signal: AbortSignal) {
+    const parsed = action.schema.safeParse(fields)
+    if (!parsed.success) throw new Error('INVALID_REQUEST')
+    const args = parsed.data
+    const { hostId, workspaceId, sessionId, operationId } = args as Record<string, string>
+    const execute = (receipt?: Receipt) => this.access.withGateway(hostId, signal, async (g, active) => {
+      const ctx: ActionContext = { g, signal: active }
+      if (action.scope === 'workspace') {
+        if (!(await workspaceRows(g, active)).some(w => w.workspaceId === workspaceId)) throw new Error('WORKSPACE_NOT_FOUND')
+      } else if (action.scope === 'session') {
+        ctx.row = (await workspaceSessions(g, workspaceId, active)).find(r => r.sessionId === sessionId)
+        if (!ctx.row) throw new Error('SESSION_NOT_IN_WORKSPACE')
+      }
+      if (receipt) {
+        ctx.dispatch = async (endpoint, params) => {
+          // A lost acknowledgement is not a negative acknowledgement. Reserve
+          // this ID before dispatch and never replay a possibly delivered write.
+          active.throwIfAborted()
+          if (receipt.status !== 'pending') throw new Error('OPERATION_CONFLICT')
+          receipt.status = 'unknown'
+          const response = await g.dispatch(endpoint, { args: params }, active)
+          if (!response.ok) {
+            const { code, details } = response.error
+            // These errors mean that the host has already made a change, or
+            // cannot confirm whether the change was durably persisted.
+            if (code === 'session/workspace-attach-failed') {
+              const created = id.safeParse(obj(details).sessionId)
+              if (created.success) receipt.createdSessionId = created.data
+            } else if (code === 'subagent/model-selection-unconfirmed') {
+              const child = id.safeParse(obj(details).childSessionId)
+              if (child.success) receipt.childSessionId = child.data
+            } else receipt.status = 'rejected'
+            throw failure(code)
+          }
+          return response.value
+        }
+      }
+      const result = await action.run(ctx, args)
+      if (receipt) {
+        receipt.status = 'accepted'
+        receipt.result = result
+      }
+      return result
+    }, interactionPeerOps.has(op) ? 'answer' : 'none')
+    if (!action.write) {
+      try { return await execute() }
+      catch (error) {
+        if (reason(error)) throw failure(reason(error)!)
+        throw error
+      }
+    }
+    const receipt: Receipt = { op, hostId, operationId, status: 'pending',
+      ...(workspaceId && { workspaceId }), ...(sessionId && { sessionId }) }
+    return this.once({ op, ...args }, receipt, async () => {
+      try { await execute(receipt) }
+      catch (error) {
+        if (receipt.status === 'accepted') return
+        receipt.reason = reason(error)
+        if (receipt.status === 'pending' || refused.has(receipt.reason ?? '')) receipt.status = 'rejected'
+      }
+    })
+  }
+
+  private async once(args: object, receipt: Receipt, execute: () => Promise<void>): Promise<Receipt> {
+    const { operationId } = receipt
     const fingerprint = createHash('sha256').update(JSON.stringify(args)).digest('hex')
     const old = this.operations.get(operationId)
     if (old) {
       if (old.fingerprint !== fingerprint) throw new Error('OPERATION_CONFLICT')
       return old.pending
     }
+    const entry: Entry = { fingerprint, receipt, pending: Promise.resolve().then(execute).then(() => {
+      const reply = { ...receipt }
+      // Only the original caller needs the native result. Keep the receipt
+      // queryable without retaining command output, questions or message data.
+      if (receipt.op && receipt.result !== undefined) {
+        const created = obj(receipt.result)
+        if (typeof created.requestId === 'string') receipt.requestId = reply.requestId = created.requestId
+        if (typeof created.sessionId === 'string') receipt.result = { sessionId: created.sessionId }
+        else delete receipt.result
+        entry.pending = Promise.resolve({ ...receipt })
+      }
+      return reply
+    }) }
+    this.operations.set(operationId, entry)
+    return entry.pending
+  }
+
+  private async submit(args: Send, signal: AbortSignal): Promise<Receipt> {
+    const { operationId, hostId, workspaceId, sessionId, mode } = args
     const receipt: Receipt = { operationId, hostId, workspaceId, sessionId, mode, requestId: uuidV7(), status: 'pending' }
     let dispatched = false
-    const pending = Promise.resolve().then(() => this.access.withGateway(hostId, signal, async (g, active) => {
+    return this.once(args, receipt, () => this.access.withGateway(hostId, signal, async (g, active) => {
       const row = (await workspaceSessions(g, workspaceId, active)).find(r => r.sessionId === sessionId)
       if (!row) throw new Error('SESSION_NOT_IN_WORKSPACE')
       const isBusy = async () => {
@@ -232,14 +334,12 @@ export class AiBridge {
       dispatched = true
       const result = await g.dispatch('session/prompt', { args: { request } }, active)
       receipt.status = !result.ok ? 'rejected' : obj(result.value).accepted === true ? 'accepted' : 'unknown'
-    })).catch(error => {
+    }).catch(error => {
       if (receipt.status !== 'pending') return
       receipt.status = dispatched ? 'unknown' : 'rejected'
       if (error instanceof Error && ['SESSION_NOT_IN_WORKSPACE', 'WORKSPACE_NOT_FOUND', 'UPLOAD_FAILED'].includes(error.message)) {
         receipt.reason = error.message
       }
-    }).then(() => ({ ...receipt }))
-    this.operations.set(operationId, { fingerprint, receipt, pending })
-    return pending
+    }))
   }
 }

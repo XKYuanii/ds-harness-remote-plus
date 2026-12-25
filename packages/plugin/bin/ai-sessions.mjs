@@ -1,10 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { link, lstat, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const targetKeys = ['hostId', 'workspaceId', 'sessionId']
-const addressed = new Set(['send', 'read', 'status', 'wait', 'reply'])
+export const controls = createRequire(import.meta.url)('./ai-tools.json')
+const addressed = new Set(['send', 'read', 'status', 'wait', 'reply',
+  ...Object.keys(controls).filter(name => controls[name].scope === 'session')])
 const isId = value => typeof value === 'string' && value.length > 0 && value.length <= 256
 const addressOf = ({ hostId, workspaceId, sessionId }) => ({ hostId, workspaceId, sessionId })
 const filename = name => createHash('sha256').update(name).digest('hex') + '.json'

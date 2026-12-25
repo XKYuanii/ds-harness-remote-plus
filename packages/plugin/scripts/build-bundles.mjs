@@ -2,10 +2,21 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { build } from 'esbuild'
+import { tsImport } from 'tsx/esm/api'
+import { z } from 'zod'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = join(root, 'dist')
 const expectedDistEntries = new Set(['index.js', 'index.js.map', 'client.js', 'client.github.js'])
+
+// Keep the standalone CLI dependency-free in unpacked DSH installations.
+// Generate MCP parameter shapes directly from the host's strict validators.
+const { actions } = await tsImport('../src/ai-registry.ts', import.meta.url)
+const definitions = Object.fromEntries(Object.entries(actions).map(([name, def]) => {
+  const { properties, required } = z.toJSONSchema(def.schema, { io: 'input' })
+  return [name, { description: def.description, scope: def.scope, properties, required }]
+}))
+await writeFile(join(root, 'bin/ai-tools.json'), JSON.stringify(definitions, null, 2) + '\n')
 
 async function buildBundle(options) {
   const result = await build({ ...options, write: false })
