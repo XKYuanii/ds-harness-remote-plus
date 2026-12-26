@@ -27,7 +27,7 @@ Android 会话界面：
 
 ## 在 Windows 桌面正在处理的任务中插话
 
-1. 在运行 Codex 的 Windows 主机安装 Remote Plus ai.6。把交付包中的 `Start-CodexDesktop.ps1` 和 `DshCodexAdapter.cs` 放在同一目录。源码仓库里两者位于 `extras/codex-desktop`。
+1. 在运行 Codex 的 Windows 主机安装 Remote Plus ai.6。解压 `codex-desktop-windows.zip`，把其中的 `Start-CodexDesktop.ps1` 和 `DshCodexAdapter.cs` 放在同一目录。源码仓库里两者位于 `extras/codex-desktop`。
 2. 保存工作并正常退出 Codex。在该目录用普通权限的 Windows PowerShell 运行 `.\Start-CodexDesktop.ps1`。脚本编译本机适配器，并为这次启动指定它。保留官方应用、用户设置和登录状态。已有自定义 CLI 或 WebSocket 时脚本会停止。
 3. 在 DSH Remote 设置 → 更多 Coding Agent → CodeX 中开启后端，选择“桌面对话，忙时插话（需 Windows 启动器）”。只在空闲时切换。两边使用同一个 Windows 用户及 Codex 主目录。
 4. 在电脑打开已保存的普通主对话。任务运行时，在更新过的手机端选择“插话”补充本轮要求，或选“排队”留到下一轮。旧手机需要已取得运行中的轮次编号并发送 `turn/steer` 才会插话。普通发送依旧排队。安装主机插件不会更新手机界面。
@@ -36,7 +36,7 @@ Android 会话界面：
 
 该功能为实验性。启动器仅在本次启动指定 `CODEX_CLI_PATH`，由原生服务执行任务。适配器通过当前 Windows 用户和会话的本地命名管道查询轮次、提交插话，不开放网络端口。该用户的本机程序也可连接此管道。仅使用可信的启动器和本机程序。旧的独立 daemon 不能直接插入 Windows 桌面私有进程的任务。
 
-已用官方服务和本地模拟模型验证同轮中文插话、拒绝过期轮次、原端工具处理与完成回读。尚未验证真实桌面应用启动及手机端到端操作。指定 CLI 可能改变桌面版辅助程序的解析方式，实际浏览器、目标模式及权限行为需在安装后核对。
+已用官方服务和本地模拟模型验证同轮中文插话、拒绝过期轮次、原端工具处理与完成回读。已在 Windows 桌面验证启动器、手机向原对话发消息及任务编号一致性。指定 CLI 可能改变桌面版辅助程序的解析方式，实际浏览器、目标模式及权限行为需在安装后核对。
 
 ## 用手机把任务交给已打开的 Windows 桌面对话
 

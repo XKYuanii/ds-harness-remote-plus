@@ -4,6 +4,10 @@
 
 [安装和回退](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/docs/plus-install.md) · [更新日志](https://github.com/XKYuanii/ds-harness-remote-plus/blob/main/CHANGELOG.md) · [发布页](https://github.com/XKYuanii/ds-harness-remote-plus/releases) · [上游功能说明](https://github.com/liguobao/ds-harness-remote/blob/main/docs/README.zh.md)
 
+## 用手机继续 Windows 桌面的 Codex 对话
+
+在电脑上打开已保存的主对话后，手机可将新消息排入原对话。需要在任务执行中插话时，从[发布页](https://github.com/XKYuanii/ds-harness-remote-plus/releases/latest)下载并解压 `codex-desktop-windows.zip`，按 [Windows 启动步骤](docs/codex-remote.md) 打开 Codex 并选择 `desktop-live`。主机插件不会更新手机界面。
+
 ## 让 AI 在后台与 DSH 对话
 
 可以请另一个 AI 在本机或已配对电脑上找到指定的 DSH 会话，发送文字、图片和文件，再把那一轮回复带回来。消息保留在原对话里，整个过程不占用鼠标。经常协作的会话可以固定到一个名称，忙碌时可选择排队或插话。
