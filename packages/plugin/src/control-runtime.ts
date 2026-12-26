@@ -2,7 +2,7 @@ import { hostname } from 'node:os'
 import { existsSync } from 'node:fs'
 import { hiveChange } from './hive/settings.js'
 import type { ControlResult } from './control-result.js'
-import { resolveConfig, type Config, type ConfigInput, type ResolvedConfig } from './config.js'
+import { isCodexConnection, resolveConfig, type Config, type ConfigInput, type ResolvedConfig } from './config.js'
 import { DEFAULT_SIDEBAR_ENTRY } from './sidebar-entry.js'
 import {
   ClientModeError,
@@ -822,7 +822,22 @@ export class PluginControlRuntime {
     if (this.settings === undefined) {
       throw new ClientModeError('SETTINGS_UNAVAILABLE', 'DSH user settings are unavailable in this profile.')
     }
-    const enabled = record(payload).enabled
+    const { enabled, connection } = record(payload)
+    if (connection !== undefined) {
+      if (enabled !== undefined || !isCodexConnection(connection)) {
+        throw new ClientModeError('INVALID_MESSAGE', 'Choose a valid Codex connection mode separately from enabling the backend.')
+      }
+      // Changing the delivery mode must not change either backend switch.
+      const current = editableConfig(resolveConfig(this.settings.get()))
+      await this.settings.replace({ ...current, codex: { ...current.codex, connection } })
+      this.invalidateSettingsView()
+      const persisted = resolveConfig(this.settings.get())
+      if (persisted.codex.connection !== connection) {
+        throw new ClientModeError('SETTINGS_UNAVAILABLE', 'The host did not save the requested Codex connection mode.')
+      }
+      await this.host?.setAgentBackends?.(persisted)
+      return { ...await this.refreshSettingsView(), applies: 'live' }
+    }
     if (typeof enabled !== 'boolean') {
       throw new ClientModeError('INVALID_MESSAGE', 'Codex Remote enabled must be a boolean.')
     }

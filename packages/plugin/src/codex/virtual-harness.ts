@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { DisplaySession } from '@ds-harness-remote/client-core'
 import { CodexRemoteClient, projectCodexThread } from '@ds-harness-remote/client-core'
 import type { CodexPermissionPreset } from '@ds-harness-remote/protocol'
@@ -794,40 +795,51 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
     const selection = knownSelection ?? this.modelSelection(sessionId, await this.models(signal))
     let selectedPermission = this.permissionSelection(sessionId)
     let queued: { queued: true; queueId: string } | undefined
+    let activeDesktop = false
     const isFreshBlankThread = this.blankThreads.has(threadId) || this.pendingThreads.has(threadId)
     if (!isFreshBlankThread) {
       const resumeResult = await this.client.request('thread/resume', {
         threadId,
         model: selection.model,
       }, signal)
+      activeDesktop = isRecord(resumeResult) && resumeResult.delivery === 'desktopQueue' && resumeResult.activeDesktop === true
       const serverPreset = codexPermissionPresetFromResponse(resumeResult)
       if (selectedPermission === undefined && serverPreset !== undefined) {
         selectedPermission = serverPreset
         this.setPermissionSelection(sessionId, serverPreset)
       }
     }
-    this.pendingRequestIds.set(sessionId, string(request.requestId) ?? '')
     const mode = request.mode === 'steer' ? 'turn/steer' : 'turn/start'
     if ([...receipts].some(id => !this.desktopFileReceipts.has(id))) {
       return failure('attachment-error', 'A CodeX upload was already submitted. Select the attachment again.')
     }
-    if (mode === 'turn/steer') {
+    let result: unknown
+    // The desktop can be busy before its current turn ID reaches this client.
+    // Explicit queue delivery never requires steering or claiming that turn.
+    if (activeDesktop) {
+      for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId)
+      result = await this.client.request('dsh/desktopQueue', { threadId, input, clientUserMessageId: randomUUID() }, signal)
+    } else if (mode === 'turn/steer') {
       const active = this.activeTurnId(threadId)
       if (active === undefined) return failure('steer-unavailable', 'The CodeX Thread has no active turn to steer.')
+      this.pendingRequestIds.set(sessionId, string(request.requestId) ?? '')
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId)
-      await this.client.request(mode, { threadId, expectedTurnId: active, input }, signal)
+      result = await this.client.request(mode, { threadId, expectedTurnId: active, input }, signal)
     } else {
+      this.pendingRequestIds.set(sessionId, string(request.requestId) ?? '')
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId)
-      const result = await this.client.request(mode, {
+      result = await this.client.request(mode, {
         threadId,
         input,
         ...codexModelParams(selection),
         ...(selectedPermission === undefined ? {} : { permissionPreset: selectedPermission }),
       }, signal)
-      if (isRecord(result) && result.queued === true && typeof result.queueId === 'string') {
-        queued = { queued: true, queueId: result.queueId }
-        this.pendingRequestIds.delete(sessionId)
-      }
+    }
+    if (isRecord(result) && result.queued === true && typeof result.queueId === 'string') {
+      queued = { queued: true, queueId: result.queueId }
+      if (!activeDesktop) this.pendingRequestIds.delete(sessionId)
+    } else if (activeDesktop) {
+      return fail('CODEX_QUEUE_UNCONFIRMED', 'Check the Codex queue before sending again.')
     }
     this.blankThreads.delete(threadId)
     this.historyCache.invalidateThread(threadId)

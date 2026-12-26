@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { runScenarios } from '../../../scripts/test-scenarios.mjs'
 import { CODEX_THREAD_UNMATERIALIZED } from '../src/codex/app-server.js'
 import { parseCodexCall } from '../src/codex/method-policy.js'
+import { requireActiveDesktop } from '../src/codex/desktop-writer.js'
 import { dispatchCodexRpcCall, type CodexRpcContext } from '../src/codex/rpc-handlers.js'
 import { RpcError } from '../src/safe-error.js'
 import { attachSessionUpstreamFailure } from '../src/session-upstream-failure.js'
 
+vi.mock('../src/codex/desktop-writer.js', () => ({ requireActiveDesktop: vi.fn() }))
 const threadId = '01a05bd0-8d55-7e23-bc95-97fec98aa8f4'
 const clientUserMessageId = 'd31effd0-51de-46f9-b690-1b49d2cfefaa'
 const thread = { id: threadId, cwd: '/project', source: 'vscode', ephemeral: false }
@@ -13,7 +15,7 @@ const input = [{ type: 'text', text: '  exact text\n' }, { type: 'image', mediaT
 const mapped = [input[0], { type: 'image', url: 'data:image/png;base64,YQ==' }]
 const request = { threadId, input, clientUserMessageId }
 
-function harness() {
+function harness(activeDesktop = false) {
   const readKnownThread = vi.fn(async () => ({ thread, cwd: thread.cwd }))
   const callUpstream = vi.fn<CodexRpcContext['callUpstream']>()
   const publishPermission = vi.fn()
@@ -21,6 +23,7 @@ function harness() {
   const assertCurrent = vi.fn()
   const ctx = {
     callUpstream, publishPermission, isShared: () => true,
+    requiresActiveDesktop: () => activeDesktop,
     workspaceAuthority: { readKnownThread, assertResultThreadAllowed: vi.fn() },
     threadLifecycle: { isDraft, starting: () => vi.fn(), endDraft: vi.fn() },
     approvalsAndTurns: {
@@ -37,6 +40,27 @@ function harness() {
 }
 
 describe('Codex native desktop delivery', () => {
+  it('checks the actual writer on every submission and rechecks the connection before writing', async () => {
+    const probe = vi.mocked(requireActiveDesktop)
+    const { queue, callUpstream, assertCurrent } = harness(true)
+    const page = { data: [thread] }
+    callUpstream.mockResolvedValueOnce(page).mockResolvedValueOnce(page)
+      .mockResolvedValueOnce({ queuedSubmission: { id: 'q', clientUserMessageId } })
+      .mockResolvedValueOnce(page)
+    probe.mockRejectedValueOnce(new RpcError('CODEX_DESKTOP_REQUIRED', 'closed'))
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(async () => {
+        assertCurrent.mockImplementation(() => { throw new RpcError('CODEX_CONNECTION_CLOSED', 'closed') })
+      })
+    await expect(queue()).rejects.toMatchObject({ code: 'CODEX_DESKTOP_REQUIRED' })
+    await expect(queue()).resolves.toEqual({ queued: true, queueId: 'q' })
+    await expect(queue()).rejects.toMatchObject({ code: 'CODEX_CONNECTION_CLOSED' })
+    expect(probe.mock.calls).toEqual([[threadId], [threadId], [threadId]])
+    expect(callUpstream.mock.calls.map(([method]) => method)).toEqual([
+      'thread/list', 'thread/list', 'thread/queue/add', 'thread/list',
+    ])
+  })
+
   it('checks the persisted root then queues exact input once, returning only the matching receipt', async () => {
     const { queue, readKnownThread, callUpstream } = harness()
     callUpstream.mockResolvedValueOnce({ data: [thread] })
@@ -105,10 +129,20 @@ describe('Codex native desktop delivery', () => {
         callUpstream.mockResolvedValueOnce({ data: [thread] })
         if (value instanceof Error) callUpstream.mockRejectedValueOnce(value)
         else callUpstream.mockResolvedValueOnce(value)
-        await expect(queue()).rejects.toMatchObject({ retryable: false })
+        await expect(queue()).rejects.toMatchObject({ code: 'CODEX_QUEUE_UNCONFIRMED', retryable: false })
         expect(callUpstream.mock.calls.map(([method]) => method)).toEqual(['thread/list', 'thread/queue/add'])
       },
     })))
+  })
+
+  it('reports an uncertain write if the connection closes after submission', async () => {
+    const { queue, callUpstream, assertCurrent } = harness()
+    callUpstream.mockResolvedValueOnce({ data: [thread] }).mockImplementationOnce(async () => {
+      assertCurrent.mockImplementation(() => { throw new RpcError('CODEX_CONNECTION_CLOSED', 'closed') })
+      return { queuedSubmission: { id: 'q', clientUserMessageId } }
+    })
+    await expect(queue()).rejects.toMatchObject({ code: 'CODEX_QUEUE_UNCONFIRMED', retryable: false })
+    expect(callUpstream.mock.calls.map(([method]) => method)).toEqual(['thread/list', 'thread/queue/add'])
   })
 
   it('inherits shared settings on resume and turn, while permitting an explicit permission update', async () => {

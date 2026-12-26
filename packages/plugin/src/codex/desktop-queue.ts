@@ -1,6 +1,12 @@
 import { RpcError } from '../safe-error.js'
+import { requireActiveDesktop } from './desktop-writer.js'
 import type { CodexRpcContext } from './rpc-handlers.js'
-import { isRecord, mapAppServerError, mapCodexImageInputs } from './sanitizers.js'
+import { isRecord, mapCodexImageInputs } from './sanitizers.js'
+
+export function unconfirmedQueueWrite(): RpcError {
+  return new RpcError('CODEX_QUEUE_UNCONFIRMED',
+    'Codex may already have queued this message. Check the conversation and queue before sending again.')
+}
 
 function allowsQueue(thread: Record<string, unknown>, threadId: string): boolean {
   return thread.id === threadId
@@ -42,22 +48,23 @@ export async function enqueueDesktopMessage(
     assertCurrent()
   }
   const { clientUserMessageId, input } = params
+  const submission = mapCodexImageInputs({ threadId, input, clientUserMessageId })
+  if (ctx.requiresActiveDesktop()) {
+    await requireActiveDesktop(threadId)
+    assertCurrent()
+  }
   let result: unknown
   try {
-    result = await ctx.callUpstream('thread/queue/add', mapCodexImageInputs({ threadId, input, clientUserMessageId }))
-  } catch (error) {
+    result = await ctx.callUpstream('thread/queue/add', submission)
     assertCurrent()
-    // A missing acknowledgement can mean the write already reached Codex.
-    // Keep mutations non-retryable even when a read timeout would be retryable.
-    const mapped = mapAppServerError(error)
-    if (mapped instanceof RpcError && mapped.retryable) throw new RpcError(mapped.code, mapped.message)
-    throw mapped
+  } catch {
+    // Once dispatched, a transport failure is not proof of a rejected write.
+    throw unconfirmedQueueWrite()
   }
-  assertCurrent()
   const item = isRecord(result) ? result.queuedSubmission : undefined
   if (!isRecord(item) || item.clientUserMessageId !== clientUserMessageId
     || typeof item.id !== 'string' || !item.id.trim() || item.id.length > 256) {
-    throw new RpcError('CODEX_INVALID_RESPONSE', 'Codex did not confirm this queued message. Check the queue before sending again.')
+    throw unconfirmedQueueWrite()
   }
   return { queued: true, queueId: item.id }
 }

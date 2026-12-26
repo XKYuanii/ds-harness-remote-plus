@@ -348,6 +348,7 @@ export class AiBridge {
         // A connection lost after submitting can report CODEX_UNAVAILABLE.
         // Without a definite refusal keep unknown, never submit a second time.
         if (receipt.status === 'pending' || code === 'CODEX_THREAD_NOT_ALLOWED' || code === 'CODEX_PATH_NOT_ALLOWED'
+          || code === 'CODEX_DESKTOP_REQUIRED' || code === 'CODEX_DESKTOP_CHECK_BUSY'
           || code === 'METHOD_NOT_ALLOWED') receipt.status = 'rejected'
       }
     })

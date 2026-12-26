@@ -76,7 +76,12 @@ export interface Config {
   acp?: { enabled?: boolean; backends?: Array<{ id:string; enabled?: boolean; command?: string; args?: string[]; cwd?: string }>; backend?: string; command?: string; args?: string[]; cwd?: string }
 }
 
-export type CodexConnection = 'auto' | 'dedicated' | 'desktop' | 'daemon'
+const codexConnections = ['auto', 'dedicated', 'desktop', 'desktop-active', 'daemon'] as const
+export type CodexConnection = typeof codexConnections[number]
+
+export function isCodexConnection(value: unknown): value is CodexConnection {
+  return codexConnections.some(connection => value === connection)
+}
 
 export interface ResolvedCodexConfig {
   enabled: boolean
@@ -179,7 +184,7 @@ export const entryConfigSchema: s<Config> = s.object({
   codex: s.object({
     enabled: s.boolean(),
     binary: s.string(),
-    connection: s.union(['auto', 'dedicated', 'desktop', 'daemon'] as const),
+    connection: s.union(codexConnections),
   }),
   cursor: s.object({
     enabled: s.boolean(),
@@ -238,7 +243,7 @@ const configSchema = z.object({
   codex: z.object({
     enabled: z.boolean().optional(),
     binary: z.string().trim().min(1).max(4096).optional(),
-    connection: z.enum(['auto', 'dedicated', 'desktop', 'daemon']).optional(),
+    connection: z.enum(codexConnections).optional(),
   }).strict().optional(),
   cursor: z.object({
     enabled: z.boolean().optional(),

@@ -831,6 +831,7 @@ describe('dispatchCodexRpcCall connection lifecycle', () => {
     }
 
     const ctx: CodexRpcContext = {
+      requiresActiveDesktop: () => false,
       hasPeer: () => connected,
       getPeer: () => undefined,
       getPeerDeviceId: id => `dev-${id}`,

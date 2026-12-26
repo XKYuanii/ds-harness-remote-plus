@@ -6406,7 +6406,7 @@ __export(lib_exports, {
   wrapRtx: () => wrapRtx,
   writeH265PayloadHeader: () => writeH265PayloadHeader
 });
-import { randomUUID as randomUUID6 } from "crypto";
+import { randomUUID as randomUUID7 } from "crypto";
 import { EventEmitter } from "node:events";
 import { randomBytes as randomBytes8 } from "crypto";
 import { createSocket } from "dgram";
@@ -6474,7 +6474,7 @@ import { createSocket as createSocket3 } from "dgram";
 import { performance as performance2 } from "perf_hooks";
 import { randomUUID as randomUUID42 } from "crypto";
 import { randomUUID as randomUUID52 } from "crypto";
-import { randomBytes as randomBytes9, randomUUID as randomUUID7 } from "crypto";
+import { randomBytes as randomBytes9, randomUUID as randomUUID72 } from "crypto";
 import { isIPv4 as isIPv45, isIPv6 as isIPv62 } from "net";
 import { randomUUID as randomUUID8 } from "crypto";
 import { randomUUID as randomUUID9 } from "crypto";
@@ -11265,7 +11265,7 @@ var init_lib = __esm({
       sctp;
       parameters;
       sendOpen;
-      statsId = randomUUID6().toString();
+      statsId = randomUUID7().toString();
       stateChange = new Event2();
       stateChanged = new Event2();
       onMessage = new Event2();
@@ -25280,7 +25280,7 @@ var init_lib = __esm({
         });
       }
       iceGather;
-      id = randomUUID7().toString();
+      id = randomUUID72().toString();
       connection;
       state = "new";
       component = "rtp";
@@ -76117,6 +76117,10 @@ function clampDetachedApprovalGraceSec(value) {
   if (value === void 0 || !Number.isFinite(value)) return DEFAULT_DETACHED_APPROVAL_GRACE_SEC;
   return Math.min(MAX_DETACHED_APPROVAL_GRACE_SEC, Math.max(0, Math.floor(value)));
 }
+var codexConnections = ["auto", "dedicated", "desktop", "desktop-active", "daemon"];
+function isCodexConnection(value) {
+  return codexConnections.some((connection) => value === connection);
+}
 var entryConfigSchema = Schema.object({
   enabled: Schema.boolean(),
   role: Schema.union(["host", "client", "both"]),
@@ -76147,7 +76151,7 @@ var entryConfigSchema = Schema.object({
   codex: Schema.object({
     enabled: Schema.boolean(),
     binary: Schema.string(),
-    connection: Schema.union(["auto", "dedicated", "desktop", "daemon"])
+    connection: Schema.union(codexConnections)
   }),
   cursor: Schema.object({
     enabled: Schema.boolean(),
@@ -76194,7 +76198,7 @@ var configSchema = external_exports.object({
   codex: external_exports.object({
     enabled: external_exports.boolean().optional(),
     binary: external_exports.string().trim().min(1).max(4096).optional(),
-    connection: external_exports.enum(["auto", "dedicated", "desktop", "daemon"]).optional()
+    connection: external_exports.enum(codexConnections).optional()
   }).strict().optional(),
   cursor: external_exports.object({
     enabled: external_exports.boolean().optional(),
@@ -76403,7 +76407,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12-plus.1.ai.4";
+var PLUGIN_VERSION = "0.6.12-plus.1.ai.5";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -90429,6 +90433,9 @@ function remoteWorkspaceTitle(path) {
   return normalized.split(/[\\/]+/u).filter(Boolean).at(-1) ?? path;
 }
 
+// packages/plugin/src/codex/virtual-harness.ts
+import { randomUUID as randomUUID6 } from "node:crypto";
+
 // packages/plugin/src/codex/permissions.ts
 function codexPermissionPresetFromResponse(value) {
   const root4 = record7(value);
@@ -92976,40 +92983,49 @@ var CodexVirtualHarness = class _CodexVirtualHarness {
     const selection2 = knownSelection ?? this.modelSelection(sessionId, await this.models(signal));
     let selectedPermission = this.permissionSelection(sessionId);
     let queued;
+    let activeDesktop = false;
     const isFreshBlankThread = this.blankThreads.has(threadId) || this.pendingThreads.has(threadId);
     if (!isFreshBlankThread) {
       const resumeResult = await this.client.request("thread/resume", {
         threadId,
         model: selection2.model
       }, signal);
+      activeDesktop = isRecord6(resumeResult) && resumeResult.delivery === "desktopQueue" && resumeResult.activeDesktop === true;
       const serverPreset = codexPermissionPresetFromResponse(resumeResult);
       if (selectedPermission === void 0 && serverPreset !== void 0) {
         selectedPermission = serverPreset;
         this.setPermissionSelection(sessionId, serverPreset);
       }
     }
-    this.pendingRequestIds.set(sessionId, string4(request2.requestId) ?? "");
     const mode2 = request2.mode === "steer" ? "turn/steer" : "turn/start";
     if ([...receipts].some((id8) => !this.desktopFileReceipts.has(id8))) {
       return failure2("attachment-error", "A CodeX upload was already submitted. Select the attachment again.");
     }
-    if (mode2 === "turn/steer") {
+    let result;
+    if (activeDesktop) {
+      for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId);
+      result = await this.client.request("dsh/desktopQueue", { threadId, input: input4, clientUserMessageId: randomUUID6() }, signal);
+    } else if (mode2 === "turn/steer") {
       const active2 = this.activeTurnId(threadId);
       if (active2 === void 0) return failure2("steer-unavailable", "The CodeX Thread has no active turn to steer.");
+      this.pendingRequestIds.set(sessionId, string4(request2.requestId) ?? "");
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId);
-      await this.client.request(mode2, { threadId, expectedTurnId: active2, input: input4 }, signal);
+      result = await this.client.request(mode2, { threadId, expectedTurnId: active2, input: input4 }, signal);
     } else {
+      this.pendingRequestIds.set(sessionId, string4(request2.requestId) ?? "");
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId);
-      const result = await this.client.request(mode2, {
+      result = await this.client.request(mode2, {
         threadId,
         input: input4,
         ...codexModelParams(selection2),
         ...selectedPermission === void 0 ? {} : { permissionPreset: selectedPermission }
       }, signal);
-      if (isRecord6(result) && result.queued === true && typeof result.queueId === "string") {
-        queued = { queued: true, queueId: result.queueId };
-        this.pendingRequestIds.delete(sessionId);
-      }
+    }
+    if (isRecord6(result) && result.queued === true && typeof result.queueId === "string") {
+      queued = { queued: true, queueId: result.queueId };
+      if (!activeDesktop) this.pendingRequestIds.delete(sessionId);
+    } else if (activeDesktop) {
+      return fail2("CODEX_QUEUE_UNCONFIRMED", "Check the Codex queue before sending again.");
     }
     this.blankThreads.delete(threadId);
     this.historyCache.invalidateThread(threadId);
@@ -99568,7 +99584,7 @@ var Fiber = class {
     let rejectSetup;
     let setupBarrier;
     let setupFailed = false;
-    let inFlight;
+    let inFlight2;
     let removeWrapper = () => false;
     const waitForSetup = () => {
       setupBarrier ??= new Promise((resolve13, reject) => {
@@ -99594,22 +99610,22 @@ var Fiber = class {
       if (isObject4(result) && "then" in result) {
         const pending = Promise.resolve(result).finally(() => {
           removeWrapper();
-          if (inFlight === pending) inFlight = void 0;
+          if (inFlight2 === pending) inFlight2 = void 0;
         });
-        return inFlight = pending;
+        return inFlight2 = pending;
       }
       removeWrapper();
       return result;
     };
     const wrapper = defineProperty(() => {
-      if (!runner.epoch) return setupFailed ? inFlight : void 0;
+      if (!runner.epoch) return setupFailed ? inFlight2 : void 0;
       runner.epoch = false;
       return finalizeDisposal(() => {
         if (executing) return disposeAfter(waitForSetup());
         return task2 ? disposeAfter(task2) : dispose();
       });
     }, symbols.effect, meta3);
-    effectInertia.set(wrapper, () => inFlight);
+    effectInertia.set(wrapper, () => inFlight2);
     removeWrapper = this._disposables.push(wrapper);
     try {
       task2 = this._execute(runner);
@@ -114714,7 +114730,109 @@ function formatCandidateDiffLines(candidateLines, maxBytes3, maxLines) {
   };
 }
 
+// packages/plugin/src/codex/desktop-writer.ts
+import { homedir as homedir6 } from "node:os";
+import { isAbsolute as isAbsolute7, join as join13 } from "node:path";
+var restartManager = String.raw`
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class DshWriterCheck {
+  [StructLayout(LayoutKind.Sequential)]
+  public struct ProcessKey {
+    public uint pid;
+    public System.Runtime.InteropServices.ComTypes.FILETIME started;
+  }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct Entry {
+    public ProcessKey process;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=256)] public string name;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=64)] public string service;
+    public uint type, status, session;
+    public int restartable;
+  }
+  [DllImport("Rstrtmgr.dll", CharSet=CharSet.Unicode)]
+  static extern int RmStartSession(out uint handle, uint flags, StringBuilder key);
+  [DllImport("Rstrtmgr.dll", CharSet=CharSet.Unicode)]
+  static extern int RmRegisterResources(uint handle, uint n, string[] files, uint apps, IntPtr appList, uint services, IntPtr serviceList);
+  [DllImport("Rstrtmgr.dll")]
+  static extern int RmGetList(uint handle, out uint needed, ref uint size, [In,Out] Entry[] list, ref uint reason);
+  [DllImport("Rstrtmgr.dll")]
+  static extern int RmEndSession(uint handle);
+  public static Entry[] Query(string file) {
+    uint h, size=8, n, reason=0;
+    if(RmStartSession(out h,0,new StringBuilder(33))!=0)throw new Exception("session");
+    try {
+      if(RmRegisterResources(h,1,new string[]{file},0,IntPtr.Zero,0,IntPtr.Zero)!=0)throw new Exception("registration");
+      var entries=new Entry[size];
+      if(RmGetList(h,out n,ref size,entries,ref reason)!=0)throw new Exception("list");
+      Array.Resize(ref entries,(int)size);
+      return entries;
+    } finally { RmEndSession(h); }
+  }
+}
+`.replace(/\s+/g, " ");
+var inspect = String.raw`
+$ErrorActionPreference='Stop'
+Add-Type -TypeDefinition '${restartManager}'
+$file = $env:DSH_WRITER_FILE
+if (!(Test-Path -LiteralPath $file -PathType Leaf)) { exit 1 }
+$root = (Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation
+if (!$root) { exit 1 }
+$dir = Join-Path $root 'app'
+$worker = Join-Path $dir 'resources\codex.exe'
+$session = (Get-Process -Id $PID).SessionId
+function Get-Writer {
+  $list = @([DshWriterCheck]::Query($file))
+  if ($list.Count -ne 1 -or $list[0].session -ne $session) { exit 1 }
+  return $list[0].process
+}
+$key = Get-Writer
+$process = Get-CimInstance Win32_Process -Filter "ProcessId=$($key.pid)"
+if ($process.ExecutablePath -ne $worker -or $process.CommandLine -notmatch '(?:^|\s)app-server(?:\s|$)') { exit 1 }
+$parent = Get-Process -Id $process.ParentProcessId
+if ($parent.SessionId -ne $session -or $parent.Path -notin @((Join-Path $dir 'ChatGPT.exe'), (Join-Path $dir 'Codex.exe'))) { exit 1 }
+$child = Get-Process -Id $key.pid
+$start = ([int64]$key.started.dwHighDateTime -shl 32) -bor ([int64]$key.started.dwLowDateTime -band 0xffffffffL)
+if ($parent.StartTime -gt $child.StartTime -or $child.StartTime.ToFileTimeUtc() -ne $start) { exit 1 }
+$last = Get-Writer
+if ($last.pid -ne $key.pid -or !$last.started.Equals($key.started) -or $parent.HasExited -or $child.HasExited) { exit 1 }
+Write-Output 'desktop'
+`.trim().replace(/\r?\n/g, "; ");
+var inFlight = 0;
+async function requireActiveDesktop(threadId) {
+  const missing = () => new RpcError(
+    "CODEX_DESKTOP_REQUIRED",
+    "Open the saved conversation in Codex Desktop on Windows. No message was sent."
+  );
+  const root4 = process.env.SystemRoot;
+  const home = process.env.CODEX_HOME?.trim() || join13(homedir6(), ".codex");
+  if (process.platform !== "win32" || !root4 || !isAbsolute7(root4) || !isAbsolute7(home) || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(threadId)) throw missing();
+  if (inFlight >= 3) throw new RpcError("CODEX_DESKTOP_CHECK_BUSY", "Too many simultaneous desktop checks. No message was sent.");
+  inFlight++;
+  try {
+    const exe = join13(root4, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    const { stdout } = await execFileCommand(exe, ["-NoProfile", "-NonInteractive", "-Command", inspect], {
+      windowsHide: true,
+      timeout: 7e3,
+      maxBuffer: 16384,
+      env: { ...process.env, DSH_WRITER_FILE: join13(home, "thread-writer-locks", threadId + ".lock") }
+    });
+    if (stdout.trim() !== "desktop") throw missing();
+  } catch {
+    throw missing();
+  } finally {
+    inFlight--;
+  }
+}
+
 // packages/plugin/src/codex/desktop-queue.ts
+function unconfirmedQueueWrite() {
+  return new RpcError(
+    "CODEX_QUEUE_UNCONFIRMED",
+    "Codex may already have queued this message. Check the conversation and queue before sending again."
+  );
+}
 function allowsQueue(thread, threadId) {
   return thread.id === threadId && thread.ephemeral !== true && thread.archived !== true && thread.archivedAt == null && thread.parentThreadId == null && thread.attachedToThreadId == null && thread.canAcceptDirectInput !== false && (thread.source === void 0 || typeof thread.source === "string" && ["cli", "vscode", "appServer", "exec", "unknown"].includes(thread.source));
 }
@@ -114736,19 +114854,21 @@ async function enqueueDesktopMessage(ctx, thread, params, assertCurrent) {
     assertCurrent();
   }
   const { clientUserMessageId, input: input4 } = params;
+  const submission = mapCodexImageInputs({ threadId, input: input4, clientUserMessageId });
+  if (ctx.requiresActiveDesktop()) {
+    await requireActiveDesktop(threadId);
+    assertCurrent();
+  }
   let result;
   try {
-    result = await ctx.callUpstream("thread/queue/add", mapCodexImageInputs({ threadId, input: input4, clientUserMessageId }));
-  } catch (error62) {
+    result = await ctx.callUpstream("thread/queue/add", submission);
     assertCurrent();
-    const mapped = mapAppServerError(error62);
-    if (mapped instanceof RpcError && mapped.retryable) throw new RpcError(mapped.code, mapped.message);
-    throw mapped;
+  } catch {
+    throw unconfirmedQueueWrite();
   }
-  assertCurrent();
   const item2 = isRecord16(result) ? result.queuedSubmission : void 0;
   if (!isRecord16(item2) || item2.clientUserMessageId !== clientUserMessageId || typeof item2.id !== "string" || !item2.id.trim() || item2.id.length > 256) {
-    throw new RpcError("CODEX_INVALID_RESPONSE", "Codex did not confirm this queued message. Check the queue before sending again.");
+    throw unconfirmedQueueWrite();
   }
   return { queued: true, queueId: item2.id };
 }
@@ -115054,7 +115174,7 @@ function threadIdFromParams(params) {
 
 // packages/plugin/src/codex/workspace-authority.ts
 import { readdir as readdir4, realpath as realpath4, stat as stat9 } from "node:fs/promises";
-import { basename as basename7, isAbsolute as isAbsolute7, posix as posix4, relative as relative2, resolve as resolve6, win32 as win325 } from "node:path";
+import { basename as basename7, isAbsolute as isAbsolute8, posix as posix4, relative as relative2, resolve as resolve6, win32 as win325 } from "node:path";
 
 // packages/plugin/src/workspace-path-guard.ts
 import { realpath as realpath3 } from "node:fs/promises";
@@ -115394,7 +115514,7 @@ var CodexWorkspaceAuthorityService = class {
   }
   async requireCodexWorkspacePath(path) {
     await assertAllowedWorkspacePath(path, CODEX_PATH_GUARD_OPTIONS);
-    if (!isAbsolute7(path)) {
+    if (!isAbsolute8(path)) {
       throw new RpcError("CODEX_PATH_NOT_ALLOWED", "The CodeX working directory is not available as a Workspace.");
     }
     let lexicalCandidate;
@@ -115424,7 +115544,7 @@ var CodexWorkspaceAuthorityService = class {
     throw new RpcError("CODEX_PATH_NOT_ALLOWED", "The CodeX working directory is not available as a Workspace.");
   }
   async requireNewCodexProjectPath(path) {
-    if (!isAbsolute7(path)) {
+    if (!isAbsolute8(path)) {
       throw new RpcError("CODEX_PATH_NOT_ALLOWED", "The CodeX project directory must be an existing absolute directory.");
     }
     try {
@@ -115505,7 +115625,7 @@ var CodexWorkspaceAuthorityService = class {
     if (listedThreads === void 0) {
       for await (const page of this.threadPages()) threads.push(...page);
     }
-    const derivedPaths = deriveCodexCwdWorkspaces(threads).map((workspace4) => workspace4.path).filter((path) => isAbsolute7(path));
+    const derivedPaths = deriveCodexCwdWorkspaces(threads).map((workspace4) => workspace4.path).filter((path) => isAbsolute8(path));
     const derivedAllowed = await Promise.all(
       derivedPaths.map((path) => isAllowedCodexWorkspacePath(path, pathCheckCache))
     );
@@ -115547,7 +115667,7 @@ var CodexWorkspaceAuthorityService = class {
   }
   async resolveCodexDirectory(path) {
     await assertAllowedWorkspacePath(path, CODEX_PATH_GUARD_OPTIONS);
-    if (!isAbsolute7(path)) {
+    if (!isAbsolute8(path)) {
       throw new RpcError("CODEX_PATH_NOT_ALLOWED", "The CodeX working directory is not available as a Workspace.");
     }
     let lexicalCandidate;
@@ -115606,7 +115726,7 @@ async function filterProjectListByWorkspaceGuard(result, pathCheckCache) {
     }
     const absoluteRoots = item2.roots.flatMap((root4) => {
       const path = isRecord16(root4) && typeof root4.path === "string" && root4.path.length > 0 ? root4.path : void 0;
-      return path === void 0 || !isAbsolute7(path) ? [] : [{ path }];
+      return path === void 0 || !isAbsolute8(path) ? [] : [{ path }];
     });
     if (absoluteRoots.length === 0) return void 0;
     const allowedFlags = await Promise.all(
@@ -116177,6 +116297,37 @@ async function dispatchCodexRpcCall(ctx, connectionId, call2, assertCurrent, dia
 }
 
 // packages/plugin/src/codex/continuity.ts
+function assertActiveDesktopAction({ method, params }) {
+  switch (method) {
+    case "account/read":
+    case "model/list":
+    case "project/list":
+    case "thread/list":
+    case "thread/read":
+    case "thread/goal/get":
+    case "thread/unsubscribe":
+    case "dsh/sessionHistory":
+    case "dsh/sessionAttachment":
+    case "dsh/directoryList":
+    case "dsh/desktopQueue":
+    case "turn/start":
+    case "turn/steer":
+      return;
+    case "thread/resume":
+      if (params.permissionPreset === void 0) return;
+      throw new RpcError("CODEX_DESKTOP_REQUIRED", "Change permissions in Codex Desktop.");
+    case "thread/start":
+    case "thread/fork":
+      throw new RpcError("CODEX_DESKTOP_REQUIRED", "Create or fork the conversation in Codex Desktop, then select the saved thread.");
+    case "turn/interrupt":
+      throw new RpcError("CODEX_DESKTOP_REQUIRED", "Stop the running task in Codex Desktop.");
+    case "thread/goal/set":
+    case "thread/goal/clear":
+      throw new RpcError("CODEX_DESKTOP_REQUIRED", "Change the goal in Codex Desktop or send a normal message describing the goal.");
+    default:
+      throw new RpcError("CODEX_DESKTOP_REQUIRED", "Make this change in Codex Desktop.");
+  }
+}
 var CodexContinuity = class {
   constructor(mode2, observer) {
     this.mode = mode2;
@@ -116236,10 +116387,15 @@ var CodexContinuity = class {
   async dispatch(ctx, connectionId, call2, assertCurrent, scope3) {
     const run3 = (next) => dispatchCodexRpcCall(ctx, connectionId, next, assertCurrent, scope3);
     const { method, params } = call2;
+    const activeDesktop = this.mode() === "desktop-active";
+    if (activeDesktop) assertActiveDesktopAction(call2);
     const threadId = params.threadId;
     if (typeof threadId !== "string") return run3(call2);
     const targets = this.desktopTargets.get(connectionId);
-    const desktopOnly = this.mode() === "desktop" && !ctx.threadLifecycle.isDraft(threadId);
+    if (activeDesktop && method !== "thread/unsubscribe" && ctx.threadLifecycle.isDraft(threadId)) {
+      throw new RpcError("CODEX_DESKTOP_REQUIRED", "Select a saved conversation open in Codex Desktop.");
+    }
+    const desktopOnly = activeDesktop || this.mode() === "desktop" && !ctx.threadLifecycle.isDraft(threadId);
     if (method === "thread/unsubscribe" || method === "thread/archive") targets?.delete(threadId);
     if (method === "thread/resume" && params.permissionPreset === void 0) {
       targets?.delete(threadId);
@@ -116256,6 +116412,7 @@ var CodexContinuity = class {
       assertCurrent();
       scope3.authorized = true;
       ctx.rememberThread(connectionId, threadId);
+      if (activeDesktop) return sanitizeCodexThreadReadResult({ thread, delivery: "desktopQueue", activeDesktop: true });
       const pending2 = this.desktopTargets.get(connectionId) ?? /* @__PURE__ */ new Set();
       if (pending2.size >= 128) throw new RpcError("RATE_LIMITED", "Too many pending Codex thread selections.");
       pending2.add(threadId);
@@ -116267,7 +116424,7 @@ var CodexContinuity = class {
       assertCurrent();
     }
     const pending = this.desktopTargets.get(connectionId);
-    if (method === "dsh/desktopQueue" || method === "turn/start" && (desktopOnly || pending?.has(threadId))) {
+    if (method === "dsh/desktopQueue" || activeDesktop && method === "turn/steer" || method === "turn/start" && (desktopOnly || pending?.has(threadId))) {
       pending?.delete(threadId);
       if (ctx.hasSubscriber(threadId)) await this.observer.watch(threadId).catch(() => void 0);
       assertCurrent();
@@ -117914,6 +118071,7 @@ var CodexRemoteDomain = class {
     this.threadLifecycle = new CodexThreadLifecycle(
       (threadId) => this.hasSubscriber(threadId) && this.continuity.retainsSubscriber(threadId) || this.threadGoals.get(threadId)?.active === true || this.approvalsAndTurns.hasPendingApprovalForThread(threadId),
       async (threadId) => {
+        if (this.config.connection === "desktop-active") return { status: "notLoaded" };
         const result = await this.callUpstream("thread/unsubscribe", { threadId });
         return this.config.connection === "daemon" ? { status: "notLoaded" } : result;
       },
@@ -117949,6 +118107,7 @@ var CodexRemoteDomain = class {
     });
     this.rpcContext = {
       isShared: () => this.config.connection === "daemon",
+      requiresActiveDesktop: () => this.config.connection === "desktop-active",
       hasPeer: (connectionId) => this.peers.has(connectionId),
       getPeer: (connectionId) => this.peers.get(connectionId),
       getPeerDeviceId: (connectionId) => this.peerDeviceIds.get(connectionId) ?? connectionId,
@@ -118091,7 +118250,8 @@ var CodexRemoteDomain = class {
     const call2 = parseCodexCall(envelope.method, envelope.params);
     const peer = this.peers.get(connectionId);
     if (this.authRotation) await this.authRotation;
-    if (this.authDrift && ["thread/start", "thread/fork", "thread/resume", "turn/start", "model/list", "account/read"].includes(call2.method)) {
+    const desktopDelivery = this.config.connection === "desktop-active" && (call2.method === "turn/steer" || call2.method === "dsh/desktopQueue");
+    if (this.authDrift && (desktopDelivery || ["thread/start", "thread/fork", "thread/resume", "turn/start", "model/list", "account/read"].includes(call2.method))) {
       await this.followHostLogin(call2.method);
     }
     if (peer !== this.peers.get(connectionId)) throw new RpcError("CODEX_CONNECTION_CLOSED", "The Codex connection is closed.");
@@ -118101,7 +118261,12 @@ var CodexRemoteDomain = class {
     const action = async () => {
       try {
         const result = await this.continuity.dispatch(this.rpcContext, connectionId, call2, assertCurrent, diagnosticScope);
-        assertCurrent();
+        try {
+          assertCurrent();
+        } catch (error62) {
+          if (isRecord16(result) && result.queued === true && typeof result.queueId === "string") throw unconfirmedQueueWrite();
+          throw error62;
+        }
         return result;
       } catch (error62) {
         const mapped = mapAppServerError(error62);
@@ -118133,7 +118298,9 @@ var CodexRemoteDomain = class {
     const state2 = await drift.check();
     if (this.authRotation) return this.authRotation;
     if (state2 === "stable" || drift !== this.authDrift || !this.isAvailable()) return;
-    if (this.activeCalls || this.threadLifecycle.hasUnfinishedWork() || this.approvalsAndTurns.hasUnfinishedWork() || this.pendingRequestThreads.size || [...this.threadGoals.values()].some((goal) => goal.active)) {
+    const viewer = this.config.connection === "desktop-active";
+    if (this.activeCalls || this.threadLifecycle.hasUnfinishedWork() || this.approvalsAndTurns.hasUnfinishedWork() || this.pendingRequestThreads.size || !viewer && [...this.threadGoals.values()].some((goal) => goal.active)) {
+      if (viewer) return;
       if (method === "account/read" || method === "model/list") return;
       throw new RpcError("CODEX_LOGIN_CHANGED", "Codex login changed. Finish the active turn or close the unsent draft before continuing.");
     }
@@ -118172,6 +118339,10 @@ var CodexRemoteDomain = class {
   releaseThread(threadId) {
     if (!this.isAvailable() || this.closed) return Promise.resolve();
     if (this.continuity.detachedWriter(threadId, this.hasSubscriber(threadId))) return Promise.resolve();
+    if (this.config.connection === "desktop-active") {
+      if (!this.hasSubscriber(threadId)) this.threadGoals.delete(threadId);
+      return this.threadLifecycle.release(threadId);
+    }
     const tracked = this.threadGoals.has(threadId);
     return this.threadLifecycle.use(threadId, async () => {
       if (tracked && !this.threadGoals.has(threadId)) return;
@@ -120573,8 +120744,8 @@ var IsolatedAcpClient = class {
 };
 
 // packages/plugin/src/workspace-file-policy.ts
-import { homedir as homedir6 } from "node:os";
-import { isAbsolute as isAbsolute8, parse as parsePath, relative as relative3, sep as pathSeparator } from "node:path";
+import { homedir as homedir7 } from "node:os";
+import { isAbsolute as isAbsolute9, parse as parsePath, relative as relative3, sep as pathSeparator } from "node:path";
 function ordinaryUserFile(path) {
   const parts = path.split(pathSeparator);
   if (parts.some((part) => part.startsWith(".") || /^(?:Library|AppData|Keychains)$/iu.test(part))) return false;
@@ -120582,25 +120753,25 @@ function ordinaryUserFile(path) {
   return !/^(?:id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|credentials(?:\.json)?|auth\.json)$/iu.test(name2) && !/\.(?:key|pem|p12|pfx|kdbx|keychain-db)$/iu.test(name2);
 }
 function userFileReadRoot(path, workspaceRoot, cwd2 = workspaceRoot) {
-  if (!isAbsolute8(path) || path.includes("\0") || path.split(/[\\/]/u).includes("..")) return;
+  if (!isAbsolute9(path) || path.includes("\0") || path.split(/[\\/]/u).includes("..")) return;
   if (process.platform === "win32" && !/^[a-z]:[/\\][^:]*$/iu.test(path)) return;
   const outside = (root4) => {
     const rel = relative3(root4, path);
-    return rel === ".." || rel.startsWith(`..${pathSeparator}`) || isAbsolute8(rel);
+    return rel === ".." || rel.startsWith(`..${pathSeparator}`) || isAbsolute9(rel);
   };
   if (!outside(workspaceRoot) || !outside(cwd2)) return;
-  const home = homedir6();
-  if (isAbsolute8(home) && home !== parsePath(home).root) return home;
+  const home = homedir7();
+  if (isAbsolute9(home) && home !== parsePath(home).root) return home;
 }
 
 // packages/plugin/src/tmp-file-root.ts
 import { realpath as realpath5 } from "node:fs/promises";
-import { isAbsolute as isAbsolute9, relative as relative4, resolve as resolve7 } from "node:path";
+import { isAbsolute as isAbsolute10, relative as relative4, resolve as resolve7 } from "node:path";
 async function tmpFileRoot(path, workspaceRoot, cwd2 = workspaceRoot) {
-  if (process.platform === "win32" || !isAbsolute9(path) || path.split("/").includes("..")) return;
+  if (process.platform === "win32" || !isAbsolute10(path) || path.split("/").includes("..")) return;
   const inside = (root5) => {
     const rel = relative4(root5, path);
-    return rel !== ".." && !rel.startsWith("../") && !isAbsolute9(rel);
+    return rel !== ".." && !rel.startsWith("../") && !isAbsolute10(rel);
   };
   if (inside(workspaceRoot) || inside(cwd2)) return;
   if (!inside("/tmp") && !(process.platform === "darwin" && inside("/private/tmp"))) return;
@@ -120612,7 +120783,7 @@ async function tmpFileRoot(path, workspaceRoot, cwd2 = workspaceRoot) {
 
 // packages/plugin/src/workspace-bridge.ts
 import { realpath as realpath6, lstat as lstat6, readdir as readdir5, open as open6, stat as stat10, watch as watch2 } from "node:fs/promises";
-import { isAbsolute as isAbsolute11, join as join14, parse as parse4, relative as relative5, resolve as resolve8, sep as sep3 } from "node:path";
+import { isAbsolute as isAbsolute12, join as join15, parse as parse4, relative as relative5, resolve as resolve8, sep as sep3 } from "node:path";
 
 // packages/plugin/src/remote-terminal-controller.ts
 var import_headless = __toESM(require_xterm_headless(), 1);
@@ -120623,7 +120794,7 @@ import { execFile as execFile4, spawn as spawn4 } from "node:child_process";
 import { access as access4 } from "node:fs/promises";
 import { constants as constants6 } from "node:fs";
 import { userInfo } from "node:os";
-import { delimiter as delimiter2, isAbsolute as isAbsolute10, join as join13 } from "node:path";
+import { delimiter as delimiter2, isAbsolute as isAbsolute11, join as join14 } from "node:path";
 import { PassThrough } from "node:stream";
 function profile(path) {
   const name2 = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
@@ -120633,7 +120804,7 @@ function profile(path) {
 async function localExecutable(file2, _env, signal) {
   signal?.throwIfAborted();
   const extensions = process.platform === "win32" && !/\.[^\\/]+$/.test(file2) ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT;.COM").split(";") : [""];
-  const paths = isAbsolute10(file2) ? [file2] : (process.env.PATH ?? "").split(delimiter2).filter(Boolean).map((dir) => join13(dir, file2));
+  const paths = isAbsolute11(file2) ? [file2] : (process.env.PATH ?? "").split(delimiter2).filter(Boolean).map((dir) => join14(dir, file2));
   for (const path of paths) for (const extension3 of extensions) {
     try {
       await access4(path + extension3, process.platform === "win32" ? constants6.F_OK : constants6.X_OK);
@@ -121638,7 +121809,7 @@ async function listWorkspaceDirectory(target5, signal, ops) {
           if (current2 >= pending.length || current2 >= earliestErrorPending) return;
           const { index, name: name2 } = pending[current2];
           try {
-            const info = await statEntry(join14(target5, name2));
+            const info = await statEntry(join15(target5, name2));
             if (signal.aborted || workersSettled) return;
             if (!info.isSymbolicLink()) {
               slots[index] = {
@@ -121900,7 +122071,7 @@ var WorkspaceBridge = class {
     }
   }
   async safePath(root4, path, directory) {
-    const candidate = isAbsolute11(path) ? resolve8(path) : resolve8(root4, path);
+    const candidate = isAbsolute12(path) ? resolve8(path) : resolve8(root4, path);
     if (process.platform === "win32") {
       const rootDrive = parse4(root4).root.toLowerCase();
       const candDrive = parse4(candidate).root.toLowerCase();
@@ -121918,7 +122089,7 @@ var WorkspaceBridge = class {
       const parts = rel.split(sep3).filter((p) => p.length > 0 && p !== ".");
       let currentPath = root4;
       for (let i = 0; i < parts.length - 1; i++) {
-        currentPath = join14(currentPath, parts[i]);
+        currentPath = join15(currentPath, parts[i]);
         if (isPathOutside2(relative5(root4, currentPath))) {
           throw this.scopeError("WORKSPACE_PATH_DENIED", "The requested workspace path is outside the CodeX workspace.", { reason: "outside-root" });
         }
@@ -121958,7 +122129,7 @@ var WorkspaceBridge = class {
   }
 };
 function isPathOutside2(rel) {
-  if (rel === ".." || isAbsolute11(rel)) return true;
+  if (rel === ".." || isAbsolute12(rel)) return true;
   if (process.platform === "win32") {
     return rel.startsWith("..\\") || rel.startsWith("../");
   }
@@ -122133,8 +122304,8 @@ var AcpWorkspaceTools = class {
 // packages/plugin/src/acp/gateway.ts
 import { randomUUID as randomUUID21 } from "node:crypto";
 import { readdir as readdir6, realpath as realpath9, stat as stat11 } from "node:fs/promises";
-import { homedir as homedir9 } from "node:os";
-import { basename as basename9, isAbsolute as isAbsolute13, join as join19, relative as relative7, resolve as resolve10 } from "node:path";
+import { homedir as homedir10 } from "node:os";
+import { basename as basename9, isAbsolute as isAbsolute14, join as join20, relative as relative7, resolve as resolve10 } from "node:path";
 
 // packages/plugin/src/acp/adapters/claude-process.ts
 import { Buffer as Buffer10 } from "node:buffer";
@@ -123017,12 +123188,12 @@ function agySelectionArgs(catalog3, modelId, effort) {
 // packages/plugin/src/acp/adapters/antigravity/image-store.ts
 import { promises as fs, realpathSync as realpathSync2, constants as constants7 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join as join15, basename as basename8 } from "node:path";
+import { join as join16, basename as basename8 } from "node:path";
 import { createHash as createHash8, randomUUID as randomUUID20 } from "node:crypto";
 var EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 var IMAGE_NAME = /^[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
 var TTL = 24 * 60 * 60 * 1e3;
-var AGY_IMAGE_ROOT = join15(realpathSync2(tmpdir()), `dsh-remote-agy-images-${process.getuid?.() ?? "user"}`);
+var AGY_IMAGE_ROOT = join16(realpathSync2(tmpdir()), `dsh-remote-agy-images-${process.getuid?.() ?? "user"}`);
 var stagingChain = Promise.resolve();
 var sessionFolder = (sessionId) => createHash8("sha256").update(sessionId).digest("hex");
 async function privateDirectory(path) {
@@ -123044,12 +123215,12 @@ async function stageImages(sessionId, images, root4) {
   let total = 0;
   for (const entry3 of await fs.readdir(root4)) {
     if (!/^[0-9a-f]{64}$/.test(entry3)) continue;
-    const dir = join15(root4, entry3);
+    const dir = join16(root4, entry3);
     const info = await fs.lstat(dir);
     if (!info.isDirectory() || info.isSymbolicLink()) continue;
     for (const name2 of await fs.readdir(dir)) {
       if (!IMAGE_NAME.test(name2)) continue;
-      const path = join15(dir, name2);
+      const path = join16(dir, name2);
       const file2 = await fs.lstat(path);
       if (!file2.isFile() || file2.isSymbolicLink()) continue;
       if (Date.now() - file2.mtimeMs > TTL) await fs.unlink(path);
@@ -123058,12 +123229,12 @@ async function stageImages(sessionId, images, root4) {
   }
   const parsed = images.map(parseAcpImage);
   if (total + parsed.reduce((sum, image2) => sum + imageByteLength(image2.data), 0) > 512 * 1024 * 1024) throw new Error("AGY temporary image cache is full.");
-  const directory = join15(root4, sessionFolder(sessionId));
+  const directory = join16(root4, sessionFolder(sessionId));
   await privateDirectory(directory);
   const paths = [];
   try {
     for (const image2 of parsed) {
-      const path = join15(directory, `${randomUUID20()}.${EXTENSIONS[image2.mimeType]}`);
+      const path = join16(directory, `${randomUUID20()}.${EXTENSIONS[image2.mimeType]}`);
       await fs.writeFile(path, Buffer.from(image2.data, "base64"), { flag: "wx", mode: 384 });
       paths.push(path);
     }
@@ -123095,10 +123266,10 @@ function agyImageReferences(text) {
 }
 async function readAgyImage(sessionId, path, root4 = AGY_IMAGE_ROOT) {
   const name2 = basename8(path);
-  if (!IMAGE_NAME.test(name2) || path !== join15(root4, sessionFolder(sessionId), name2)) return void 0;
+  if (!IMAGE_NAME.test(name2) || path !== join16(root4, sessionFolder(sessionId), name2)) return void 0;
   try {
     await privateDirectory(root4);
-    await privateDirectory(join15(root4, sessionFolder(sessionId)));
+    await privateDirectory(join16(root4, sessionFolder(sessionId)));
     const info = await fs.lstat(path);
     if (!info.isFile() || info.isSymbolicLink() || info.size > 8 * 1024 * 1024 || Date.now() - info.mtimeMs > TTL) return void 0;
     const file2 = await fs.open(path, constants7.O_RDONLY | (constants7.O_NOFOLLOW ?? 0));
@@ -123122,21 +123293,21 @@ import { access as access5 } from "node:fs/promises";
 
 // packages/plugin/src/acp/adapters/antigravity/transcript-watcher.ts
 import { promises as fs2 } from "node:fs";
-import { join as join16 } from "node:path";
+import { join as join17 } from "node:path";
 import { EventEmitter as EventEmitter2 } from "node:events";
-import { homedir as homedir7 } from "node:os";
+import { homedir as homedir8 } from "node:os";
 import { StringDecoder } from "node:string_decoder";
 var READ_CHUNK_BYTES = 64 * 1024;
 var READ_ROUND_BYTES = 1024 * 1024;
 var MAX_WATCHER_LINE_BYTES = 64 * 1024 * 1024;
 var TranscriptWatcher = class extends EventEmitter2 {
-  constructor(conversationId, baseDir = join16(homedir7(), ".gemini/antigravity-cli/brain")) {
+  constructor(conversationId, baseDir = join17(homedir8(), ".gemini/antigravity-cli/brain")) {
     super();
     this.conversationId = conversationId;
     this.baseDir = baseDir;
-    const brainDir = join16(this.baseDir, conversationId, ".system_generated/logs");
-    this.transcriptPath = join16(brainDir, "transcript.jsonl");
-    this.transcriptFullPath = join16(brainDir, "transcript_full.jsonl");
+    const brainDir = join17(this.baseDir, conversationId, ".system_generated/logs");
+    this.transcriptPath = join17(brainDir, "transcript.jsonl");
+    this.transcriptFullPath = join17(brainDir, "transcript_full.jsonl");
   }
   offset = 0;
   lineParts = [];
@@ -125094,9 +125265,9 @@ function isRecord25(value) {
 // packages/plugin/src/acp/adapters/antigravity/transcript-loader.ts
 import { Buffer as Buffer13 } from "node:buffer";
 import { promises as fs3 } from "node:fs";
-import { isAbsolute as isAbsolute12, join as join17, relative as relative6, resolve as resolve9, sep as sep4 } from "node:path";
+import { isAbsolute as isAbsolute13, join as join18, relative as relative6, resolve as resolve9, sep as sep4 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
-import { homedir as homedir8 } from "node:os";
+import { homedir as homedir9 } from "node:os";
 import { createRequire as createRequire3 } from "node:module";
 var nodeRequire = createRequire3(import.meta.url);
 var FIRST_LINE_CHUNK_BYTES = 4096;
@@ -125379,7 +125550,7 @@ async function loadTranscriptPage(conversationId, sessionId, options = {}) {
   if (options.beforeSeq !== void 0 && options.beforeSeq <= 0) {
     return { events: [], hasMore: false };
   }
-  const baseDir = options.baseDir ?? join17(homedir8(), ".gemini/antigravity-cli/brain");
+  const baseDir = options.baseDir ?? join18(homedir9(), ".gemini/antigravity-cli/brain");
   const rawMaxMessages = options.maxMessages;
   const limit = typeof rawMaxMessages === "number" && Number.isFinite(rawMaxMessages) ? Math.max(1, Math.min(MAX_TRANSCRIPT_PAGE_MESSAGES, Math.floor(rawMaxMessages))) : DEFAULT_TRANSCRIPT_PAGE_MESSAGES;
   const maxPageBytes = options.maxPageBytes ?? MAX_AGENT_ACP_TRANSFER_BYTES;
@@ -125432,7 +125603,7 @@ async function loadTranscriptPage(conversationId, sessionId, options = {}) {
     await handle?.close().catch(() => void 0);
   }
 }
-async function loadTranscriptEvents(conversationId, sessionId, baseDir = join17(homedir8(), ".gemini/antigravity-cli/brain"), options = {}) {
+async function loadTranscriptEvents(conversationId, sessionId, baseDir = join18(homedir9(), ".gemini/antigravity-cli/brain"), options = {}) {
   options.signal?.throwIfAborted();
   const maxBytes3 = options.maxBytes ?? MAX_AGENT_ACP_TRANSFER_BYTES;
   const readImage = options.readImage ?? readAgyImage;
@@ -125520,7 +125691,7 @@ async function querySqliteJson(dbPath, sql, params = []) {
     return [];
   }
 }
-async function discoverAntigravityWorkspaces(dbPath = join17(homedir8(), ".gemini/antigravity-cli/conversation_summaries.db"), baseDir = join17(homedir8(), ".gemini/antigravity-cli/brain")) {
+async function discoverAntigravityWorkspaces(dbPath = join18(homedir9(), ".gemini/antigravity-cli/conversation_summaries.db"), baseDir = join18(homedir9(), ".gemini/antigravity-cli/brain")) {
   try {
     await fs3.stat(dbPath);
   } catch {
@@ -125540,7 +125711,7 @@ async function discoverAntigravityWorkspaces(dbPath = join17(homedir8(), ".gemin
             try {
               const p = fileURLToPath3(u);
               const imageRelative = relative6(AGY_IMAGE_ROOT, p);
-              const imageCache = imageRelative === "" || !isAbsolute12(imageRelative) && imageRelative !== ".." && !imageRelative.startsWith(`..${sep4}`);
+              const imageCache = imageRelative === "" || !isAbsolute13(imageRelative) && imageRelative !== ".." && !imageRelative.startsWith(`..${sep4}`);
               if (!imageCache) paths.add(p);
             } catch {
             }
@@ -125581,7 +125752,7 @@ async function readTranscriptSummary(baseDir, conversationId) {
     return void 0;
   }
 }
-async function discoverAntigravitySessions(workspacePath, limit = 30, baseDir = join17(homedir8(), ".gemini/antigravity-cli/brain"), dbPath = join17(homedir8(), ".gemini/antigravity-cli/conversation_summaries.db")) {
+async function discoverAntigravitySessions(workspacePath, limit = 30, baseDir = join18(homedir9(), ".gemini/antigravity-cli/brain"), dbPath = join18(homedir9(), ".gemini/antigravity-cli/conversation_summaries.db")) {
   const requestedWorkspace = workspacePath.trim() === "" ? void 0 : resolve9(workspacePath);
   try {
     await fs3.stat(dbPath);
@@ -125668,7 +125839,7 @@ async function transcriptPath(baseDir, conversationId) {
   if (!/^[a-zA-Z0-9_-]{1,256}$/.test(conversationId)) return void 0;
   try {
     const root4 = await fs3.realpath(baseDir);
-    const expected = join17(root4, conversationId, ".system_generated", "logs", "transcript.jsonl");
+    const expected = join18(root4, conversationId, ".system_generated", "logs", "transcript.jsonl");
     return await fs3.realpath(expected) === expected ? expected : void 0;
   } catch {
     return void 0;
@@ -126093,7 +126264,7 @@ function safeMethod2(input4) {
 
 // packages/plugin/src/acp/workspace-store.ts
 import { mkdir as mkdir6, readFile as readFile9, rename as rename5, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname9, join as join18 } from "node:path";
+import { dirname as dirname9, join as join19 } from "node:path";
 var PROTOTYPE_KEYS3 = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function emptyBackends() {
   return /* @__PURE__ */ Object.create(null);
@@ -126117,7 +126288,7 @@ var AcpWorkspaceStore = class _AcpWorkspaceStore {
   loadPromise;
   writeChain = Promise.resolve();
   static inDirectory(directory) {
-    return typeof directory === "string" && directory.length > 0 ? new _AcpWorkspaceStore(join18(directory, "acp-state.json")) : new _AcpWorkspaceStore();
+    return typeof directory === "string" && directory.length > 0 ? new _AcpWorkspaceStore(join19(directory, "acp-state.json")) : new _AcpWorkspaceStore();
   }
   async load() {
     if (this.loaded) return;
@@ -128117,10 +128288,10 @@ var AcpRemoteGateway = class {
     if (candidate === void 0 || !this.enabledBackends().includes(id8) || this.pendingReconfiguration.has(id8)) return Promise.resolve();
     if (this.backendInstances.get(id8)?.client.isReady()) return Promise.resolve();
     const configKey = JSON.stringify(candidate);
-    const inFlight = this.launching.get(id8);
-    if (inFlight !== void 0) {
-      if (inFlight.configKey === configKey && !options?.bypassNegativeCache) return inFlight.promise;
-      return inFlight.promise.catch(() => void 0).then(() => this.launchSerialized(id8, options));
+    const inFlight2 = this.launching.get(id8);
+    if (inFlight2 !== void 0) {
+      if (inFlight2.configKey === configKey && !options?.bypassNegativeCache) return inFlight2.promise;
+      return inFlight2.promise.catch(() => void 0).then(() => this.launchSerialized(id8, options));
     }
     let entry3;
     const promise2 = this.launchCandidateBinaries(candidate, options).finally(() => {
@@ -128943,7 +129114,7 @@ var AcpRemoteGateway = class {
     return canonical;
   }
   async requireExistingDirectory(path) {
-    if (!isAbsolute13(path)) {
+    if (!isAbsolute14(path)) {
       throw new RpcError("CURSOR_PATH_NOT_ALLOWED", "The Cursor working directory must be an absolute path.");
     }
     try {
@@ -128971,9 +129142,9 @@ var AcpRemoteGateway = class {
     return canonical;
   }
   async listDirectory(path) {
-    const home = homedir9();
-    const target5 = path.trim() === "~" || path.trim() === "" ? home : path.startsWith("~/") ? join19(home, path.slice(2)) : path;
-    const canonical = await this.requireExistingDirectory(isAbsolute13(target5) ? target5 : resolve10(target5));
+    const home = homedir10();
+    const target5 = path.trim() === "~" || path.trim() === "" ? home : path.startsWith("~/") ? join20(home, path.slice(2)) : path;
+    const canonical = await this.requireExistingDirectory(isAbsolute14(target5) ? target5 : resolve10(target5));
     const names = await readdir6(canonical);
     const entries = [];
     let truncated = false;
@@ -128982,7 +129153,7 @@ var AcpRemoteGateway = class {
         truncated = true;
         break;
       }
-      const child2 = join19(canonical, name2);
+      const child2 = join20(canonical, name2);
       try {
         const info = await stat11(child2);
         if (!info.isDirectory()) continue;
@@ -129149,37 +129320,37 @@ function buildCrumbs(path, home) {
   return crumbs2;
 }
 function cursorBinaryCandidates(configured) {
-  const userHome = homedir9();
+  const userHome = homedir10();
   if (configured === "agy" || configured === "antigravity") {
     return [
-      join19(userHome, ".local", "bin", "agy"),
+      join20(userHome, ".local", "bin", "agy"),
       "agy"
     ];
   }
   if (configured === "agent" || configured === "cursor") {
     return [
-      join19(userHome, ".local", "bin", "agent"),
+      join20(userHome, ".local", "bin", "agent"),
       "agent"
     ];
   }
   if (configured === "opencode") {
     return [
       // Official installer location (curl -fsSL https://opencode.ai/install | bash).
-      join19(userHome, ".opencode", "bin", "opencode"),
-      join19(userHome, ".local", "bin", "opencode"),
+      join20(userHome, ".opencode", "bin", "opencode"),
+      join20(userHome, ".local", "bin", "opencode"),
       "opencode"
     ];
   }
   if (configured === "kimi") {
     return [
-      join19(userHome, ".kimi-code", "bin", "kimi"),
-      join19(userHome, ".local", "bin", "kimi"),
+      join20(userHome, ".kimi-code", "bin", "kimi"),
+      join20(userHome, ".local", "bin", "kimi"),
       "kimi"
     ];
   }
   if (configured === "copilot") {
     return [
-      join19(userHome, ".local", "bin", "copilot"),
+      join20(userHome, ".local", "bin", "copilot"),
       "copilot"
     ];
   }
@@ -130006,7 +130177,21 @@ var PluginControlRuntime = class {
     if (this.settings === void 0) {
       throw new ClientModeError("SETTINGS_UNAVAILABLE", "DSH user settings are unavailable in this profile.");
     }
-    const enabled = record13(payload).enabled;
+    const { enabled, connection } = record13(payload);
+    if (connection !== void 0) {
+      if (enabled !== void 0 || !isCodexConnection(connection)) {
+        throw new ClientModeError("INVALID_MESSAGE", "Choose a valid Codex connection mode separately from enabling the backend.");
+      }
+      const current2 = editableConfig(resolveConfig(this.settings.get()));
+      await this.settings.replace({ ...current2, codex: { ...current2.codex, connection } });
+      this.invalidateSettingsView();
+      const persisted = resolveConfig(this.settings.get());
+      if (persisted.codex.connection !== connection) {
+        throw new ClientModeError("SETTINGS_UNAVAILABLE", "The host did not save the requested Codex connection mode.");
+      }
+      await this.host?.setAgentBackends?.(persisted);
+      return { ...await this.refreshSettingsView(), applies: "live" };
+    }
     if (typeof enabled !== "boolean") {
       throw new ClientModeError("INVALID_MESSAGE", "Codex Remote enabled must be a boolean.");
     }
@@ -130411,8 +130596,8 @@ var PluginControlRuntime = class {
     if (!refresh) {
       const cached2 = this.availabilityCache.get(key);
       if (cached2 !== void 0 && cached2.expiresAt > Date.now()) return Promise.resolve(cached2.available);
-      const inFlight = this.availabilityFlights.get(key);
-      if (inFlight !== void 0) return inFlight;
+      const inFlight2 = this.availabilityFlights.get(key);
+      if (inFlight2 !== void 0) return inFlight2;
     }
     const probe = backendCommandAvailableAsync(backend, command2).then((available) => {
       if (this.availabilityFlights.get(key) === probe) {
@@ -130639,8 +130824,8 @@ import { basename as basename11, dirname as dirname13 } from "node:path";
 
 // packages/plugin/src/host-log-store.ts
 import { mkdir as mkdir7, open as open7, readFile as readFile10, rename as rename6, rm as rm5, stat as stat12, writeFile as writeFile6 } from "node:fs/promises";
-import { homedir as homedir10 } from "node:os";
-import { dirname as dirname10, join as join20 } from "node:path";
+import { homedir as homedir11 } from "node:os";
+import { dirname as dirname10, join as join21 } from "node:path";
 var DEFAULT_MAX_ENTRIES = 1e3;
 var DEFAULT_MAX_FILE_BYTES = 2 * 1024 * 1024;
 var DEFAULT_MAX_BACKUPS = 2;
@@ -130648,10 +130833,10 @@ var MAX_LINE_CHARS = 8192;
 var TAIL_READ_BYTES = 512 * 1024;
 function resolveHostLogPath(options = {}) {
   const env = options.env ?? process.env;
-  const home = env.DSH_HOME || join20(options.homeDirectory ?? homedir10(), ".dsh");
+  const home = env.DSH_HOME || join21(options.homeDirectory ?? homedir11(), ".dsh");
   const rawProfile = options.profile ?? env.DSH_PROFILE ?? "";
   const profileSlug = rawProfile.trim().replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "host";
-  return join20(home, "logs", "ds-harness-remote", `${profileSlug}.log`);
+  return join21(home, "logs", "ds-harness-remote", `${profileSlug}.log`);
 }
 var HostLogStore = class {
   filePath;
@@ -130907,7 +131092,7 @@ function isEnoent(error62) {
 }
 function safeFsErrorMessage(error62) {
   if (error62 instanceof Error && error62.message.trim().length > 0) {
-    const home = homedir10();
+    const home = homedir11();
     const normalized = home.length > 0 ? error62.message.split(home).join("~") : error62.message;
     return normalized.replace(/[\r\n]+/g, " ").trim();
   }
@@ -131729,7 +131914,7 @@ function unavailable2() {
 
 // packages/plugin/src/host-pairing.ts
 import { createHash as createHash10, createHmac as createHmac6, createPrivateKey as createPrivateKey4, createPublicKey as createPublicKey2, diffieHellman as diffieHellman2, hkdfSync, randomBytes as randomBytes16, createCipheriv as createCipheriv5, createDecipheriv as createDecipheriv4 } from "node:crypto";
-import { join as join21 } from "node:path";
+import { join as join22 } from "node:path";
 import { rm as rm6 } from "node:fs/promises";
 var root = "/api/v1/device-pairing/sessions";
 var active = /* @__PURE__ */ new Set(["created", "claimed", "approved"]);
@@ -131762,7 +131947,7 @@ var HostPairing = class {
     this.fetcher = fetcher;
     this.serverUrl = normalizeServerUrl(serverUrl, httpServerAllowlist);
     this.store = new ServerCredentialStore(directory);
-    this.path = join21(directory, "host-pairing.json");
+    this.path = join22(directory, "host-pairing.json");
   }
   path;
   store;
@@ -131982,7 +132167,7 @@ var HostPairing = class {
 import { randomUUID as randomUUID25 } from "node:crypto";
 import { constants as constants8 } from "node:fs";
 import { link as link2, lstat as lstat7, open as open8, realpath as realpath10, stat as stat14, unlink as unlink2 } from "node:fs/promises";
-import { extname, isAbsolute as isAbsolute14, join as join22 } from "node:path";
+import { extname, isAbsolute as isAbsolute15, join as join23 } from "node:path";
 
 // packages/plugin/src/workspace-upload-budget.ts
 import { statfs } from "node:fs/promises";
@@ -132126,12 +132311,12 @@ var WorkspaceUploadHost = class {
     if (this.uploads.size >= 2) throw failure3("UPLOAD_LIMIT");
     const sourceRoot = await this.sessionRoot(p.sessionId);
     this.assertLive();
-    if (!sourceRoot || !isAbsolute14(sourceRoot)) throw failure3("UPLOAD_WORKSPACE_UNAVAILABLE");
+    if (!sourceRoot || !isAbsolute15(sourceRoot)) throw failure3("UPLOAD_WORKSPACE_UNAVAILABLE");
     const root4 = await realpath10(sourceRoot);
     const directory = await stat14(root4);
     if (!directory.isDirectory()) throw failure3("UPLOAD_WORKSPACE_UNAVAILABLE");
     const reservation = await this.budget.reserve(root4, directory.dev, p.sessionId, p.totalBytes);
-    const temp = join22(root4, `.dsh-upload-${randomUUID25()}.part`);
+    const temp = join23(root4, `.dsh-upload-${randomUUID25()}.part`);
     let handle;
     try {
       handle = await open8(temp, constants8.O_CREAT | constants8.O_EXCL | constants8.O_RDWR | (constants8.O_NOFOLLOW ?? 0), 384);
@@ -132201,7 +132386,7 @@ var WorkspaceUploadHost = class {
       await this.validateRoot(upload);
       const name2 = suffix === 0 ? upload.name : `${stem} (${suffix})${extension3}`;
       try {
-        await link2(upload.temp, join22(upload.root, name2));
+        await link2(upload.temp, join23(upload.root, name2));
       } catch (error62) {
         if (error62.code === "EEXIST") continue;
         throw error62;
@@ -135442,25 +135627,25 @@ function closeCode(code) {
 
 // packages/plugin/src/harness-remote-bridge.ts
 import { randomUUID as randomUUID26 } from "node:crypto";
-import { homedir as homedir12 } from "node:os";
+import { homedir as homedir13 } from "node:os";
 import { lstat as lstat8, realpath as realpath12, stat as stat16 } from "node:fs/promises";
-import { dirname as dirname12, isAbsolute as isAbsolute16, join as join24, parse as parse6, relative as relative8, resolve as resolve12, sep as sep5 } from "node:path";
+import { dirname as dirname12, isAbsolute as isAbsolute17, join as join25, parse as parse6, relative as relative8, resolve as resolve12, sep as sep5 } from "node:path";
 
 // packages/plugin/src/remote-directory-browser.ts
 import { mkdir as mkdir8, realpath as realpath11, readdir as readdir7, stat as stat15 } from "node:fs/promises";
-import { homedir as homedir11, platform as platform2 } from "node:os";
-import { basename as basename10, dirname as dirname11, isAbsolute as isAbsolute15, join as join23, parse as parse5, resolve as resolve11 } from "node:path";
+import { homedir as homedir12, platform as platform2 } from "node:os";
+import { basename as basename10, dirname as dirname11, isAbsolute as isAbsolute16, join as join24, parse as parse5, resolve as resolve11 } from "node:path";
 var MAX_ENTRIES = 500;
 async function ensureHostWorkspaceDirectory(path) {
   const validPath = await assertAllowedWorkspacePath(path);
   await mkdir8(validPath, { recursive: true });
 }
 async function createHostChildDirectory(parent, name2) {
-  if (typeof parent !== "string" || !isAbsolute15(parent) || parent.includes("\0") || typeof name2 !== "string" || !name2.trim() || name2 === "." || name2 === ".." || /[/\\\0]/u.test(name2) || platform2() === "win32" && (/[<>:"|?*\x00-\x1f]|[. ]$/u.test(name2) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/iu.test(name2))) {
+  if (typeof parent !== "string" || !isAbsolute16(parent) || parent.includes("\0") || typeof name2 !== "string" || !name2.trim() || name2 === "." || name2 === ".." || /[/\\\0]/u.test(name2) || platform2() === "win32" && (/[<>:"|?*\x00-\x1f]|[. ]$/u.test(name2) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/iu.test(name2))) {
     throw new RpcError("INVALID_MESSAGE", "Invalid parent path or folder name.");
   }
   try {
-    const target5 = join23(await realpath11(parent), name2);
+    const target5 = join24(await realpath11(parent), name2);
     await mkdir8(target5);
     return target5;
   } catch (error62) {
@@ -135470,9 +135655,9 @@ async function createHostChildDirectory(parent, name2) {
 }
 async function listRemoteDirectory(path, signal) {
   signal?.throwIfAborted();
-  const home = resolve11(homedir11());
+  const home = resolve11(homedir12());
   const target5 = path === void 0 || path.trim() === "" ? home : resolve11(path);
-  if (!isAbsolute15(target5)) throw new Error("The remote directory path must be absolute.");
+  if (!isAbsolute16(target5)) throw new Error("The remote directory path must be absolute.");
   const rows2 = await readdir7(target5, { withFileTypes: true });
   const directories = [];
   for (const row of rows2) {
@@ -136949,7 +137134,7 @@ var HarnessRemoteBridge = class {
       first2 = await iterator.next();
     } catch (error62) {
       if (!await this.canUseIdleRemoteEvents(error62, signal)) throw error62;
-      yield { type: "ready", clientId: randomUUID26(), host: { home: homedir12() } };
+      yield { type: "ready", clientId: randomUUID26(), host: { home: homedir13() } };
       await new Promise((resolve13) => {
         if (signal.aborted) {
           resolve13();
@@ -137215,7 +137400,7 @@ var HarnessRemoteBridge = class {
     let path;
     try {
       path = this.attachmentHostPath(reference2);
-      if (path !== void 0 && isAbsolute16(path)) {
+      if (path !== void 0 && isAbsolute17(path)) {
         const info = await lstat8(path);
         if (!info.isSymbolicLink() && info.isFile() && info.size === reference2.bytes) {
           path = await realpath12(path);
@@ -137226,7 +137411,7 @@ var HarnessRemoteBridge = class {
     } catch {
       throw deny();
     }
-    if (path === void 0 || !isAbsolute16(path)) throw deny();
+    if (path === void 0 || !isAbsolute17(path)) throw deny();
     if (endpoint === "workspaceFiles/readAll" && reference2.bytes > MAX_READ_BYTES2) {
       throw workspaceFileFailure("WORKSPACE_TOO_LARGE", "The requested workspace file is too large.", "too-large");
     }
@@ -137372,9 +137557,9 @@ var HarnessRemoteBridge = class {
    * unchanged: the canonical target must stay inside the canonical root.
    */
   async verifyWorkspacePathContainment(root4, path, endpoint, cwd2, completeByteRead, external) {
-    const supplied = isAbsolute16(path) ? resolve12(path) : resolve12(root4, path);
+    const supplied = isAbsolute17(path) ? resolve12(path) : resolve12(root4, path);
     const cwdRelative = relative8(resolve12(cwd2), supplied);
-    const candidate = isAbsolute16(path) && !isPathOutside3(cwdRelative) ? resolve12(root4, cwdRelative) : supplied;
+    const candidate = isAbsolute17(path) && !isPathOutside3(cwdRelative) ? resolve12(root4, cwdRelative) : supplied;
     if (process.platform === "win32") {
       const rootDrive = parse6(root4).root.toLowerCase();
       const candDrive = parse6(candidate).root.toLowerCase();
@@ -137401,7 +137586,7 @@ var HarnessRemoteBridge = class {
       const parts = rel.split(sep5).filter((p) => p.length > 0 && p !== ".");
       let currentPath = root4;
       for (let i = 0; i < parts.length - 1; i++) {
-        currentPath = join24(currentPath, parts[i]);
+        currentPath = join25(currentPath, parts[i]);
         if (isPathOutside3(relative8(root4, currentPath))) {
           throw workspaceFileFailure("WORKSPACE_PATH_DENIED", "The requested workspace path is outside the workspace.", "outside-root");
         }
@@ -137467,7 +137652,7 @@ function journalSessionId(payload) {
   return isRecord32(address3) && address3.kind === "session" && typeof address3.sessionId === "string" ? address3.sessionId : void 0;
 }
 function isPathOutside3(rel) {
-  if (rel === ".." || isAbsolute16(rel)) return true;
+  if (rel === ".." || isAbsolute17(rel)) return true;
   if (process.platform === "win32") {
     return rel.startsWith("..\\") || rel.startsWith("../");
   }
@@ -143624,7 +143809,7 @@ var AiBridge = class {
       } catch (error62) {
         const code = obj(error62).code;
         if (typeof code === "string" && /^CODEX_[A-Z0-9_]{1,56}$/.test(code)) receipt.reason = code;
-        if (receipt.status === "pending" || code === "CODEX_THREAD_NOT_ALLOWED" || code === "CODEX_PATH_NOT_ALLOWED" || code === "METHOD_NOT_ALLOWED") receipt.status = "rejected";
+        if (receipt.status === "pending" || code === "CODEX_THREAD_NOT_ALLOWED" || code === "CODEX_PATH_NOT_ALLOWED" || code === "CODEX_DESKTOP_REQUIRED" || code === "CODEX_DESKTOP_CHECK_BUSY" || code === "METHOD_NOT_ALLOWED") receipt.status = "rejected";
       }
     });
   }
@@ -143671,8 +143856,8 @@ import { createHmac as createHmac7, randomBytes as randomBytes18, timingSafeEqua
 import { readFileSync as readFileSync2, unlinkSync } from "node:fs";
 import { lstat as lstat9, mkdir as mkdir9, rename as rename7, unlink as unlink3, writeFile as writeFile7 } from "node:fs/promises";
 import { createServer as createServer6 } from "node:net";
-import { homedir as homedir13 } from "node:os";
-import { join as join25 } from "node:path";
+import { homedir as homedir14 } from "node:os";
+import { join as join26 } from "node:path";
 import { promisify as promisify8 } from "node:util";
 var maxBytes2 = 32 * 1024 * 1024;
 var windows = process.platform === "win32";
@@ -143695,12 +143880,12 @@ async function privateDirectory2(directory) {
     if (stat18.uid !== process.getuid?.() || (stat18.mode & 63) !== 0) throw new Error("BRIDGE_DIRECTORY");
     return;
   }
-  const system = join25(process.env.SystemRoot ?? "C:\\Windows", "System32");
+  const system = join26(process.env.SystemRoot ?? "C:\\Windows", "System32");
   const options = { windowsHide: true, timeout: 5e3 };
-  const { stdout } = await run2(join25(system, "whoami.exe"), ["/user", "/fo", "csv", "/nh"], options);
+  const { stdout } = await run2(join26(system, "whoami.exe"), ["/user", "/fo", "csv", "/nh"], options);
   const sid = stdout.match(/S-1-\d+(?:-\d+)+/)?.[0];
   if (!sid) throw new Error("BRIDGE_DIRECTORY");
-  await run2(join25(system, "icacls.exe"), [directory, "/inheritance:r", "/grant:r", "*" + sid + ":(OI)(CI)F"], options);
+  await run2(join26(system, "icacls.exe"), [directory, "/inheritance:r", "/grant:r", "*" + sid + ":(OI)(CI)F"], options);
 }
 function read2(socket, size2) {
   return new Promise((resolve13, reject) => {
@@ -143751,16 +143936,16 @@ async function serve(socket, key, handle, signal) {
   if (Buffer.byteLength(response) > maxBytes2) response = '{"ok":false,"code":"BRIDGE_RESPONSE_TOO_LARGE"}';
   if (!signal.aborted) socket.end(response);
 }
-async function startAiIpc(handler, directory = join25(process.env.DSH_HOME || join25(homedir13(), ".dsh"), "remote-ai")) {
+async function startAiIpc(handler, directory = join26(process.env.DSH_HOME || join26(homedir14(), ".dsh"), "remote-ai")) {
   await privateDirectory2(directory).catch(() => {
     throw new Error("BRIDGE_DIRECTORY");
   });
   const id8 = randomBytes18(16).toString("hex");
   const key = randomBytes18(32);
-  const address3 = windows ? "\\\\.\\pipe\\dsh-ai-" + id8 : join25(directory, id8.slice(0, 16) + ".sock");
+  const address3 = windows ? "\\\\.\\pipe\\dsh-ai-" + id8 : join26(directory, id8.slice(0, 16) + ".sock");
   if (!windows && Buffer.byteLength(address3) > 103) throw new Error("BRIDGE_DIRECTORY_TOO_LONG");
-  const locator2 = join25(directory, "endpoint.json");
-  const temporary = join25(directory, id8 + ".tmp");
+  const locator2 = join26(directory, "endpoint.json");
+  const temporary = join26(directory, id8 + ".tmp");
   const record15 = JSON.stringify({ id: id8, key: key.toString("hex") });
   const sockets = /* @__PURE__ */ new Set();
   const server = createServer6((socket) => {
@@ -143813,7 +143998,7 @@ async function startAiIpc(handler, directory = join25(process.env.DSH_HOME || jo
 // packages/plugin/src/cli.ts
 import { stat as stat17 } from "node:fs/promises";
 import { hostname as hostname5 } from "node:os";
-import { join as join26 } from "node:path";
+import { join as join27 } from "node:path";
 var QR_POLL_INTERVAL_MS = 2e3;
 var TERMINAL_QR_MARGIN = 4;
 async function runCli(args = process.argv.slice(2), dependencies = {}) {
@@ -144076,9 +144261,9 @@ async function logout(args, runtime) {
   }
   const directory = serverStorageDirectory(root4, serverUrl, "host");
   const [hasDevice, hasKey, hasCredentials] = await Promise.all([
-    exists3(join26(directory, "device.json")),
-    exists3(join26(directory, "device.key")),
-    exists3(join26(directory, "server-credentials.json"))
+    exists3(join27(directory, "device.json")),
+    exists3(join27(directory, "device.key")),
+    exists3(join27(directory, "server-credentials.json"))
   ]);
   if (!hasDevice && !hasKey && !hasCredentials) {
     const store = new ServerCredentialStore(directory);

@@ -467,7 +467,7 @@ describe('Codex turn completion recovery (#655)', () => {
     expect(await store.getState().openSession(session)).toBe(true)
     const selected = () => store.getState().selectedSession
     await vi.waitFor(() => expect(selected()?.projections?.values?.goal).toMatchObject({ goal: { phase: 'active' } }))
-    expect(await store.getState().sendMessage('/goal pause')).toBe('sent')
+    expect(await store.getState().sendMessage('  /goal pause \n')).toBe('sent')
     expect(mocks.codexRequest).toHaveBeenCalledWith('thread/goal/set', {
       threadId, status: 'paused', origin: 'user',
     })

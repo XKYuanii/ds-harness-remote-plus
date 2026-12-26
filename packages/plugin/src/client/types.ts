@@ -242,6 +242,7 @@ interface PluginSettings {
   codex?: {
     enabled?: boolean
     binary?: string
+    connection?: import('../config.js').CodexConnection
   }
   cursor?: {
     enabled?: boolean

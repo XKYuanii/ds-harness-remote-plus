@@ -1,7 +1,7 @@
 {
   "name": "ds-harness-remote",
   "private": true,
-  "version": "0.6.12-plus.1.ai.4",
+  "version": "0.6.12-plus.1.ai.5",
   "description": "DS Harness Remote Plus — desktop remote workspace previews, media streaming and controller-side dictation routing.",
   "keywords": [
     "deepseek",

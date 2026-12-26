@@ -1033,6 +1033,25 @@ describe('PluginControlRuntime settings setup', () => {
     await disposeBare()
   })
 
+  it('persists desktop-only delivery separately from the Codex enable switch', async () => {
+    const directory = await temporaryDirectory()
+    const settings = settingsBinding({
+      codex: { enabled: true, binary: '/opt/codex' },
+      acp: { enabled: true, backends: [{ id: 'codex', enabled: true }, { id: 'kimi', enabled: false }] },
+    })
+    const handler = register(new PluginControlRuntime(resolveConfig(settings.get()), directory, settings, undefined, undefined))
+    await expect(handler('settings.codex.set', { connection: 'desktop-active' }, signal())).resolves.toMatchObject({
+      ok: true, value: { applies: 'live', config: { codex: { enabled: true, binary: '/opt/codex', connection: 'desktop-active' } } },
+    })
+    await expect(handler('settings.codex.set', { connection: 'not-a-mode' }, signal())).resolves.toMatchObject({ ok: false })
+    await expect(handler('settings.acp.set', { backend: 'codex', enabled: false }, signal())).resolves.toMatchObject({ ok: true })
+    expect(resolveConfig(settings.get()).codex).toMatchObject({ enabled: false, connection: 'desktop-active' })
+    await expect(handler('settings.codex.set', { connection: 'auto' }, signal())).resolves.toMatchObject({ ok: true })
+    const after = resolveConfig(settings.get())
+    expect(after.codex).toMatchObject({ enabled: false, connection: 'auto' })
+    expect(after.acp?.backends.find(item => item.id === 'kimi')?.enabled).toBe(false)
+  })
+
   it('updates the Server address without creating a separate authorization', async () => {
     const directory = await temporaryDirectory()
     const settings = settingsBinding({

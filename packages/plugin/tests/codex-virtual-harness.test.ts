@@ -866,6 +866,25 @@ describe('CodexVirtualHarness', () => {
     ])
   }, 10000)
 
+  it('queues a desktop-only follow-up without needing a local turn ID or applying phone settings', async () => {
+    const client = fakeCodex()
+    const request = client.request.getMockImplementation()!
+    client.request.mockImplementation(async (method, params, signal) => {
+      if (method === 'thread/resume') return { delivery: 'desktopQueue', activeDesktop: true }
+      if (method === 'dsh/desktopQueue') return { queued: true, queueId: 'q1' }
+      return request(method, params, signal)
+    })
+    const target = new CodexVirtualHarness(client, { deviceId: 'host-1', name: 'Host' })
+    const content = [{ type: 'text', text: '  请用 Kimi 连接浏览器\n' }]
+    const result = await target.dispatch('session/prompt', { args: { request: {
+      sessionId: 'codex:thr_1', mode: 'steer', content,
+    } } }, new AbortController().signal)
+    expect(result).toEqual({ ok: true, value: { accepted: true, queued: true, queueId: 'q1' } })
+    expect(client.request.mock.calls.filter(([method]) => method === 'dsh/desktopQueue' || method.startsWith('turn/')))
+      .toEqual([['dsh/desktopQueue', { threadId: 'thr_1', input: content, clientUserMessageId: expect.any(String) }, expect.any(AbortSignal)]])
+    await target.close()
+  })
+
   it('uses the effective App Server permission returned by resume', async () => {
     const client = fakeCodex([codexThread('thr_full', '/workspace/repo', 'Full access thread')])
     const target = new CodexVirtualHarness(client, { deviceId: 'host-1', name: 'Host' })

@@ -17,6 +17,13 @@ export function remainingDraftQuotes(live: string[], submitted: readonly string[
 /** Reason a send attempt must not start. */
 export type SubmitIntent = 'submit' | 'offline' | 'ignore'
 
+// A Codex prompt can contain indented code. Preserve it through both composer
+// submission and retries, but omit whitespace-only text on attachment sends.
+export function promptTextForSend(input: string, backend: string | undefined): string {
+  const trimmed = input.trim()
+  return backend === 'codex' && trimmed.length > 0 ? input : trimmed
+}
+
 export type SubmitGateInput = {
   /** Authenticated Host channel (Harness/ACP/CodeX ready). */
   connected: boolean

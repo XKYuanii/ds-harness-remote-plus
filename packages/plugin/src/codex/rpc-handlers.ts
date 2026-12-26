@@ -44,6 +44,7 @@ import {
 
 export interface CodexRpcContext {
   isShared?: () => boolean
+  requiresActiveDesktop: () => boolean
   hasPeer: (connectionId: string) => boolean
   getPeer: (connectionId: string) => CodexPeerBridge | undefined
   getPeerDeviceId: (connectionId: string) => string

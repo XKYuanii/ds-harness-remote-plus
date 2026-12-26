@@ -111,6 +111,34 @@ describe('CodexRemoteDomain', () => {
     } finally { await domain.close() }
   })
 
+  it('keeps desktop goals external and defers a login rotation until concurrent reads drain', async () => {
+    const { root } = await directories()
+    const first = new FakeAppServer(root)
+    const next = new FakeAppServer(root)
+    const threadId = 'allowed-thread'
+    first.goal = { threadId, status: 'active' }
+    let revision = 'initial'
+    const server = vi.fn().mockReturnValueOnce(first).mockReturnValue(next)
+    const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex', connection: 'desktop-active' }, logger(), server,
+      [], undefined, undefined, undefined, undefined, undefined, undefined, undefined, () => new CodexAuthDrift(async () => revision))
+    try {
+      await domain.start()
+      const phone = domain.createPeer({ connectionId: 'phone', peerDeviceId: 'mobile' }, async () => undefined)!
+      const select = () => phone.call({ method: 'thread/resume', params: { threadId } })
+      await select()
+      await phone.call({ method: 'thread/unsubscribe', params: { threadId } })
+      expect(first.calls.some(c => c.method === 'thread/goal/get' || c.method === 'thread/unsubscribe')).toBe(false)
+      revision = 'changed'
+      await domain.useThread(threadId, async () => {
+        await expect(select()).resolves.toMatchObject({ delivery: 'desktopQueue', activeDesktop: true })
+        expect(server).toHaveBeenCalledTimes(1)
+      })
+      await expect(select()).resolves.toMatchObject({ delivery: 'desktopQueue', activeDesktop: true })
+      expect(server).toHaveBeenCalledTimes(2)
+      expect([...first.calls, ...next.calls].some(c => c.method === 'thread/resume' || c.method === 'turn/start')).toBe(false)
+    } finally { await domain.close() }
+  })
+
   it('unsubscribes from a retained daemon turn after the final peer detaches', async () => {
     const { root } = await directories()
     const app = new FakeAppServer(root)

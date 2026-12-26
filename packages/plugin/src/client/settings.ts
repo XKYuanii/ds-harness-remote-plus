@@ -7,7 +7,8 @@ import { createServerNotice } from './server-notice.js'
 // Add the dedicated model-sharing settings section.
 import { createModelSharingSection } from './model-sharing.js'
 import QRCode from 'qrcode'
-import type { LocalizedMessage, Translate } from '../client-locale.js'
+import type { LocaleKey, LocalizedMessage, Translate } from '../client-locale.js'
+import type { CodexConnection } from '../config.js'
 import type { OAuthProviderInfo } from '../server-api.js'
 import type { RemoteRpcPlugin } from '../remote-rpc-plugins.js'
 import { MAX_ADDITIONAL_REMOTE_RPC_ENDPOINTS } from '../remote-rpc-limits.js'
@@ -55,6 +56,14 @@ const sidebarEntryChoices: ReadonlyArray<{ value: SidebarEntryStyle; label: 'sid
   { value: 'standard', label: 'sidebarEntryStandard' },
   { value: 'compact', label: 'sidebarEntryCompact' },
 ]
+
+const codexConnectionChoices = [
+  { value: 'auto', label: 'codexModeAuto' },
+  { value: 'desktop-active', label: 'codexModeDesktopActive' },
+  { value: 'desktop', label: 'codexModeDesktop' },
+  { value: 'dedicated', label: 'codexModeDedicated' },
+  { value: 'daemon', label: 'codexModeDaemon' },
+] as const satisfies ReadonlyArray<{ value: CodexConnection; label: LocaleKey }>
 
 const BUILTIN_AGENT_BACKENDS: Record<string, { name: string; implementation: string }> = {
   codex: { name: 'CodeX', implementation: 'Codex CLI (codex app-server)' },
@@ -666,6 +675,23 @@ export function createRemotePluginOptions(React: ClientReact, portal?: PortalRen
       if ('error' in outcome) reportError(outcome.error)
       else setNotice({ key: passed ? 'acpAvailable' : 'acpUnavailable' })
       timers.set(backend, setTimeout(() => clearAcpCheck(backend), 5_000))
+    }
+
+    const codexConnection = settingsView?.config.codex?.connection ?? 'auto'
+    const changeCodexConnection = async (value: string): Promise<void> => {
+      const choice = codexConnectionChoices.find(item => item.value === value)
+      if (!choice || choice.value === codexConnection || busy || !writable) return
+      if (settingsView?.config.codex?.enabled && !window.confirm(t('codexModeConfirm', { mode: t(choice.label) }))) return
+      setBusy(true)
+      setNotice(undefined)
+      setError(undefined)
+      try {
+        applyView(await props.control<PluginSettingsView>('settings.codex.set', { connection: choice.value }))
+      } catch (reason) {
+        reportError(reason)
+      } finally {
+        setBusy(false)
+      }
     }
 
     const removeAcp = async (backend: string): Promise<void> => {
@@ -1349,7 +1375,17 @@ export function createRemotePluginOptions(React: ClientReact, portal?: PortalRen
               'aria-label': item.id,
               disabled: busy || !writable || checking || !available,
               onChange: (event: Event) => void props.control<PluginSettingsView>('settings.acp.set', { backend: item.id, enabled: (event.target as HTMLInputElement).checked }).then(view => { applyView(view); setAcpBackends((view.config.acp?.backends ?? []).map(v => ({ id: v.id, enabled: v.enabled !== false }))) }).catch(reason => reportError(reason)),
-            })))
+            })),
+          item.id !== 'codex' ? null : React.createElement(React.Fragment, null,
+            React.createElement('label', { className: 'dshRemoteCodexMode' },
+              t('codexMode'),
+              React.createElement('select', {
+                value: codexConnection,
+                disabled: busy || !writable || checking || installing,
+                onChange: (event: Event) => void changeCodexConnection((event.target as HTMLSelectElement).value),
+              }, codexConnectionChoices.map(choice =>
+                React.createElement('option', { key: choice.value, value: choice.value }, t(choice.label))))),
+            React.createElement('p', { className: 'dshRemoteAcpDiag' }, t('codexModeHint'))))
       })),
       !writable ? null : !addAcpFormOpen
         ? React.createElement('button', {

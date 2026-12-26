@@ -112,7 +112,7 @@ import {
 } from './chat/chat-search'
 import { createModalActionQueue } from './chat/modal-action-queue'
 import { BACKEND_CHAT_TEXT_KEYS, ChatComposer } from './chat/composer'
-import { applyQuickPromptDraft, composerEditable, remainingDraftQuotes, submitIntent } from './chat/composer-gate'
+import { applyQuickPromptDraft, composerEditable, promptTextForSend, remainingDraftQuotes, submitIntent } from './chat/composer-gate'
 import { ExpandedComposer } from './chat/expanded-composer'
 import { ChatHeaderMenuPopover, type HeaderPopoverView } from './chat/header-menu-popover'
 import {
@@ -1916,7 +1916,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
     // Read the live ref: the render-closure `draft` can lag the last keystrokes
     // typed right before the tap, silently dropping the tail of the message.
     const submittedDraft = draftRef.current
-    const rawText = submittedDraft.trim()
+    const rawText = promptTextForSend(submittedDraft, session.backend)
     const submittedReferences = stagedReferences
     const refPrefix = submittedReferences.map(item => item.mentionText.trim()).join(' ')
     const text = [refPrefix, rawText].filter(Boolean).join(' ')

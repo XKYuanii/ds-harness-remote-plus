@@ -68,6 +68,13 @@ describe('local Codex AI operations', () => {
     expect(JSON.stringify(a)).not.toContain('原文')
   })
 
+  it('reports a definite refusal when the desktop is unavailable before enqueue', async () => {
+    const call = fixture(async () => { throw new RpcError('CODEX_DESKTOP_REQUIRED', 'closed') })
+    await expect(call(queue)).resolves.toMatchObject({ status: 'rejected', reason: 'CODEX_DESKTOP_REQUIRED' })
+    const busy = fixture(async () => { throw new RpcError('CODEX_DESKTOP_CHECK_BUSY', 'busy') })
+    await expect(busy(queue)).resolves.toMatchObject({ status: 'rejected', reason: 'CODEX_DESKTOP_CHECK_BUSY' })
+  })
+
   it('never retries a queue write when the server disconnects before confirmation', async () => {
     const send = vi.fn<LocalCodex>(async () => { throw new RpcError('CODEX_UNAVAILABLE', 'private failure') })
     const call = fixture(send)

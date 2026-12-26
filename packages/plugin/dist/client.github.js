@@ -2198,6 +2198,14 @@ If a code was sent, recover the original submission without changing it.`,
     acpDocumentation: "Read the documentation",
     acpHint: "Connect to agents installed on the Host. ",
     backendImplementation: "Uses {implementation}",
+    codexMode: "Codex connection",
+    codexModeAuto: "Automatic (default)",
+    codexModeDesktopActive: "Open desktop conversations only (Windows)",
+    codexModeDesktop: "Queue for saved conversations",
+    codexModeDedicated: "Dedicated process",
+    codexModeDaemon: "Shared service (experimental)",
+    codexModeHint: "In Windows desktop-only mode, open a saved conversation in Codex on the computer first. Messages queue when busy. Switching modes reconnects Codex.",
+    codexModeConfirm: "Switch to \u201C{mode}\u201D? Reconnecting Codex may interrupt ongoing work. Wait until tasks finish before switching.",
     acpCheckPassed: "Check passed",
     acpCheckFailed: "Check failed",
     installOrConfigureAcp: "Install / Configure",
@@ -2711,6 +2719,14 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     acpDocumentation: "\u8BE6\u7EC6\u8BF7\u67E5\u9605",
     acpHint: "\u8FDE\u63A5\u4E3B\u673A\u4E0A\u7684\u66F4\u591AAgent\uFF0C\u8FDC\u7A0B\u53EF\u7528\u3002",
     backendImplementation: "\u57FA\u4E8E {implementation}",
+    codexMode: "Codex \u8FDE\u63A5\u65B9\u5F0F",
+    codexModeAuto: "\u81EA\u52A8\uFF08\u9ED8\u8BA4\uFF09",
+    codexModeDesktopActive: "\u4EC5\u684C\u9762\u5DF2\u6253\u5F00\u7684\u5BF9\u8BDD\uFF08Windows\uFF09",
+    codexModeDesktop: "\u5DF2\u4FDD\u5B58\u7684\u5BF9\u8BDD\u8D70\u961F\u5217",
+    codexModeDedicated: "\u72EC\u7ACB\u8FDB\u7A0B",
+    codexModeDaemon: "\u5171\u4EAB\u670D\u52A1\uFF08\u5B9E\u9A8C\u6027\uFF09",
+    codexModeHint: "\u9009\u62E9\u201C\u4EC5\u684C\u9762\u5DF2\u6253\u5F00\u7684\u5BF9\u8BDD\u201D\u65F6\uFF0C\u8BF7\u5148\u5728\u7535\u8111\u7684 Codex \u4E2D\u6253\u5F00\u5DF2\u4FDD\u5B58\u7684\u5BF9\u8BDD\u3002\u5FD9\u65F6\u6D88\u606F\u4F1A\u6392\u961F\u3002\u5207\u6362\u6A21\u5F0F\u4F1A\u91CD\u65B0\u8FDE\u63A5 Codex\u3002",
+    codexModeConfirm: "\u5207\u6362\u5230\u201C{mode}\u201D\u5417\uFF1F\u91CD\u65B0\u8FDE\u63A5 Codex \u53EF\u80FD\u4E2D\u65AD\u6B63\u5728\u6267\u884C\u7684\u4EFB\u52A1\uFF0C\u5EFA\u8BAE\u7B49\u4EFB\u52A1\u5B8C\u6210\u540E\u518D\u5207\u6362\u3002",
     acpCheckPassed: "\u68C0\u6D4B\u901A\u8FC7",
     acpCheckFailed: "\u68C0\u6D4B\u5931\u8D25",
     installOrConfigureAcp: "\u4E00\u952E\u914D\u7F6E/\u5B89\u88C5",
@@ -3224,6 +3240,14 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     acpDocumentation: "\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u0435\u0435 \u0432 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u0438",
     acpHint: "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043A \u0430\u0433\u0435\u043D\u0442\u0430\u043C \u043D\u0430 \u0445\u043E\u0441\u0442\u0435. ",
     backendImplementation: "\u041D\u0430 \u0431\u0430\u0437\u0435 {implementation}",
+    codexMode: "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 Codex",
+    codexModeAuto: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438 (\u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E)",
+    codexModeDesktopActive: "\u0422\u043E\u043B\u044C\u043A\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435 \u043D\u0430 \u041F\u041A \u0434\u0438\u0430\u043B\u043E\u0433\u0438 (Windows)",
+    codexModeDesktop: "\u041E\u0447\u0435\u0440\u0435\u0434\u044C \u0434\u043B\u044F \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0445 \u0434\u0438\u0430\u043B\u043E\u0433\u043E\u0432",
+    codexModeDedicated: "\u041E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u043F\u0440\u043E\u0446\u0435\u0441\u0441",
+    codexModeDaemon: "\u041E\u0431\u0449\u0430\u044F \u0441\u043B\u0443\u0436\u0431\u0430 (\u044D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\u0430\u043B\u044C\u043D\u0430\u044F)",
+    codexModeHint: "\u0412 \u0440\u0435\u0436\u0438\u043C\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0445 \u0434\u0438\u0430\u043B\u043E\u0433\u043E\u0432 \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0439 \u0434\u0438\u0430\u043B\u043E\u0433 \u0432 Codex \u043D\u0430 \u041F\u041A \u0441 Windows. \u0415\u0441\u043B\u0438 Codex \u0437\u0430\u043D\u044F\u0442, \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u043F\u043E\u043F\u0430\u0434\u0430\u044E\u0442 \u0432 \u043E\u0447\u0435\u0440\u0435\u0434\u044C. \u041F\u0440\u0438 \u0441\u043C\u0435\u043D\u0435 \u0440\u0435\u0436\u0438\u043C\u0430 Codex \u043F\u0435\u0440\u0435\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0438\u0442\u0441\u044F.",
+    codexModeConfirm: "\u041F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u044C\u0441\u044F \u043D\u0430 \u0440\u0435\u0436\u0438\u043C \xAB{mode}\xBB? \u041F\u043E\u0432\u0442\u043E\u0440\u043D\u043E\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 Codex \u043C\u043E\u0436\u0435\u0442 \u043F\u0440\u0435\u0440\u0432\u0430\u0442\u044C \u0440\u0430\u0431\u043E\u0442\u0443. \u041B\u0443\u0447\u0448\u0435 \u0434\u043E\u0436\u0434\u0430\u0442\u044C\u0441\u044F \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0438\u044F \u0437\u0430\u0434\u0430\u0447.",
     acpCheckPassed: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043F\u0440\u043E\u0439\u0434\u0435\u043D\u0430",
     acpCheckFailed: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043D\u0435 \u043F\u0440\u043E\u0439\u0434\u0435\u043D\u0430",
     installOrConfigureAcp: "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C / \u043D\u0430\u0441\u0442\u0440\u043E\u0438\u0442\u044C",
@@ -3737,6 +3761,14 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     acpDocumentation: "\u041E\u0437\u043D\u0430\u0439\u043E\u043C\u0442\u0435\u0441\u044F \u0437 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0456\u0454\u044E",
     acpHint: "\u041F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F \u0434\u043E \u0430\u0433\u0435\u043D\u0442\u0456\u0432 \u043D\u0430 \u0445\u043E\u0441\u0442\u0456. ",
     backendImplementation: "\u041D\u0430 \u043E\u0441\u043D\u043E\u0432\u0456 {implementation}",
+    codexMode: "\u041F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F Codex",
+    codexModeAuto: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E (\u0442\u0438\u043F\u043E\u0432\u043E)",
+    codexModeDesktopActive: "\u041B\u0438\u0448\u0435 \u0432\u0456\u0434\u043A\u0440\u0438\u0442\u0456 \u043D\u0430 \u041F\u041A \u0440\u043E\u0437\u043C\u043E\u0432\u0438 (Windows)",
+    codexModeDesktop: "\u0427\u0435\u0440\u0433\u0430 \u0434\u043B\u044F \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u0438\u0445 \u0440\u043E\u0437\u043C\u043E\u0432",
+    codexModeDedicated: "\u041E\u043A\u0440\u0435\u043C\u0438\u0439 \u043F\u0440\u043E\u0446\u0435\u0441",
+    codexModeDaemon: "\u0421\u043F\u0456\u043B\u044C\u043D\u0430 \u0441\u043B\u0443\u0436\u0431\u0430 (\u0435\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\u0430\u043B\u044C\u043D\u0430)",
+    codexModeHint: "\u0423 \u0440\u0435\u0436\u0438\u043C\u0456 \u0432\u0456\u0434\u043A\u0440\u0438\u0442\u0438\u0445 \u0440\u043E\u0437\u043C\u043E\u0432 \u0441\u043F\u043E\u0447\u0430\u0442\u043A\u0443 \u0432\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u0443 \u0440\u043E\u0437\u043C\u043E\u0432\u0443 \u0432 Codex \u043D\u0430 \u041F\u041A \u0437 Windows. \u041A\u043E\u043B\u0438 Codex \u0437\u0430\u0439\u043D\u044F\u0442\u0438\u0439, \u043F\u043E\u0432\u0456\u0434\u043E\u043C\u043B\u0435\u043D\u043D\u044F \u0441\u0442\u0430\u044E\u0442\u044C \u0443 \u0447\u0435\u0440\u0433\u0443. \u0417\u043C\u0456\u043D\u0430 \u0440\u0435\u0436\u0438\u043C\u0443 \u043F\u0435\u0440\u0435\u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0438\u0442\u044C Codex.",
+    codexModeConfirm: "\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u0432 \u0440\u0435\u0436\u0438\u043C \xAB{mode}\xBB? \u041F\u043E\u0432\u0442\u043E\u0440\u043D\u0435 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F Codex \u043C\u043E\u0436\u0435 \u043F\u0435\u0440\u0435\u0440\u0432\u0430\u0442\u0438 \u0440\u043E\u0431\u043E\u0442\u0443. \u041A\u0440\u0430\u0449\u0435 \u0434\u043E\u0447\u0435\u043A\u0430\u0442\u0438\u0441\u044F \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u043D\u044F \u0437\u0430\u0432\u0434\u0430\u043D\u044C.",
     acpCheckPassed: "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0443 \u043F\u0440\u043E\u0439\u0434\u0435\u043D\u043E",
     acpCheckFailed: "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0443 \u043D\u0435 \u043F\u0440\u043E\u0439\u0434\u0435\u043D\u043E",
     installOrConfigureAcp: "\u0412\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0438 / \u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u0442\u0438",
@@ -5427,6 +5459,12 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }, sidebarEntryChoices = [
     { value: "standard", label: "sidebarEntryStandard" },
     { value: "compact", label: "sidebarEntryCompact" }
+  ], codexConnectionChoices = [
+    { value: "auto", label: "codexModeAuto" },
+    { value: "desktop-active", label: "codexModeDesktopActive" },
+    { value: "desktop", label: "codexModeDesktop" },
+    { value: "dedicated", label: "codexModeDedicated" },
+    { value: "daemon", label: "codexModeDaemon" }
   ], BUILTIN_AGENT_BACKENDS = {
     codex: { name: "CodeX", implementation: "Codex CLI (codex app-server)" },
     cursor: { name: "Cursor", implementation: "Cursor CLI (agent acp)" },
@@ -5726,6 +5764,18 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         if (await minimumVisible, !timers.has(backend)) return;
         let passed = "available" in outcome && outcome.available;
         setAcpChecks((current) => ({ ...current, [backend]: passed ? "passed" : "failed" })), "error" in outcome ? reportError(outcome.error) : setNotice({ key: passed ? "acpAvailable" : "acpUnavailable" }), timers.set(backend, setTimeout(() => clearAcpCheck(backend), 5e3));
+      }, codexConnection = settingsView?.config.codex?.connection ?? "auto", changeCodexConnection = async (value) => {
+        let choice = codexConnectionChoices.find((item) => item.value === value);
+        if (!(!choice || choice.value === codexConnection || busy || !writable) && !(settingsView?.config.codex?.enabled && !page.confirm(t("codexModeConfirm", { mode: t(choice.label) })))) {
+          setBusy(!0), setNotice(void 0), setError(void 0);
+          try {
+            applyView(await props.control("settings.codex.set", { connection: choice.value }));
+          } catch (reason) {
+            reportError(reason);
+          } finally {
+            setBusy(!1);
+          }
+        }
       }, removeAcp = async (backend) => {
         setBusy(!0), setError(void 0);
         try {
@@ -6438,6 +6488,21 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
                   applyView(view), setAcpBackends((view.config.acp?.backends ?? []).map((v) => ({ id: v.id, enabled: v.enabled !== !1 })));
                 }).catch((reason) => reportError(reason))
               })
+            ),
+            item.id !== "codex" ? null : React.createElement(
+              React.Fragment,
+              null,
+              React.createElement(
+                "label",
+                { className: "dshRemoteCodexMode" },
+                t("codexMode"),
+                React.createElement("select", {
+                  value: codexConnection,
+                  disabled: busy || !writable || checking || installing,
+                  onChange: (event) => void changeCodexConnection(event.target.value)
+                }, codexConnectionChoices.map((choice) => React.createElement("option", { key: choice.value, value: choice.value }, t(choice.label))))
+              ),
+              React.createElement("p", { className: "dshRemoteAcpDiag" }, t("codexModeHint"))
             )
           );
         })),
@@ -7303,6 +7368,17 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       min-width: 0;
     }
     .dshRemoteAcpResult:not(:empty) { margin-top: 4px; }
+    .dshRemoteCodexMode {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      margin-top: 4px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 13px;
+    }
+    .dshRemoteCodexMode select { max-width: 100%; cursor: pointer; }
+    .dshRemoteCodexMode select:disabled { opacity: .6; cursor: default; }
     .dshRemoteAcpResult .dshRemoteAcpStatus { white-space: normal; overflow-wrap: anywhere; }
     @media (prefers-reduced-motion: no-preference) {
       .dshRemoteAcpStatus.isChecking::before { animation: dshRemoteLoginPulse 750ms ease-in-out infinite; }
@@ -7523,6 +7599,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       font-size: 12px;
       font-weight: 400;
     }
+    .dshRemoteCodexMode select,
     .dshRemoteModelShareSetting :is(input[type=number], input[type=text], select) {
       box-sizing: border-box;
       height: 32px;

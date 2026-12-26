@@ -38,6 +38,9 @@ export function createPromptActions(access: SessionAccess): Pick<AppState,
       const { session, text } = target
       const commandPromise = tryDispatchSlashCommand(access, session, text, images, files)
       if (commandPromise !== undefined) return await commandPromise
+      const retry = session.backend === 'codex' && reuseRpcId !== undefined
+        ? get().messages[session.sessionId]?.find(item => item.kind === 'message' && item.requestRpcId === reuseRpcId)
+        : undefined
       const prepared = prepareOptimisticPrompt(access, session, text, images, reuseRpcId, files)
       try {
         if (session.backend === 'codex') {
@@ -48,7 +51,7 @@ export function createPromptActions(access: SessionAccess): Pick<AppState,
         }
         return await dispatchHarnessPrompt(access, session, text, images, prepared)
       } catch (error) {
-        return rollbackFailedSend(access, session, prepared.optimistic.id, error)
+        return rollbackFailedSend(access, session, prepared.optimistic.id, error, retry?.kind === 'message' ? retry : undefined)
       }
     },
 

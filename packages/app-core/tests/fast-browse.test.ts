@@ -162,9 +162,72 @@ describe('Codex permission inheritance', () => {
     client.request.mockImplementation(async method => method === 'thread/resume'
       ? { thread: thread('a'), delivery: 'desktopQueue' }
       : { queued: true, queueId: 'queue-1' })
-    expect(await state.sendMessage('pending')).toBe('sent')
+    const text = '    first line\n  second line  \n'
+    expect(await state.sendMessage(' \n\t')).toBe('rejected')
+    expect(await state.sendMessage(text)).toBe('sent')
+    expect(client.request).toHaveBeenCalledWith('turn/start', { threadId: 'a', input: [{ type: 'text', text }] })
     expect(state.selectedSession?.running).not.toBe(true)
-    expect(state.messages[session('a').sessionId]).toContainEqual(expect.objectContaining({ text: 'pending', sendState: 'queued' }))
+    expect(state.messages[session('a').sessionId]).toContainEqual(expect.objectContaining({ text, sendState: 'queued' }))
+  })
+
+  it('distinguishes queued input from steering an existing Codex turn', async () => {
+    await runScenarios([true, false].map(queued => ({
+      name: queued ? 'desktop queue' : 'ordinary steer',
+      run: async () => {
+        await openWithCachedPermission('workspace-write')
+        state.handleCodexFrame({
+          method: 'turn/started',
+          params: { threadId: 'a', turn: { id: 'active', status: 'inProgress', items: [] } },
+        })
+        client.request.mockClear()
+        client.request.mockResolvedValueOnce(queued ? { queued: true, queueId: 'queue-2' } : { turnId: 'active' })
+        expect(await state.sendMessage('follow up')).toBe('sent')
+        expect(client.request.mock.calls).toEqual([['turn/steer', {
+          threadId: 'a', expectedTurnId: 'active', input: [{ type: 'text', text: 'follow up' }],
+        }]])
+        const row = state.messages[session('a').sessionId]?.find(item => item.kind === 'message' && item.text === 'follow up')
+        expect(row?.kind).toBe('message')
+        if (row?.kind === 'message') expect(row.sendState).toBe(queued ? 'queued' : undefined)
+        expect(runtime.activeCodexTimeline?.activeTurnId).toBe('active')
+        expect(state.busyAction).toBeUndefined()
+      },
+    })), prepareScenario)
+  })
+
+  it('returns desktop preflight refusals to the composer without leaving a duplicate row', async () => {
+    await runScenarios((['CODEX_DESKTOP_REQUIRED', 'CODEX_DESKTOP_CHECK_BUSY'] as const).map(code => ({
+      name: code,
+      run: async () => {
+        await openWithCachedPermission('workspace-write')
+        client.request.mockClear()
+        client.request.mockResolvedValueOnce({ thread: thread('a'), delivery: 'desktopQueue' })
+          .mockRejectedValueOnce(Object.assign(new Error('desktop check timeout'), { code }))
+        expect(await state.sendMessage('keep draft')).toBe('rejected')
+        expect(state.error).toBe(zhCN.errors[code])
+        expect(state.busyAction).toBeUndefined()
+        expect(state.messages[session('a').sessionId]).not.toContainEqual(expect.objectContaining({ text: 'keep draft' }))
+        expect(client.request.mock.calls.map(([method]) => method)).toEqual(['thread/resume', 'turn/start'])
+      },
+    })), prepareScenario)
+  })
+
+  it('keeps an ambiguous desktop submission unconfirmed even if a manual retry is refused', async () => {
+    await openWithCachedPermission('workspace-write')
+    client.request.mockClear()
+    client.request.mockResolvedValueOnce({ thread: thread('a'), delivery: 'desktopQueue' })
+      .mockRejectedValueOnce(Object.assign(new Error('no receipt'), { code: 'CODEX_QUEUE_UNCONFIRMED' }))
+    expect(await state.sendMessage('check queue')).toBe('kept')
+    const rows = () => state.messages[session('a').sessionId]?.filter(item => item.kind === 'message' && item.text === 'check queue')
+    expect(rows()).toMatchObject([{ sendState: 'unconfirmed', sendError: zhCN.errors.CODEX_QUEUE_UNCONFIRMED }])
+    expect(client.request.mock.calls.map(([method]) => method)).toEqual(['thread/resume', 'turn/start'])
+    const id = rows()![0]!.id
+    client.request.mockRejectedValueOnce(Object.assign(new Error('not open'), { code: 'CODEX_DESKTOP_REQUIRED' }))
+    expect(await state.retrySendMessage(id)).toBe(false)
+    expect(rows()).toMatchObject([{
+      id, sendState: 'unconfirmed', sendError: expect.stringContaining(zhCN.errors.CODEX_QUEUE_UNCONFIRMED),
+    }])
+    expect(state.busyAction).toBeUndefined()
+    expect(client.request.mock.calls.map(([method]) => method)).toEqual(['thread/resume', 'turn/start', 'thread/resume'])
   })
 
   it('inherits the Host permission when the phone cached a different preset', async () => {

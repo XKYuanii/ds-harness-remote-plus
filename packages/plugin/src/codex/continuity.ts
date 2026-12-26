@@ -7,8 +7,43 @@ import { CodexExternalWriterError, sanitizeCodexThreadReadResult } from './sanit
 
 type ParsedCall = Parameters<typeof dispatchCodexRpcCall>[2]
 
+// Only reads, local subscription cleanup and queue delivery may use the
+// private App Server in desktop-active. Never let a newly added RPC acquire
+// a writer there just because a phone client learns how to invoke it.
+function assertActiveDesktopAction({ method, params }: ParsedCall): void {
+  switch (method) {
+    case 'account/read':
+    case 'model/list':
+    case 'project/list':
+    case 'thread/list':
+    case 'thread/read':
+    case 'thread/goal/get':
+    case 'thread/unsubscribe':
+    case 'dsh/sessionHistory':
+    case 'dsh/sessionAttachment':
+    case 'dsh/directoryList':
+    case 'dsh/desktopQueue':
+    case 'turn/start':
+    case 'turn/steer':
+      return
+    case 'thread/resume':
+      if (params.permissionPreset === undefined) return
+      throw new RpcError('CODEX_DESKTOP_REQUIRED', 'Change permissions in Codex Desktop.')
+    case 'thread/start':
+    case 'thread/fork':
+      throw new RpcError('CODEX_DESKTOP_REQUIRED', 'Create or fork the conversation in Codex Desktop, then select the saved thread.')
+    case 'turn/interrupt':
+      throw new RpcError('CODEX_DESKTOP_REQUIRED', 'Stop the running task in Codex Desktop.')
+    case 'thread/goal/set':
+    case 'thread/goal/clear':
+      throw new RpcError('CODEX_DESKTOP_REQUIRED', 'Change the goal in Codex Desktop or send a normal message describing the goal.')
+    default:
+      throw new RpcError('CODEX_DESKTOP_REQUIRED', 'Make this change in Codex Desktop.')
+  }
+}
+
 /**
- * Existing mobile clients do resume -> turn/start. If (and only if) their
+ * Existing mobile clients do resume -> turn/start. In auto mode, if their
  * resume positively identified an external writer, send the *next* message
  * via the native queue instead. Never retry a failed turn/start or steer.
  */
@@ -82,10 +117,15 @@ export class CodexContinuity {
   ): Promise<unknown> {
     const run = (next: ParsedCall) => dispatchCodexRpcCall(ctx, connectionId, next, assertCurrent, scope)
     const { method, params } = call
+    const activeDesktop = this.mode() === 'desktop-active'
+    if (activeDesktop) assertActiveDesktopAction(call)
     const threadId = params.threadId
     if (typeof threadId !== 'string') return run(call)
     const targets = this.desktopTargets.get(connectionId)
-    const desktopOnly = this.mode() === 'desktop' && !ctx.threadLifecycle.isDraft(threadId)
+    if (activeDesktop && method !== 'thread/unsubscribe' && ctx.threadLifecycle.isDraft(threadId)) {
+      throw new RpcError('CODEX_DESKTOP_REQUIRED', 'Select a saved conversation open in Codex Desktop.')
+    }
+    const desktopOnly = activeDesktop || (this.mode() === 'desktop' && !ctx.threadLifecycle.isDraft(threadId))
     if (method === 'thread/unsubscribe' || method === 'thread/archive') targets?.delete(threadId)
     if (method === 'thread/resume' && params.permissionPreset === undefined) {
       targets?.delete(threadId)
@@ -104,6 +144,7 @@ export class CodexContinuity {
       assertCurrent()
       scope.authorized = true
       ctx.rememberThread(connectionId, threadId)
+      if (activeDesktop) return sanitizeCodexThreadReadResult({ thread, delivery: 'desktopQueue', activeDesktop: true })
       const pending = this.desktopTargets.get(connectionId) ?? new Set<string>()
       if (pending.size >= 128) throw new RpcError('RATE_LIMITED', 'Too many pending Codex thread selections.')
       pending.add(threadId)
@@ -117,7 +158,10 @@ export class CodexContinuity {
       assertCurrent()
     }
     const pending = this.desktopTargets.get(connectionId)
-    if (method === 'dsh/desktopQueue' || (method === 'turn/start' && (desktopOnly || pending?.has(threadId)))) {
+    // Phones automatically send turn/steer while a task is running. In
+    // desktop-active it is a new queued message, never a live interruption.
+    if (method === 'dsh/desktopQueue' || (activeDesktop && method === 'turn/steer')
+      || (method === 'turn/start' && (desktopOnly || pending?.has(threadId)))) {
       pending?.delete(threadId)
       if (ctx.hasSubscriber(threadId)) await this.observer.watch(threadId).catch(() => undefined)
       assertCurrent()

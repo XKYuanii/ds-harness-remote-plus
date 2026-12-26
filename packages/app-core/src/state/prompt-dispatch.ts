@@ -4,12 +4,12 @@ import { parseHandoffMessage } from '../lib/handoff-context'
 import { firstLineSnippet, harnessDisplayName, isHandoffRawText, sanitizeHandoffDisplayTitle } from '../lib/handoff-preview'
 import { isAcpManagedBackend, type AcpManagedBackend } from '../lib/workspace-key'
 import { strings as zhCN } from '../locales/i18n'
-import { resolveHarnessSendMode } from '../screens/chat/composer-gate'
+import { promptTextForSend, resolveHarnessSendMode } from '../screens/chat/composer-gate'
 import { browseScope, recordHandoffOrigin } from '../services/browse-memory'
 import { codexGoalFrame, codexPermissionPresetFromResponse, codexThreadId } from '../services/codex'
 import { cursorNativeId } from '../services/cursor'
 import { createNativeRpcId } from '../services/rpc-id'
-import type { ChatFile, ChatItem, PromptImage, RemoteSession, SendMessageResult } from '../types'
+import type { ChatFile, ChatItem, ChatMessage, PromptImage, RemoteSession, SendMessageResult } from '../types'
 import { acpClientForBackend } from './acp-backend-helpers'
 import { withCodexPermissionState } from './codex-session-state'
 import { inboxRpcIds } from './message-helpers'
@@ -58,7 +58,7 @@ export function validateSendPreconditions(
   runtime.flushPendingCursorFrames()
   set({ commandResult: undefined })
   const session = get().selectedSession
-  const text = input.trim()
+  const text = promptTextForSend(input, session?.backend)
   if (session === undefined || (text.length === 0 && images.length === 0 && files.length === 0)) return undefined
   // Fail closed before the optimistic row is inserted. Without this guard an
   // offline prompt becomes a `local:` row marked failed/unconfirmed and the
@@ -199,7 +199,7 @@ export function tryDispatchSlashCommand(
   files: ChatFile[],
 ): Promise<SendMessageResult> | undefined {
   if (session.backend === 'codex') {
-    const goalCommand = /^\/goal(?:\s+([\s\S]+))?$/u.exec(text)
+    const goalCommand = /^\/goal(?:\s+([\s\S]+))?$/u.exec(text.trim())
     if (goalCommand !== null) {
       return dispatchCodexGoalCommand(access, session, goalCommand[1], images, files)
     }
@@ -365,6 +365,10 @@ function finishStandardPromptSend(
   return 'sent'
 }
 
+function isCodexQueueReceipt(result: Record<string, unknown>): boolean {
+  return result.queued === true && Boolean(stringValue(result.queueId))
+}
+
 function markCodexDelivery(set: SessionAccess['set'], sessionId: string, optimisticId: string, sendState: 'failed' | 'queued'): void {
   set(state => ({
     messages: {
@@ -443,7 +447,7 @@ export async function startCodexTurn(
   }
   // A native queue receipt says nothing about whether the writer has begun.
   // Only an actual turn/started frame may mark this submission as running.
-  if (result.queued === true && stringValue(result.queueId)) {
+  if (isCodexQueueReceipt(result)) {
     markCodexDelivery(set, session.sessionId, optimisticId, 'queued')
     return undefined
   }
@@ -475,7 +479,12 @@ export async function dispatchCodexPrompt(
     ? runtime.activeCodexTimeline.activeTurnId
     : undefined
   if (activeTurnId !== undefined) {
-    await client.request('turn/steer', { threadId, expectedTurnId: activeTurnId, input: promptInput })
+    const result = record(await client.request('turn/steer', { threadId, expectedTurnId: activeTurnId, input: promptInput }))
+    // A desktop writer can queue this message without steering its active turn.
+    if (isCodexQueueReceipt(result)) {
+      if (isCurrentTarget()) markCodexDelivery(set, session.sessionId, optimisticId, 'queued')
+      return finishStandardPromptSend(set, 'send', isCurrentTarget)
+    }
     return finishStandardPromptSend(set, 'steer', isCurrentTarget)
   }
   const earlyOutcome = await startCodexTurn(access, session, client, threadId, promptInput, optimisticId, isCurrentTarget)
@@ -641,23 +650,42 @@ export async function dispatchHarnessPrompt(
 }
 
 /**
- * Stage 5: classify send failures into `'unconfirmed'` vs `'failed'`, retain
- * the optimistic row as the single error surface, and only roll back ACP
- * `running` state on deterministic failures.
+ * Stage 5: restore a rejected desktop draft or keep the optimistic row for
+ * retry. Only roll back ACP `running` state on deterministic failures.
  */
 export function rollbackFailedSend(
   { set, get }: SessionAccess,
   session: RemoteSession,
   optimisticId: string,
   error: unknown,
-): 'kept' {
+  retry?: ChatMessage,
+): 'kept' | 'rejected' {
+  const code = session.backend === 'codex' && error instanceof Error && 'code' in error ? error.code : undefined
+  const notSubmitted = code === 'CODEX_DESKTOP_REQUIRED' || code === 'CODEX_DESKTOP_CHECK_BUSY'
+  // A fresh submission came from the composer. On retry the row itself is
+  // the only copy of the user's input, so never remove it on rejection.
+  if (notSubmitted && retry === undefined && get().selectedSession?.sessionId === session.sessionId) {
+    set(state => ({
+      messages: {
+        ...state.messages,
+        [session.sessionId]: (state.messages[session.sessionId] ?? []).filter(item => item.id !== optimisticId),
+      },
+      error: friendlyError(error),
+      ...(state.busyAction === 'send-message' ? { busyAction: undefined } : {}),
+    }))
+    return 'rejected'
+  }
   // Keep the row as the single error surface (inline state + retry). A
   // deleted row plus a Host that already accepted the prompt is exactly the
   // "message vanished / reappears after reload" mismatch; timeout/transport
   // errors leave the outcome unknown and must never be judged by timers.
-  const unconfirmed = isRpcTimeoutError(error) || isRecoverableTransportError(error)
+  // Rejecting a retry cannot settle the original, unacknowledged request.
+  const unconfirmed = code === 'CODEX_QUEUE_UNCONFIRMED' || retry?.sendState === 'unconfirmed'
+    || (!notSubmitted && (isRpcTimeoutError(error) || isRecoverableTransportError(error)))
   const sendState = unconfirmed ? 'unconfirmed' : 'failed'
-  const sendError = friendlyError(error)
+  const sendError = notSubmitted && retry?.sendState === 'unconfirmed'
+    ? `${friendlyError(error)} ${zhCN.errors.CODEX_QUEUE_UNCONFIRMED}`
+    : friendlyError(error)
   const rollbackAcpRunning = isAcpManagedBackend(session.backend) && !unconfirmed
   const fallbackRunning = session.running ?? false
   set(state => ({

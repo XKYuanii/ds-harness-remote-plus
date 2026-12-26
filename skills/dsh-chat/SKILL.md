@@ -13,6 +13,8 @@ description: 在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Re
 
 需要投递时，用 `codexQueue` 传 threadId、原文 text 和新 operationId。该入口支持已保存的普通主对话和纯文本。返回 accepted 加 queueId 代表已加入原生队列。未加载或已中断的对话可能需要在电脑上打开或继续。按同一 operationId 查 `receipt`，通过 `codexRead` 核对入档和回复。未确认时核对队列，避免重复投递。
 
+Windows 主机选用“仅桌面已打开的对话”时，投递前要求原对话由 Codex 桌面持有。`CODEX_DESKTOP_REQUIRED` 和 `CODEX_DESKTOP_CHECK_BUSY` 表示未提交。`CODEX_QUEUE_UNCONFIRMED` 表示可能已提交，先核对原回执和历史。自然语言的工具或目标要求按原文交给该对话。
+
 ## 确定 DSH 接收方
 
 - 本机用 `hostId: "local"`，即使 DSH 前台正在看远端也一样。远端先 `hosts` 查实际在线设备 ID。`workspaces` 以 hostId 列工作区。`sessions` 再传 workspaceId 列对话。列表和历史有 nextCursor 时，把它原样传给 cursor 继续。

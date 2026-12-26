@@ -294,6 +294,17 @@ export function installStyle(clientModuleId: string): () => void {
       min-width: 0;
     }
     .dshRemoteAcpResult:not(:empty) { margin-top: 4px; }
+    .dshRemoteCodexMode {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      margin-top: 4px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 13px;
+    }
+    .dshRemoteCodexMode select { max-width: 100%; cursor: pointer; }
+    .dshRemoteCodexMode select:disabled { opacity: .6; cursor: default; }
     .dshRemoteAcpResult .dshRemoteAcpStatus { white-space: normal; overflow-wrap: anywhere; }
     @media (prefers-reduced-motion: no-preference) {
       .dshRemoteAcpStatus.isChecking::before { animation: dshRemoteLoginPulse 750ms ease-in-out infinite; }
@@ -514,6 +525,7 @@ export function installStyle(clientModuleId: string): () => void {
       font-size: 12px;
       font-weight: 400;
     }
+    .dshRemoteCodexMode select,
     .dshRemoteModelShareSetting :is(input[type=number], input[type=text], select) {
       box-sizing: border-box;
       height: 32px;

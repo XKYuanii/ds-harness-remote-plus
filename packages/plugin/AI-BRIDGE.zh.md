@@ -63,6 +63,10 @@ $opId = [guid]::NewGuid().ToString('N')
 
 回执为 `accepted` 并带 `queueId` 时，表示 Codex 已接收排队消息。对话加载并可继续时由 Codex 消费，已中断的任务可能需要在桌面端继续。处理结果用 `codexRead` 核对。同一宿主进程内相同操作 ID 只提交一次。遇到 `unknown` 或重启后回执丢失，请先核对 Codex 会话和队列。MCP 工具名为 `dsh_codexSearch`、`dsh_codexRead` 和 `dsh_codexQueue`。
 
+如需沿用 Windows 桌面的工具，在主机 Remote 设置 → 更多 Coding Agent → CodeX 选择“仅桌面已打开的对话（Windows）”。此时 `codexQueue` 与手机发送使用同一项提交前检查。电脑需已打开并持有该对话，原进程执行时使用原模型和工具。入队后仍需保持桌面运行。
+
+`CODEX_DESKTOP_REQUIRED` 或 `CODEX_DESKTOP_CHECK_BUSY` 表示未提交。`CODEX_QUEUE_UNCONFIRMED` 表示可能已入队，先用原操作 ID 查回执并核对历史，勿自动补发。目标要求可作为自然语言原文投递，手机的 `/goal` 操作需在电脑上执行。
+
 ## 基础操作
 
 下表的“目标”指完整的 `hostId`、`workspaceId`、`sessionId` 三元组，或单独的 `binding`。不混用两种指定方式。
