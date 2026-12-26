@@ -1642,7 +1642,8 @@ Cursor adapter 实现细节见 [ACP Remote](acp-remote.md)。
 
 Codex 是现有 Remote Plugin 内部的可选独立业务领域，不是第二个 Plugin。Host 本机配置
 `codex.enabled: true` 后，Plugin 才可使用配置的 `codex.binary` 启动 `codex app-server`。Plugin
-与 App Server 只使用默认 stdio JSONL；App Server 不监听 Remote/公网端口。初始化与账户状态探测
+与 App Server 默认使用 stdio JSONL。可选的 daemon 模式借助官方本机 proxy 传递 WebSocket 帧。
+插件不为此开放监听端口。初始化与账户状态探测
 成功后，Host 才宣告 `codex.appserver.v1` 与 `codex.appserver.transfer.v1`；Workspace authority 在
 首次读取时按下述规则解析，空 `project/list` 不得让已经可用的 Codex domain 整体降级。
 当 `codex.binary` 保持默认值时，macOS Host 可以优先发现 ChatGPT App 内置 Codex 后再回退到
@@ -1665,7 +1666,7 @@ Android Client 可在相同 capability 探测后直接消费该 `codex.app.*` ca
 
 `codex.app.call` envelope 为 `{ "method": string, "params": unknown }`，但它不是通用 JSON-RPC
 代理。Host 编译期 allowlist 仅包含 `account/read`、`model/list`、`project/list`、`project/create`、`project/update`、`project/move`、`project/delete`、`thread/list`、
-`thread/read`、`dsh/sessionHistory`、`dsh/directoryList`、`thread/start`、`thread/resume`、`thread/fork`、
+`thread/read`、`dsh/sessionHistory`、`dsh/sessionAttachment`、`dsh/directoryList`、`dsh/desktopQueue`、`thread/start`、`thread/resume`、`thread/fork`、
 `thread/name/set`、`thread/goal/get|set|clear`、`thread/archive`、`thread/unarchive`、`thread/unsubscribe`、`turn/start`、
 `turn/steer` 与 `turn/interrupt`，且每个 params 都必须通过严格 schema。`thread/delete`、
 `thread/shellCommand`、`thread/inject_items`、`thread/rollback`、background terminal、
@@ -1741,10 +1742,11 @@ URL、Host path、临时文件、attachment id 和其它 input 类型。由于�
 connection；`codex.app.stream.closed` 结束对应虚拟 stream。命令执行和文件变更审批只路由给
 active turn owner，并以 Host 生成的 opaque `requestHandle` 暴露。`codex.app.respond` 只接受
 `accept|decline|cancel`，错误 connection、重复、过期或伪造 handle 必须 fail closed；断线时未决
-审批自动 decline。`acceptForSession`、execpolicy amendment 和额外 permission grant 不得进入
+审批在独立进程中按原规则处理。共享模式下只清理本端记录，不替其他客户端拒绝请求。
+`acceptForSession`、execpolicy amendment 和额外 permission grant 不得进入
 Remote frame。
 
-Host 在最后一个 Codex stream 关闭或所属 Peer 断开后，自动对空闲 Thread 发送
+Host 在最后一个 Codex stream 关闭或所属 Peer 断开后，以及 auto、desktop 模式中本端轮次结束后，自动对空闲 Thread 发送
 `thread/unsubscribe`。由当前连接 `thread/start` 创建且尚未开始首轮的 Thread 可能没有持久化记录，
 关闭 stream 后仍保留，直到首轮开始、归档成功、创建方显式退订或断开连接。保留状态不授予访问权限。
 连接断开只撤销 mutation lease，不代表上游 Turn 已结束；运行状态独立
@@ -1765,7 +1767,7 @@ Host 向对应 Thread 的订阅者转发原生 `thread/goal/updated`（`{ thread
 
 Peer 断开还清理该连接曾经读取/加载/创建但尚未打开 stream 的 Thread；其他连接仍有订阅时不释放。
 App Server 子进程使用 `-c thread_unload_delay_secs=0`，仅缩短该进程的原生空闲卸载延迟，不写用户配置。
-`unsubscribed` 是退订确认，不是关闭确认：除 `notLoaded` 外，Host 等待 `thread/closed`，
+共享服务只需确认本端退订，其他客户端可继续使用。独立进程除 `notLoaded` 外，Host 等待 `thread/closed`，
 同 Thread 的并发 stream open / RPC 在关闭确认后继续。五秒内未确认或退订失败时，后续操作
 失败关闭，直到原生关闭通知或 App Server 重启；不重放 mutation、不删除锁文件、不终止其他 Thread。
 
@@ -1792,7 +1794,13 @@ Thread；仅当它仍属于该工作区的 Host catalog 时恢复，否则选择
 该记忆不写入 Harness 持久化，退出账号清除，也不得用于重放任何写操作。Remote stream
 只是 Host 侧的事件过滤器，不得因纯查看自动调用 `thread/resume`。用户明确继续发送前才
 resume；如果 App Server 因 Thread 已在本进程加载而拒绝重复 resume，Host 可在已经完成
-`thread/read` 归属校验后把该操作视为幂等成功。不确定结果的 turn、rename 或 archive 不自动重放。
+`thread/read` 归属校验和本进程已加载确认后把该操作视为幂等成功。不确定结果的 turn、rename 或 archive 不自动重放。
+
+外部写入进程明确占用时，auto 模式可返回 `delivery: "desktopQueue"`。随后同连接、同线程的一次
+`turn/start` 进入原生队列，返回 `{queued:true, queueId}`。收到真实 `turn/started` 才代表执行开始。
+`dsh/desktopQueue` 只接受 threadId、文本或图片 input 与 UUID clientUserMessageId。每次写入前复核工作区、
+保存状态及未归档主线程，校验上游回执 ID。插话与停止不走此路径。观察已有线程时仅从获授权的近期轮次
+投影新增可见文字与状态，不复制工具结果或历史数据库。
 
 当已通过 workspace authority、实时作用域与写租约归属校验的会话/Thread 级 `codex.app.call` 请求遭 App Server 拒绝（`CODEX_UPSTREAM_ERROR`）时，Host 可在 `rpc.error.details.upstream` 中附带经脱敏的诊断详情（剥离凭据、主机路径、堆栈与隐藏提示词，UTF-8 预算不超过 32 KiB）；`CODEX_THREAD_NOT_ALLOWED`、`CODEX_THREAD_BUSY`、`CODEX_TURN_OWNED`、`CODEX_GOALS_UNAVAILABLE`、`CODEX_THREAD_UNMATERIALIZED` 及非会话级请求均不得附带 `details.upstream`，日志仍只记录安全错误码。`thread/read(includeTurns:true)`、实时 `turn/completed`（及 `item/completed` 错误项）与 `dsh/sessionHistory` 在出站前均须统一脱敏上游失败信息并保留有限数值 `code`、`codex_error_info` 与 `codexErrorInfo`；非空 `turn.error` 全量脱敏后仍保证回退为非空 `{ message: 'CodeX turn failed.', code: 'codex-turn-failed' }`。当上游 `turn.id` 非空时，`dsh/sessionHistory` 的 `turn/start` 与 `turn/end` 可附带 `nativeTurnId`。
 

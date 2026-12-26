@@ -365,13 +365,13 @@ function finishStandardPromptSend(
   return 'sent'
 }
 
-function markCodexOptimisticFailed(set: SessionAccess['set'], sessionId: string, optimisticId: string): void {
+function markCodexDelivery(set: SessionAccess['set'], sessionId: string, optimisticId: string, sendState: 'failed' | 'queued'): void {
   set(state => ({
     messages: {
       ...state.messages,
       [sessionId]: (state.messages[sessionId] ?? []).map(item =>
         item.id === optimisticId && item.kind === 'message'
-          ? { ...item, sendState: 'failed' as const }
+          ? { ...item, sendState }
           : item),
     },
     ...(state.busyAction === 'send-message' ? { busyAction: undefined } : {}),
@@ -419,7 +419,7 @@ export async function startCodexTurn(
     ...(selection?.provider === 'codex' ? { model: selection.model } : {}),
   })
   if (!isCurrentTarget()) {
-    markCodexOptimisticFailed(set, session.sessionId, optimisticId)
+    markCodexDelivery(set, session.sessionId, optimisticId, 'failed')
     return 'rejected'
   }
   const serverPreset = codexPermissionPresetFromResponse(resumeResult)
@@ -440,6 +440,12 @@ export async function startCodexTurn(
   if (!isCurrentTarget()) {
     set(state => state.busyAction === 'send-message' ? { busyAction: undefined } : {})
     return 'sent'
+  }
+  // A native queue receipt says nothing about whether the writer has begun.
+  // Only an actual turn/started frame may mark this submission as running.
+  if (result.queued === true && stringValue(result.queueId)) {
+    markCodexDelivery(set, session.sessionId, optimisticId, 'queued')
+    return undefined
   }
   markCodexTurnRunning(access, session.sessionId, threadId, stringValue(record(result.turn).id))
   return undefined

@@ -52,9 +52,30 @@ void test('MCP accepts split UTF-8 frames, handles initialization, ignores notif
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
   assert.deepEqual(replies[1].result.tools.map(t => t.name).sort(),
     ['bind', 'bindings', 'hosts', 'read', 'receipt', 'reply', 'search', 'send', 'sessions', 'status', 'unbind', 'wait', 'workspaces',
-      ...Object.keys(controls)].sort().map(op => 'dsh_' + op))
+      'codexSearch', 'codexRead', 'codexQueue', ...Object.keys(controls)].sort().map(op => 'dsh_' + op))
   assert.deepEqual(JSON.parse(replies[2].result.content[0].text), { status: 'accepted' })
   assert.deepEqual(calls, [send])
+})
+
+void test('Codex CLI and MCP use only the local thread operations and preserve exact text', async () => {
+  const calls = []
+  const handler = async req => { calls.push(req); return { status: 'accepted' } }
+  const call = (name, args) => rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'dsh_' + name, arguments: args } }, handler)
+  const local = { hostId: 'local' }
+  const thread = { ...local, threadId: 'thread' }
+  const args = { ...thread, text: message.text, operationId: message.operationId }
+  await cli(stdin({ op: 'codexSearch', ...local, query: 'AI' }), [], handler)
+  await call('codexRead', { ...thread, cursor: '25:3' })
+  await call('codexQueue', args)
+  assert.equal((await call('codexQueue', { ...args, hostId: 'remote' })).result.isError, true)
+  assert.equal((await call('codexQueue', { ...args, method: 'turn/start' })).result.isError, true)
+  await assert.rejects(cli(stdin({ ...args, op: 'codexQueue' }), ['--attach', 'anything'], handler), /INVALID_REQUEST/)
+  assert.deepEqual(calls, [
+    { op: 'codexSearch', ...local, query: 'AI' },
+    { op: 'codexRead', ...thread, cursor: '25:3' },
+    { op: 'codexQueue', ...args },
+  ])
 })
 
 void test('MCP validates native controls and carries exact IDs, nested answers and boolean false', async () => {

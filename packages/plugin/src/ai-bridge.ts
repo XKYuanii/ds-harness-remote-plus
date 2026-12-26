@@ -3,11 +3,13 @@ import { z } from 'zod'
 import { uuidV7 } from './ids.js'
 import { id, obj, operationId, type Action, type ActionContext } from './ai-action.js'
 import { actions } from './ai-registry.js'
+import { codexQueue, codexRead, codexSearch, type LocalCodex, readCodex, searchCodex } from './ai-codex.js'
 import { interactionPeerOps } from './ai-interactions.js'
 import { first, historyRecords, ObservedState, summary, workspaceRows, workspaceSessions, type SessionRow } from './remote-session-tools.js'
 import type { RemoteTypertGatewayTarget as Gateway } from './typert-gateway-contract.js'
 
 interface Access {
+  codex?: LocalCodex
   hosts(signal: AbortSignal): Promise<{ hostId: string; name: string; platform?: string }[]>
   withGateway<T>(hostId: string, signal: AbortSignal, fn: (gateway: Gateway, active: AbortSignal) => Promise<T>,
     interactions?: 'answer' | 'none'): Promise<T>
@@ -37,12 +39,15 @@ const schema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('status'), ...target }),
   z.strictObject({ op: z.literal('wait'), ...target, timeoutMs: z.number().int().min(0).max(60000).default(30000) }),
   z.strictObject({ op: z.literal('receipt'), ...host, operationId }),
+  codexSearch, codexRead, codexQueue,
   send,
 ])
 type Send = z.output<typeof send>
 type Receipt = Pick<Send, 'operationId' | 'hostId'> & Partial<Pick<Send, 'workspaceId' | 'sessionId' | 'mode'>> & {
   op?: string
   requestId?: string
+  threadId?: string
+  queueId?: string
   result?: unknown
   createdSessionId?: string
   childSessionId?: string
@@ -78,18 +83,26 @@ async function current(g: Gateway, row: SessionRow, signal: AbortSignal) {
   return { status: observed.status, cursor: value.cursor, value }
 }
 
+function historyBounds(cursor: string): Record<string, number> {
+  if (!/^\d{1,16}:\d{1,16}$/.test(cursor)) throw new Error('INVALID_CURSOR')
+  const [throughSeq, beforeSeq] = cursor.split(':').map(Number)
+  if (!Number.isSafeInteger(throughSeq) || !Number.isSafeInteger(beforeSeq) || beforeSeq! > throughSeq!) {
+    throw new Error('INVALID_CURSOR')
+  }
+  return { throughSeq: throughSeq!, beforeSeq: beforeSeq! }
+}
+
 async function read(g: Gateway, row: SessionRow, signal: AbortSignal, cursor?: string) {
   const snapshot = await current(g, row, signal)
   let page = snapshot.value
   if (cursor !== undefined) {
-    if (!/^\d{1,16}:\d{1,16}$/.test(cursor)) throw new Error('INVALID_CURSOR')
-    const [throughSeq, beforeSeq] = cursor.split(':').map(Number)
-    if (!Number.isSafeInteger(throughSeq) || !Number.isSafeInteger(beforeSeq) || beforeSeq! > throughSeq!) {
-      throw new Error('INVALID_CURSOR')
-    }
     page = obj(await g.invoke({ namespace: 'session', method: 'page', signal,
-      args: { request: { address: address(row.sessionId), throughSeq, beforeSeq, maxMessages: 20 } } }))
+      args: { request: { address: address(row.sessionId), ...historyBounds(cursor), maxMessages: 20 } } }))
   }
+  return visibleHistory(page, snapshot.status, cursor?.split(':')[0] ?? snapshot.cursor)
+}
+
+function visibleHistory(page: Record<string, unknown>, status: unknown, through: unknown) {
   const records = historyRecords(page)
   const messages = []
   let budget = 2_000_000
@@ -118,8 +131,7 @@ async function read(g: Gateway, row: SessionRow, signal: AbortSignal, cursor?: s
     }
     before = Number(event.seq)
   }
-  const through = cursor?.split(':')[0] ?? snapshot.cursor
-  return { status: snapshot.status, messages, nextCursor: more && before > 0 ? String(through) + ':' + before : null }
+  return { status, messages, nextCursor: more && before > 0 ? String(through) + ':' + before : null }
 }
 
 async function wait(g: Gateway, row: SessionRow, signal: AbortSignal, ms: number) {
@@ -197,6 +209,17 @@ export class AiBridge {
       return { ...entry.receipt }
     }
     if (args.op === 'send') return this.submit(args, signal)
+    if (args.op === 'codexSearch' || args.op === 'codexRead' || args.op === 'codexQueue') {
+      const call = this.access.codex
+      if (!call) throw failure('CODEX_UNAVAILABLE')
+      if (args.op === 'codexSearch') return searchCodex(call, args)
+      if (args.op === 'codexRead') {
+        const bounds = args.cursor === undefined ? {} : historyBounds(args.cursor)
+        const { page, status } = await readCodex(call, signal, args.threadId, bounds)
+        return { threadId: args.threadId, ...visibleHistory(page, status, bounds.throughSeq ?? page.cursor) }
+      }
+      return this.queueCodex(call, args, signal)
+    }
     return this.access.withGateway(args.hostId, signal, async (g, active): Promise<unknown> => {
       if (args.op === 'workspaces') {
         const { items, nextCursor } = listPage(await workspaceRows(g, active), args.cursor)
@@ -303,6 +326,31 @@ export class AiBridge {
     }) }
     this.operations.set(operationId, entry)
     return entry.pending
+  }
+
+  private queueCodex(call: LocalCodex, args: z.output<typeof codexQueue>, signal: AbortSignal): Promise<Receipt> {
+    const { op, hostId, operationId, threadId, text } = args
+    const receipt: Receipt = { op, hostId, operationId, threadId, status: 'pending', requestId: uuidV7() }
+    return this.once(args, receipt, async () => {
+      try {
+        signal.throwIfAborted()
+        receipt.status = 'unknown'
+        const result = obj(await call({ method: 'dsh/desktopQueue', params: {
+          threadId, input: [{ type: 'text', text }], clientUserMessageId: receipt.requestId,
+        } }))
+        if (result.queued === true && id.safeParse(result.queueId).success) {
+          receipt.queueId = result.queueId as string
+          receipt.status = 'accepted'
+        }
+      } catch (error) {
+        const code = obj(error).code
+        if (typeof code === 'string' && /^CODEX_[A-Z0-9_]{1,56}$/.test(code)) receipt.reason = code
+        // A connection lost after submitting can report CODEX_UNAVAILABLE.
+        // Without a definite refusal keep unknown, never submit a second time.
+        if (receipt.status === 'pending' || code === 'CODEX_THREAD_NOT_ALLOWED' || code === 'CODEX_PATH_NOT_ALLOWED'
+          || code === 'METHOD_NOT_ALLOWED') receipt.status = 'rejected'
+      }
+    })
   }
 
   private async submit(args: Send, signal: AbortSignal): Promise<Receipt> {

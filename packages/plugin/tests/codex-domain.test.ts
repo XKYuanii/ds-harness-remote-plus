@@ -27,6 +27,7 @@ import {
   CodexAppServerError,
 } from '../src/codex/app-server.js'
 import { CodexRemoteDomain, codexBinaryCandidates, codexBinaryCandidatesAsync } from '../src/codex/domain.js'
+import { CodexAuthDrift } from '../src/codex/auth-drift.js'
 import { CodexWorkspaceBridge } from '../src/codex-workspace-bridge.js'
 import { createWorkspaceFixture } from './workspace-fixture.js'
 import { CodexWorkspaceAuthorityService } from '../src/codex/workspace-authority.js'
@@ -43,6 +44,136 @@ const cleanupScenario1 = async () => {
 afterEach(cleanupScenario1)
 
 describe('CodexRemoteDomain', () => {
+  it('hands a phone prompt to the native queue only after an external writer refused the resume', async () => {
+    const { root } = await directories()
+    const app = new FakeAppServer(root)
+    const original = app.call.bind(app)
+    const queued: unknown[] = []
+    const threadId = 'allowed-thread'
+    const input = [{ type: 'text', text: 'Hi, keep this exact text.' }]
+    app.call = async (method, params) => {
+      if (method === 'thread/resume') throw new CodexAppServerError('CODEX_UPSTREAM_ERROR', 'Codex thread already has an active writer.')
+      if (method === 'thread/list' && isRecord(params) && params.includedThreadIds) {
+        return { data: [{ id: threadId, cwd: root, source: 'vscode', ephemeral: false }] }
+      }
+      if (method === 'thread/queue/add' && isRecord(params)) {
+        queued.push(params)
+        return { queuedSubmission: { id: 'queued', clientUserMessageId: params.clientUserMessageId } }
+      }
+      return original(method, params)
+    }
+    const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), () => app)
+    try {
+      await domain.start()
+      await expect(domain.call('phone', { method: 'thread/resume', params: { threadId } }))
+        .resolves.toMatchObject({ delivery: 'desktopQueue' })
+      await expect(domain.call('phone', { method: 'turn/start', params: { threadId, input, model: 'unused' } }))
+        .resolves.toEqual({ queued: true, queueId: 'queued' })
+      expect(queued).toEqual([{ threadId, input, clientUserMessageId: expect.any(String) }])
+      expect(app.calls.some(call => call.method === 'turn/start')).toBe(false)
+    } finally { await domain.close() }
+  })
+
+  it('keeps the active desktop destination when login changes after a phone resume', async () => {
+    const { root } = await directories()
+    const threadId = 'allowed-thread'
+    const first = new FakeAppServer(root)
+    const next = new FakeAppServer(root)
+    let revision = 'initial'
+    const original = first.call.bind(first)
+    const after = next.call.bind(next)
+    first.call = async (method, params) => {
+      if (method === 'thread/resume') throw new CodexAppServerError('CODEX_UPSTREAM_ERROR', 'Thread has an active writer')
+      return original(method, params)
+    }
+    next.call = async (method, params) => {
+      if (method === 'thread/list' && isRecord(params) && params.includedThreadIds) {
+        return { data: [{ id: threadId, cwd: root, ephemeral: false, source: 'vscode' }] }
+      }
+      if (method === 'thread/queue/add' && isRecord(params)) {
+        return { queuedSubmission: { id: 'desktop', clientUserMessageId: params.clientUserMessageId } }
+      }
+      return after(method, params)
+    }
+    const server = vi.fn().mockReturnValueOnce(first).mockReturnValue(next)
+    const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), server,
+      [], undefined, undefined, undefined, undefined, undefined, undefined, undefined, () => new CodexAuthDrift(async () => revision))
+    try {
+      await domain.start()
+      const phone = domain.createPeer({ connectionId: 'phone', peerDeviceId: 'mobile' }, async () => undefined)!
+      await phone.openStream({ streamId: 'visible', threadId })
+      await phone.call({ method: 'thread/resume', params: { threadId } })
+      revision = 'changed'
+      await expect(phone.call({ method: 'turn/start', params: { threadId, input: [{ type: 'text', text: 'hey' }] } }))
+        .resolves.toEqual({ queued: true, queueId: 'desktop' })
+      expect(next.calls.some(call => call.method === 'thread/turns/list')).toBe(true)
+      expect(next.calls.some(call => call.method === 'turn/start')).toBe(false)
+    } finally { await domain.close() }
+  })
+
+  it('unsubscribes from a retained daemon turn after the final peer detaches', async () => {
+    const { root } = await directories()
+    const app = new FakeAppServer(root)
+    const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex', connection: 'daemon' }, logger(), () => app)
+    const threadId = 'allowed-thread'
+    try {
+      await domain.start()
+      const peer = domain.createPeer({ connectionId: 'phone', peerDeviceId: 'device' }, async () => undefined)!
+      await peer.openStream({ streamId: 'visible', threadId })
+      await peer.call({ method: 'turn/start', params: { threadId, input: [{ type: 'text', text: 'started' }] } })
+      await peer.closeAll()
+      expect(app.calls.some(c => c.method === 'thread/unsubscribe')).toBe(false)
+      app.emit({ kind: 'notification', method: 'thread/status/changed', params: { threadId, status: { type: 'idle' } } })
+      await vi.waitFor(() => expect(app.calls.filter(c => c.method === 'thread/unsubscribe')).toHaveLength(1))
+      expect(app.isReady()).toBe(true)
+    } finally { await domain.close() }
+  })
+
+  it('rechecks a changed login once before concurrent requests without replay or a new pairing', async () => {
+    const { root } = await directories()
+    const first = new FakeAppServer(root)
+    const next = new FakeAppServer(root)
+    let revision = 'before'
+    const server = vi.fn().mockReturnValueOnce(first).mockReturnValue(next)
+    const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), server,
+      [], undefined, undefined, undefined, undefined, undefined, undefined, undefined, () => new CodexAuthDrift(async () => revision))
+    try {
+      await domain.start()
+      const peer = domain.createPeer({ connectionId: 'phone', peerDeviceId: 'device' }, async () => undefined)!
+      revision = 'after'
+      await Promise.all([peer.call({ method: 'account/read', params: {} }), peer.call({ method: 'model/list', params: {} })])
+      expect(server).toHaveBeenCalledTimes(2)
+      expect(first.isReady()).toBe(false)
+      expect(next.calls.filter(call => call.method === 'account/read')[0]?.params).toEqual({ refreshToken: false })
+      expect(next.calls.filter(call => call.method === 'model/list')).toHaveLength(1)
+      expect(first.calls.some(call => call.method === 'model/list')).toBe(false)
+    } finally { await domain.close() }
+  })
+
+  it('releases a finished private writer without closing the phone stream, even on auth failure', async () => {
+    const { root } = await directories()
+    const app = new FakeAppServer(root)
+    const next = new FakeAppServer(root)
+    const server = vi.fn().mockReturnValueOnce(app).mockReturnValue(next)
+    const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), server)
+    const threadId = 'allowed-thread'
+    try {
+      await domain.start()
+      const peer = domain.createPeer({ connectionId: 'phone', peerDeviceId: 'device' }, async () => undefined)!
+      await peer.openStream({ streamId: 'phone-read', threadId })
+      await peer.call({ method: 'turn/start', params: { threadId, input: [{ type: 'text', text: 'test' }] } })
+      app.emit({ kind: 'notification', method: 'turn/completed', params: {
+        threadId, turn: { id: 'turn-1', status: 'failed', error: { code: 'refresh_token_invalidated' } },
+      } })
+      await vi.waitFor(() => expect(app.calls.some(c => c.method === 'thread/unsubscribe')).toBe(true))
+      expect(peer.hasThreadSubscription(threadId)).toBe(true)
+      await peer.call({ method: 'thread/resume', params: { threadId } })
+      expect(server).toHaveBeenCalledTimes(2)
+      expect(next.calls.some(c => c.method === 'turn/start')).toBe(false)
+      expect(app.calls.filter(c => c.method === 'turn/start')).toHaveLength(1)
+    } finally { await domain.close() }
+  })
+
   it('changes only the selected Go Codex thread after opening with workspace defaults', async () => {
     const { root } = await directories()
     const app = new FakeAppServer(root)
@@ -129,7 +260,8 @@ describe('CodexRemoteDomain', () => {
   })
 
   it('limits project management to listed project IDs and name-only updates', async () => {
-    const app = new FakeAppServer('/example')
+    const { root, outside } = await directories()
+    const app = new FakeAppServer(root, outside)
     const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), () => app)
     await domain.start()
     try {
@@ -254,7 +386,7 @@ describe('CodexRemoteDomain', () => {
             const child = join(root, 'new-workspace')
             await mkdir(child)
             const link = join(root, 'outside-link')
-            await symlink(outside, link, 'dir')
+            await symlink(outside, link, process.platform === 'win32' ? 'junction' : 'dir')
             const app = new FakeAppServer(root, outside)
             const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), () => app)
             await domain.start()
@@ -308,7 +440,7 @@ describe('CodexRemoteDomain', () => {
             const { base, root } = await directories()
             const canonicalRoot = await realpath(root)
             const link = join(base, 'selected-project-link')
-            await symlink(root, link, 'dir')
+            await symlink(root, link, process.platform === 'win32' ? 'junction' : 'dir')
             const app = new FakeAppServer(root)
             const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), () => app)
             await domain.start()
@@ -390,7 +522,7 @@ describe('CodexRemoteDomain', () => {
             const outsideLink = join(root, 'outside-link')
             await mkdir(child)
             await mkdir(hidden)
-            await symlink(outside, outsideLink, 'dir')
+            await symlink(outside, outsideLink, process.platform === 'win32' ? 'junction' : 'dir')
             const app = new FakeAppServer(root, outside)
             const domain = new CodexRemoteDomain({ enabled: true, binary: 'codex' }, logger(), () => app)
             await domain.start()
@@ -406,7 +538,7 @@ describe('CodexRemoteDomain', () => {
               crumbs: [{ name: 'allowed', path: root, hidden: false }],
               entries: expect.arrayContaining([
                 { name: 'child', path: child, hidden: false },
-                { name: '.hidden', path: hidden, hidden: true },
+                { name: '.hidden', path: hidden, hidden: process.platform !== 'win32' },
               ]),
               truncated: false,
             })
@@ -1285,7 +1417,7 @@ describe('CodexRemoteDomain', () => {
         excludeSlashTmp: false,
       },
     })
-    expect(isRecord(enforcedTurn) && typeof enforcedTurn.cwd === 'string' && enforcedTurn.cwd.endsWith('/allowed')).toBe(true)
+    expect(isRecord(enforcedTurn) && enforcedTurn.cwd).toBe(root)
     expect(isRecord(enforcedTurn) && isRecord(enforcedTurn.sandboxPolicy)
       ? enforcedTurn.sandboxPolicy.writableRoots
       : undefined).toEqual(isRecord(enforcedTurn) ? [enforcedTurn.cwd] : undefined)
@@ -4047,11 +4179,12 @@ class FakeAppServer implements CodexAppServerLike {
     }
     if (method === 'thread/items/list') return { data: [], nextCursor: null, backwardsCursor: null }
     if (method === 'thread/start') return { thread: { id: 'new-thread', cwd: isRecord(params) ? params.cwd : undefined } }
+    if (method === 'thread/loaded/list') return { data: this.rejectResume ? ['allowed-thread'] : [], nextCursor: null }
     if (method === 'thread/resume' && this.resumeRolloutMissing) {
       throw new CodexAppServerError('CODEX_UPSTREAM_ERROR', 'Codex thread state is not persisted yet.')
     }
     if (method === 'thread/resume' && this.rejectResume) {
-      throw new CodexAppServerError('CODEX_UPSTREAM_ERROR', 'Codex App Server rejected the request.')
+      throw new CodexAppServerError('CODEX_UPSTREAM_ERROR', 'Codex thread is already loaded.')
     }
     if (method === 'thread/resume' || method === 'thread/fork' || method === 'thread/unarchive') {
       return { thread: { id: 'allowed-thread', cwd: this.root } }

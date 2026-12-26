@@ -18,6 +18,8 @@ const id = { type: 'string', minLength: 1 }
 const hostId = { ...id, description: 'Device ID from dsh_hosts, or local.' }
 const operationId = { ...id, pattern: '^[0-9a-f]{32}$', description: 'Caller-generated 16 random bytes in lowercase hex.' }
 const target = { hostId, workspaceId: id, sessionId: id }
+const localCodex = { hostId: { type: 'string', enum: ['local'] } }
+const codexThread = { ...localCodex, threadId: { ...id, maxLength: 256 } }
 const binding = { ...id, description: 'Saved conversation name. Use this instead of all three target IDs.' }
 const timeoutMs = { type: 'integer', minimum: 0, maximum: 60000 }
 const attachment = {
@@ -55,6 +57,12 @@ const operations = {
   reply: conversation('Wait and return visible assistant messages following a specific send requestId.',
     { requestId: id }, { timeoutMs }),
   receipt: tool('Look up a submission by its operation ID.', { hostId, operationId }),
+  codexSearch: tool('Find saved local Codex conversations. Use nextCursor for the following page.',
+    localCodex, { query: { ...id, maxLength: 1024 }, cursor: { ...id, maxLength: 4096 } }),
+  codexRead: tool('Read visible messages in a local Codex conversation. Use nextCursor for older messages.',
+    codexThread, { cursor: { ...id, maxLength: 80 } }),
+  codexQueue: tool('Queue the exact text in a saved local Codex conversation. An accepted receipt confirms enqueue only.',
+    { ...codexThread, operationId, text: { ...id, maxLength: 256 * 1024 } }),
   send: conversation('Send text or attachments to a conversation.', { operationId }, {
     mode: { type: 'string', enum: ['normal', 'queue', 'steer'], default: 'normal' },
     text, attachments: { type: 'array', items: attachment },

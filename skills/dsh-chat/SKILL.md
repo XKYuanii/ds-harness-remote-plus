@@ -1,13 +1,19 @@
 ---
 name: dsh-chat
-description: 用户要在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Remote）的工作区、对话、原生队列、模型、子代理、目标或计划时使用。支持停止当前轮、按原文发送图文和文件、插话、等待回复及跨 AI 协作。
+description: 在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Remote）的工作区、对话、原生队列、模型、子代理、目标和计划。通过 Remote Plus 搜索本机 Codex 对话、读取消息和排队发送原文，支持跨 AI 协作。
 ---
 
 # DSH 后台会话
 
 用 Remote Plus 的 `dsh_*` MCP 工具，或从此技能目录运行 `node scripts/dsh-chat.mjs call`，通过 UTF-8 标准输入传一个 JSON 对象。两者访问同一插件、会话和回执。MCP 工具名为 `dsh_` 加操作名，参数省略 `op`。只用后台通道，不操作桌面或剪贴板。
 
-## 确定接收方
+## 本机 Codex
+
+指定 Codex 时，用 `hostId: "local"` 和 Codex 的 `threadId`。先用 `codexSearch` 按 query 查找，结合项目路径与标题确认目标。用 `codexRead` 读取可见消息。两者均可用 nextCursor 分页。
+
+需要投递时，用 `codexQueue` 传 threadId、原文 text 和新 operationId。该入口支持已保存的普通主对话和纯文本。返回 accepted 加 queueId 代表已加入原生队列。未加载或已中断的对话可能需要在电脑上打开或继续。按同一 operationId 查 `receipt`，通过 `codexRead` 核对入档和回复。未确认时核对队列，避免重复投递。
+
+## 确定 DSH 接收方
 
 - 本机用 `hostId: "local"`，即使 DSH 前台正在看远端也一样。远端先 `hosts` 查实际在线设备 ID。`workspaces` 以 hostId 列工作区。`sessions` 再传 workspaceId 列对话。列表和历史有 nextCursor 时，把它原样传给 cursor 继续。
 - `search` 按标题或会话 ID 搜索，提供 hostId、query，可选 workspaceId 和 `match: "exact"`，默认包含匹配。已知工作区时优先限定范围。重名时结合设备、工作区和完整 ID 消歧，仍不唯一就问用户。

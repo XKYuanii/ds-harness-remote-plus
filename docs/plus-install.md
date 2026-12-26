@@ -1,19 +1,19 @@
 # 安装 DS Harness Remote Plus
 
-Plus 在控制电脑上替换原版 Remote。被控电脑继续使用原版即可，建议两端使用相近的 Remote 版本。首版基于 [上游 0.6.12](https://github.com/liguobao/ds-harness-remote/commit/d17ccbee828e2c5c97f302f1fbe71e55d71778f8)。新增桌面功能针对 DSH Desktop 的 Harness 会话。
+Plus 在控制电脑上替换原版 Remote。被控电脑继续使用原版即可，建议两端使用相近的 Remote 版本。首版基于 [上游 0.6.12](https://github.com/liguobao/ds-harness-remote/commit/d17ccbee828e2c5c97f302f1fbe71e55d71778f8)。要使用 Codex 排队功能，请在运行 Codex 的主机安装新版。手机显示排队状态的更新需另行升级客户端。
 
 ## 桌面端
 
-1. 打开 [GitHub Releases](https://github.com/XKYuanii/ds-harness-remote-plus/releases)，下载 `ds-harness-remote-plus-0.6.12-plus.1.ai.3.tgz` 和 `SHA256SUMS.txt`。需要 Skill 时再下载 `dsh-chat.zip`。GitHub 自动生成的 Source code 压缩包需要自行构建。
+1. 打开 [GitHub Releases](https://github.com/XKYuanii/ds-harness-remote-plus/releases)，下载 `ds-harness-remote-plus-0.6.12-plus.1.ai.4.tgz` 和 `SHA256SUMS.txt`。需要 Skill 时再下载 `dsh-chat.zip`。GitHub 自动生成的 Source code 压缩包需要自行构建。
 2. 保留原版的安装来源、配置和正在使用的版本。等远程任务结束后再换包。请把安装包保存在固定位置，某些 DSH 版本会记录本地文件路径。
-3. 在控制端 DSH 的「插件」中选择手动安装，填入下载包的完整路径。核对标识为 `ds-harness-remote`、版本为 `0.6.12-plus.1.ai.3`，按提示替换。Plus 和原版使用同一个插件 ID，不能并装。如果界面不允许替换，请使用下方命令行方式。
+3. 在控制端 DSH 的「插件」中选择手动安装，填入下载包的完整路径。核对标识为 `ds-harness-remote`、版本为 `0.6.12-plus.1.ai.4`，按提示替换。Plus 和原版使用同一个插件 ID，不能并装。如果界面不允许替换，请使用下方命令行方式。
 4. 按 DSH 提示重新载入，打开 Remote，检查原有账号、设备和连接方式。原来用过 0.6.11 语音或图片补丁的用户直接换包即可，切勿在 Plus 上重跑旧补丁或用旧补丁备份覆盖它。
 5. 在远程 Harness 会话里点击工具记录中的图片或代码路径。可在右键菜单查看远程路径和文件大小，再决定是否下载。
 
 可在安装包所在目录用 PowerShell 核对摘要。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\ds-harness-remote-plus-0.6.12-plus.1.ai.3.tgz
+Get-FileHash -Algorithm SHA256 .\ds-harness-remote-plus-0.6.12-plus.1.ai.4.tgz
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -22,7 +22,7 @@ Get-Content .\SHA256SUMS.txt
 如果安装了与桌面版匹配的 DSH CLI，且已经初始化过桌面配置，在桌面端**完全退出后**从安装包所在目录执行下面的命令。请使用对应的 profile，`web` 和 `desktop` 的插件相互独立。
 
 ```sh
-dsh plugin --profile desktop add ./ds-harness-remote-plus-0.6.12-plus.1.ai.3.tgz
+dsh plugin --profile desktop add ./ds-harness-remote-plus-0.6.12-plus.1.ai.4.tgz
 ```
 
 要更新 Plus，改用新版本的文件名。要回退，使用先前保存的原版安装来源。以下示例恢复 npm 原版 0.6.12。

@@ -30,12 +30,16 @@ import {
 } from './approval-turn-coordinator.js'
 import { setBoundedLru } from '../attention-tracker/helpers.js'
 import { codexBinaryCandidates, codexBinaryCandidatesAsync } from './binary-discovery.js'
+import { CodexAuthDrift } from './auth-drift.js'
+import { CodexContinuity } from './continuity.js'
+import { createDaemonClient } from './daemon-client.js'
+import { CodexDesktopObserver } from './desktop-observer.js'
 import { CodexFrameBuffer, MAX_BUFFERED_CODEX_FRAMES } from './frame-buffer.js'
 import { CodexHistoryReader } from './history-reader.js'
 import { codexThreadGoal, parseCodexCall, threadIdFromParams } from './method-policy.js'
 import { CodexPeerBridge, type PublishCodexFrame } from './peer-bridge.js'
 import { codexPermissionPresetFromResponse } from './permissions.js'
-import { dispatchCodexRpcCall, type CodexRpcContext } from './rpc-handlers.js'
+import type { CodexRpcContext } from './rpc-handlers.js'
 import {
   accountCanRun, buildAttentionSessionInfo, canTryNextBinary, codexThreadMeta, errorCode,
   extractThreadId, extractTurnId, goalRetainsThread, isActiveGoal, isRecord, isResponseTooLargeError,
@@ -88,11 +92,16 @@ export class CodexRemoteDomain {
   private lifecycleGeneration = 0
   private reconfigureDepth = 0
   private startPromise?: Promise<void>
+  private readonly continuity: CodexContinuity
+  private authDrift?: CodexAuthDrift
+  private authRotation?: Promise<void>
+  private activeCalls = 0
 
   constructor(
     public config: ResolvedCodexConfig,
     private readonly logger: SafeLogger,
-    private readonly createAppServer: AppServerFactory = (binary, targetLogger) => new CodexAppServerClient(binary, targetLogger),
+    private readonly createAppServer: AppServerFactory = (binary, targetLogger) =>
+      this.config.connection === 'daemon' ? createDaemonClient(binary, targetLogger) : new CodexAppServerClient(binary, targetLogger),
     private readonly restartDelaysMs: readonly number[] = DEFAULT_RESTART_DELAYS_MS,
     turnSilenceTimeoutMs: number = DEFAULT_TURN_SILENCE_TIMEOUT_MS,
     private readonly onDemandCooldownMs = 30_000,
@@ -101,9 +110,16 @@ export class CodexRemoteDomain {
     detachedApprovalBudget: DetachedApprovalBudget = new DetachedApprovalBudget(),
     private readonly turnDiff?: TurnDiffLifecycleObserver,
     private readonly probeCache?: BackendProbeCache,
+    private readonly createAuthDrift: () => CodexAuthDrift = () => new CodexAuthDrift(),
   ) {
     const callUpstream = (method: string, params: unknown, timeoutMs?: number) => this.callUpstream(method, params, timeoutMs)
     this.workspaceAuthority = new CodexWorkspaceAuthorityService(callUpstream)
+    this.continuity = new CodexContinuity(() => this.config.connection ?? 'auto', new CodexDesktopObserver({
+      hasSubscriber: id => this.isAvailable() && this.hasSubscriber(id),
+      authorize: id => this.workspaceAuthority.readKnownThread(id),
+      call: (method, params) => callUpstream(method, params, 5_000),
+      publish: (id, frame) => this.publishToThread(id, frame),
+    }))
     this.historyReader = new CodexHistoryReader(
       threadId => this.workspaceAuthority.readKnownThread(threadId),
       callUpstream,
@@ -111,13 +127,21 @@ export class CodexRemoteDomain {
     )
     this.frameBuffer = new CodexFrameBuffer(this.logger)
     this.threadLifecycle = new CodexThreadLifecycle(
-      threadId => this.hasSubscriber(threadId) || this.threadGoals.get(threadId)?.active === true
+      threadId => (this.hasSubscriber(threadId) && this.continuity.retainsSubscriber(threadId)) || this.threadGoals.get(threadId)?.active === true
         || this.approvalsAndTurns.hasPendingApprovalForThread(threadId),
-      threadId => this.callUpstream('thread/unsubscribe', { threadId }),
+      async threadId => {
+        const result = await this.callUpstream('thread/unsubscribe', { threadId })
+        // Other clients can keep a shared thread loaded indefinitely. Our
+        // subscription ended; do not wait for a global thread/closed.
+        return this.config.connection === 'daemon' ? { status: 'notLoaded' } : result
+      },
       threadId => {
+        this.continuity.released(threadId, this.hasSubscriber(threadId))
         this.permissionPresets.delete(threadId)
         this.threadGoals.delete(threadId)
-        for (const threads of this.peerThreads.values()) threads.delete(threadId)
+        for (const [id, threads] of this.peerThreads) {
+          if (!this.peers.get(id)?.hasThreadSubscription(threadId)) threads.delete(threadId)
+        }
       },
       error => this.logger.warn('Codex thread release could not be confirmed', { code: errorCode(error) }),
     )
@@ -129,6 +153,7 @@ export class CodexRemoteDomain {
       attention: this.attention,
       turnDiff: this.turnDiff,
       isClosed: () => this.closed,
+      isShared: () => this.config.connection === 'daemon',
       getAppServer: () => this.appServer,
       requireAppServer: () => this.requireAppServer(),
       isAvailable: () => this.isAvailable(),
@@ -141,6 +166,7 @@ export class CodexRemoteDomain {
       publishToThread: (threadId, frame, receivedAt) => this.publishToThread(threadId, frame, receivedAt),
     })
     this.rpcContext = {
+      isShared: () => this.config.connection === 'daemon',
       hasPeer: connectionId => this.peers.has(connectionId),
       getPeer: connectionId => this.peers.get(connectionId),
       getPeerDeviceId: connectionId => this.peerDeviceIds.get(connectionId) ?? connectionId,
@@ -258,12 +284,18 @@ export class CodexRemoteDomain {
   async call(connectionId: string, input: unknown): Promise<unknown> {
     const envelope = parseCallEnvelope(input)
     const call = parseCodexCall(envelope.method, envelope.params)
+    const peer = this.peers.get(connectionId)
+    if (this.authRotation) await this.authRotation
+    if (this.authDrift && ['thread/start', 'thread/fork', 'thread/resume', 'turn/start', 'model/list', 'account/read'].includes(call.method)) {
+      await this.followHostLogin(call.method)
+    }
+    if (peer !== this.peers.get(connectionId)) throw new RpcError('CODEX_CONNECTION_CLOSED', 'The Codex connection is closed.')
     const assertCurrent = this.captureCallScope(connectionId)
     const diagnosticScope = { authorized: false }
     const threadId = threadIdFromParams(call.params)
     const action = async () => {
       try {
-        const result = await dispatchCodexRpcCall(this.rpcContext, connectionId, call, assertCurrent, diagnosticScope)
+        const result = await this.continuity.dispatch(this.rpcContext, connectionId, call, assertCurrent, diagnosticScope)
         assertCurrent()
         return result
       } catch (error) {
@@ -281,15 +313,66 @@ export class CodexRemoteDomain {
         throw mapped
       }
     }
-    return threadId === undefined ? action() : this.threadLifecycle.use(threadId, action)
+    this.activeCalls++
+    try {
+      return await (threadId === undefined ? action() : this.threadLifecycle.use(threadId, action))
+    } finally {
+      this.activeCalls--
+    }
+  }
+
+  /** Refresh only a private, idle server and only BEFORE a new request.
+   * No token reads, forced refreshes, mutation replays or Desktop restarts. */
+  private async followHostLogin(method: string): Promise<void> {
+    const drift = this.authDrift
+    if (!drift) return
+    const state = await drift.check()
+    if (this.authRotation) return this.authRotation
+    if (state === 'stable' || drift !== this.authDrift || !this.isAvailable()) return
+    if (this.activeCalls || this.threadLifecycle.hasUnfinishedWork() || this.approvalsAndTurns.hasUnfinishedWork()
+      || this.pendingRequestThreads.size || [...this.threadGoals.values()].some(goal => goal.active)) {
+      if (method === 'account/read' || method === 'model/list') return
+      throw new RpcError('CODEX_LOGIN_CHANGED', 'Codex login changed. Finish the active turn or close the unsent draft before continuing.')
+    }
+    const rotation = this.rotatePrivateServer()
+    this.authRotation = rotation
+    try {
+      await rotation
+    } finally {
+      if (this.authRotation === rotation) this.authRotation = undefined
+    }
+  }
+
+  private async rotatePrivateServer(): Promise<void> {
+    const generation = ++this.lifecycleGeneration
+    this.available = false
+    this.state = 'restarting'
+    const visible = new Set([...this.peerThreads.values()].flatMap(threads => [...threads]))
+    this.resetLifecycleMaps(visible)
+    this.resetSubsystemsAndCollectPending()
+    this.inboundChains.clear()
+    this.pendingRequestThreads.clear()
+    await this.disposeAppServer(this.appServer)
+    if (this.closed || generation !== this.lifecycleGeneration) return
+    await this.start({ bypassNegativeCache: true })
+    if (!this.isAvailable()) throw new RpcError(this.unavailableCode ?? 'CODEX_UNAVAILABLE', 'The current host Codex login is unavailable.')
+    for (const threadId of visible) this.observeSavedThread(threadId)
   }
 
   useThread<T>(threadId: string, action: () => Promise<T>): Promise<T> {
     return this.threadLifecycle.use(threadId, action)
   }
 
+  observeSavedThread(threadId: string, loaded = false): void {
+    if (loaded && this.config.connection !== 'daemon') return
+    if (this.hasSubscriber(threadId) && !this.threadLifecycle.isActive(threadId) && !this.threadLifecycle.isDraft(threadId)) {
+      this.continuity.observeSavedThread(threadId)
+    }
+  }
+
   releaseThread(threadId: string): Promise<void> {
     if (!this.isAvailable() || this.closed) return Promise.resolve()
+    if (this.continuity.detachedWriter(threadId, this.hasSubscriber(threadId))) return Promise.resolve()
     const tracked = this.threadGoals.has(threadId)
     return this.threadLifecycle.use(threadId, async () => {
       if (tracked && !this.threadGoals.has(threadId)) return
@@ -339,6 +422,7 @@ export class CodexRemoteDomain {
   }
 
   async detachPeer(connectionId: string): Promise<void> {
+    this.continuity.disconnect(connectionId)
     const threadIds = this.peerThreads.get(connectionId) ?? new Set<string>()
     for (const threadId of threadIds) this.threadLifecycle.endDraft(threadId, connectionId)
     this.peerThreads.delete(connectionId)
@@ -467,7 +551,12 @@ export class CodexRemoteDomain {
 
   private async launchAppServerCandidate(binary: string, generation: number): Promise<void> {
     if (this.closed || generation !== this.lifecycleGeneration) return
+    const drift = this.config.connection === 'daemon' ? undefined : this.createAuthDrift()
+    // The first login-sensitive operation waits for the baseline. Starting a
+    // server (including a failed binary probe) need not wait for a stat.
+    void drift?.prime()
     const appServer = this.createAppServer(binary, this.logger)
+    this.authDrift = drift
     this.appServer = appServer
     this.unsubscribeInbound = appServer.onInbound(message => {
       this.enqueueInbound(appServer, message)
@@ -527,11 +616,12 @@ export class CodexRemoteDomain {
     this.scheduleRestart(generation)
   }
 
-  private resetLifecycleMaps(): void {
+  private resetLifecycleMaps(preservedThreads?: ReadonlySet<string>): void {
+    this.continuity.reset(preservedThreads)
     this.threadMeta.clear()
     this.pendingTaskNames.clear()
     this.threadLifecycle.reset()
-    this.peerThreads.clear()
+    if (preservedThreads === undefined) this.peerThreads.clear()
     this.threadGoals.clear()
   }
 
@@ -610,6 +700,7 @@ export class CodexRemoteDomain {
     this.unsubscribeUnavailable?.()
     this.unsubscribeUnavailable = undefined
     this.appServer = undefined
+    this.authDrift = undefined
     await appServer.close().catch(() => undefined)
   }
 
@@ -739,6 +830,18 @@ export class CodexRemoteDomain {
       return
     }
     const threadId = extractThreadId(message.params)
+    this.authDrift?.observe(message.method, message.params)
+    if (this.config.connection === 'daemon' && (threadId === undefined ||
+      !(this.hasSubscriber(threadId) || this.approvalsAndTurns.hasTurnOwner(threadId) ||
+        this.approvalsAndTurns.hasPendingApprovalForThread(threadId)))) {
+      // Retain terminal lifecycle events after the last peer has detached.
+      // Otherwise an active turn or goal would keep our subscription forever.
+      const tracked = threadId !== undefined && (this.threadLifecycle.isActive(threadId)
+        || this.threadLifecycle.isReleasing(threadId) || this.threadGoals.has(threadId))
+      const lifecycle = tracked && ['turn/completed', 'thread/status/changed', 'thread/closed',
+        'thread/goal/cleared', 'thread/goal/updated'].includes(message.method)
+      if (!lifecycle && message.method !== 'serverRequest/resolved') return
+    }
     if (threadId !== undefined && (message.method === 'thread/goal/updated' || message.method === 'thread/goal/cleared')) {
       await this.handleGoalNotification(threadId, message.method, message.params, receivedAt)
       return
@@ -772,8 +875,10 @@ export class CodexRemoteDomain {
       this.threadLifecycle.closed(threadId)
       this.attention?.onSessionRemoved('codex', `codex:${threadId}`)
       if (!releasing) this.frameBuffer.deleteThread(threadId)
+      if (releasing && this.hasSubscriber(threadId)) return
     }
     const sanitizedParams = sanitizeCodexInboundParams(message.method, message.params)
+    let ended = message.method === 'turn/completed'
     if (message.method === 'turn/completed' && threadId !== undefined) {
       this.threadLifecycle.active(threadId, false)
       this.approvalsAndTurns.handleTurnCompleted(threadId, sanitizedParams, extractTurnId(sanitizedParams))
@@ -781,10 +886,12 @@ export class CodexRemoteDomain {
     if (message.method === 'thread/status/changed' && threadId !== undefined
       && isTerminalThreadStatus(message.params)) {
       const wasThreadActive = this.threadLifecycle.isActive(threadId)
+      ended = wasThreadActive || this.approvalsAndTurns.hasTurnOwner(threadId)
       this.approvalsAndTurns.handleTerminalThreadStatus(threadId, message.params, wasThreadActive)
       this.threadLifecycle.active(threadId, false)
     }
     if (message.method === 'turn/started' && threadId !== undefined) {
+      this.continuity.localWriter(threadId)
       this.threadLifecycle.endDraft(threadId)
       this.threadLifecycle.active(threadId, true)
       this.approvalsAndTurns.handleTurnStarted(threadId, extractTurnId(message.params))
@@ -796,10 +903,14 @@ export class CodexRemoteDomain {
     }
     if (message.method === 'serverRequest/resolved') {
       if (await this.approvalsAndTurns.handleServerRequestResolved(threadId, message.params, receivedAt)) return
+      if (this.config.connection === 'daemon') return
     }
     if (threadId === undefined) return
     if (this.approvalsAndTurns.hasTurnOwner(threadId)) this.approvalsAndTurns.armTurnWatchdog(threadId)
     await this.publishToThread(threadId, { method: message.method, params: sanitizedParams }, receivedAt)
+    if (ended && this.hasSubscriber(threadId)) {
+      this.continuity.yieldAfterTurn(this.rpcContext, threadId)
+    }
   }
 
   private async handleGoalNotification(
@@ -942,6 +1053,7 @@ export class CodexRemoteDomain {
       }
       return result
     } catch (error) {
+      if (this.appServer === appServer) this.authDrift?.noteFailure(error)
       throw mapAppServerError(error)
     }
   }

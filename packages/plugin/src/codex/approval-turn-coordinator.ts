@@ -12,6 +12,7 @@ import {
   codexDetachedBudgetKey,
   errorCode,
   extractThreadId,
+  extractTurnId,
   isRecord,
   parseRespond,
   sanitizeApprovalParams,
@@ -23,6 +24,8 @@ const TURN_SILENCE_MESSAGE = 'CodeX turn timed out waiting for the App Server. T
 
 export interface PendingApproval {
   upstreamId: string | number
+  /** Capture the originating transport even if it disconnects before cleanup. */
+  shared?: boolean
   ownerConnectionId: string | null
   threadId: string
   method: 'item/commandExecution/requestApproval' | 'item/fileChange/requestApproval'
@@ -35,6 +38,11 @@ export interface ActiveTurnOwner {
   connectionId: string
   peerDeviceId: string
   turnId?: string
+}
+
+function declinePrivateApproval(server: CodexAppServerLike | undefined, approval: PendingApproval): Promise<void> | undefined {
+  if (approval.shared) return undefined
+  return server?.respond(approval.upstreamId, { decision: 'decline' }).catch(() => undefined)
 }
 
 export interface AttentionSessionInfo {
@@ -57,6 +65,7 @@ export interface CodexApprovalTurnDeps {
   getAppServer: () => CodexAppServerLike | undefined
   requireAppServer: () => CodexAppServerLike
   isAvailable: () => boolean
+  isShared?: () => boolean
   hasPeer: (connectionId: string) => boolean
   getPeer: (connectionId: string) => CodexPeerBridge | undefined
   getPeerDeviceId: (connectionId: string) => string
@@ -76,6 +85,10 @@ export class CodexApprovalTurnCoordinator {
 
   get turnOwnerMap(): Map<string, ActiveTurnOwner> {
     return this.turnOwners
+  }
+
+  hasUnfinishedWork(): boolean {
+    return this.turnOwners.size > 0 || this.approvals.size > 0
   }
 
   getTurnOwner(threadId: string): ActiveTurnOwner | undefined {
@@ -172,7 +185,9 @@ export class CodexApprovalTurnCoordinator {
   findMatchingApprovals(params: unknown): Array<{ handle: string; threadId: string }> {
     if (!isRecord(params) || (typeof params.requestId !== 'string' && typeof params.requestId !== 'number')) return []
     const matches: Array<{ handle: string; threadId: string }> = []
+    const threadId = extractThreadId(params)
     for (const [handle, approval] of this.approvals) {
+      if (approval.shared && threadId !== undefined && threadId !== approval.threadId) continue
       if (approval.upstreamId === params.requestId) {
         matches.push({ handle, threadId: approval.threadId })
       }
@@ -198,15 +213,14 @@ export class CodexApprovalTurnCoordinator {
     }
     const params = parseRespond(input)
     const approval = this.approvals.get(params.requestHandle)
-    if (approval === undefined) {
+    if (approval === undefined || (approval.shared && !this.ownsSharedApproval(approval, connectionId))) {
       throw new RpcError('CODEX_APPROVAL_NOT_FOUND', 'The Codex approval is missing, expired, or belongs to another connection.')
     }
     if (approval.expiresAt <= Date.now()) {
       this.deleteApproval(params.requestHandle)
       this.scheduleApprovalExpiry()
       this.deps.attention?.onInteractionResolved(codexApprovalItemId(params.requestHandle))
-      const staleAppServer = this.deps.getAppServer()
-      void staleAppServer?.respond(approval.upstreamId, { decision: 'decline' }).catch(() => undefined)
+      void declinePrivateApproval(this.deps.getAppServer(), approval)
       void this.deps.retryThreadLifecycle(approval.threadId)
       throw new RpcError('CODEX_APPROVAL_NOT_FOUND', 'The Codex approval is missing, expired, or belongs to another connection.')
     }
@@ -246,8 +260,10 @@ export class CodexApprovalTurnCoordinator {
     const appServer = this.deps.requireAppServer()
     await this.expireApprovals()
     if (this.deps.getAppServer() !== appServer || !this.deps.isAvailable()) return
+    const shared = this.deps.isShared?.() === true
     if (message.method !== 'item/commandExecution/requestApproval'
       && message.method !== 'item/fileChange/requestApproval') {
+      if (shared) return
       await appServer.respondError(message.id, -32601, 'This Remote client does not support the server request.')
       return
     }
@@ -256,6 +272,9 @@ export class CodexApprovalTurnCoordinator {
     const peer = owner === undefined ? undefined : this.deps.getPeer(owner.connectionId)
     const hasLiveOwner = threadId !== undefined && owner !== undefined && peer !== undefined && peer.hasThreadSubscription(threadId)
     if (!hasLiveOwner) {
+      // Other clients on the same server may own this turn. Even an error or
+      // a delayed decline would resolve the request for everyone.
+      if (shared) return
       const requestHandle = randomUUID()
       const canDetach = threadId !== undefined
         && this.deps.isThreadActive(threadId)
@@ -289,10 +308,14 @@ export class CodexApprovalTurnCoordinator {
       })
       return
     }
+    const turnId = extractTurnId(message.params)
+    if (shared && (!this.deps.isThreadActive(threadId)
+      || (turnId !== undefined && owner.turnId !== undefined && owner.turnId !== turnId))) return
     const requestHandle = randomUUID()
     const sanitizedParams = sanitizeApprovalParams(message.params, requestHandle)
     this.approvals.set(requestHandle, {
       upstreamId: message.id,
+      ...(shared ? { shared: true } : {}),
       ownerConnectionId: owner.connectionId,
       threadId,
       method: message.method,
@@ -325,11 +348,20 @@ export class CodexApprovalTurnCoordinator {
         if (!this.hasPendingApprovalForThread(threadId) && this.turnOwners.has(threadId)) {
           this.armTurnWatchdog(threadId)
         }
-        await appServer.respond(message.id, { decision: 'decline' }).catch(() => undefined)
+        await declinePrivateApproval(appServer, current)
         await this.deps.retryThreadLifecycle(threadId)
       }
       throw error
     }
+  }
+
+  private ownsSharedApproval(approval: PendingApproval, connectionId: string): boolean {
+    const owner = this.turnOwners.get(approval.threadId)
+    const turnId = extractTurnId(approval.params)
+    return approval.ownerConnectionId === connectionId && owner?.connectionId === connectionId
+      && this.deps.isThreadActive(approval.threadId)
+      && (turnId === undefined || owner.turnId === undefined || owner.turnId === turnId)
+      && this.deps.getPeer(connectionId)?.hasThreadSubscription(approval.threadId) === true
   }
 
   /** Synthesize live pending approvals for a newly attached stream without polluting `recentFrames`. */
@@ -344,7 +376,7 @@ export class CodexApprovalTurnCoordinator {
     if (expired.length > 0) {
       const appServer = this.deps.getAppServer()
       for (const approval of expired) {
-        void appServer?.respond(approval.upstreamId, { decision: 'decline' }).catch(() => undefined)
+        void declinePrivateApproval(appServer, approval)
         void this.deps.retryThreadLifecycle(approval.threadId)
       }
     }
@@ -354,6 +386,7 @@ export class CodexApprovalTurnCoordinator {
       && this.deps.hasPeer(turnOwner.connectionId)
     const liveApprovals = [...this.approvals.values()].filter(approval =>
       approval.threadId === threadId
+      && (!approval.shared || this.ownsSharedApproval(approval, connectionId))
       && (approval.ownerConnectionId === connectionId
         || (approval.ownerConnectionId === null && !ownedByOtherLivePeer)))
     for (const approval of liveApprovals) {
@@ -372,9 +405,9 @@ export class CodexApprovalTurnCoordinator {
     }
     const appServer = this.deps.getAppServer()
     const pending = [...this.approvals.entries()].filter(([, approval]) => approval.ownerConnectionId === connectionId)
-    const toDecline: PendingApproval[] = []
+    const removed: PendingApproval[] = []
     for (const [handle, approval] of pending) {
-      if (this.deps.detachedApprovalGraceMs > 0 && this.deps.detachedApprovalBudget.tryAcquire(codexDetachedBudgetKey(handle))) {
+      if (!approval.shared && this.deps.detachedApprovalGraceMs > 0 && this.deps.detachedApprovalBudget.tryAcquire(codexDetachedBudgetKey(handle))) {
         const detachedExpiresAt = Date.now() + this.deps.detachedApprovalGraceMs
         approval.ownerConnectionId = null
         approval.detachedExpiresAt = detachedExpiresAt
@@ -383,12 +416,12 @@ export class CodexApprovalTurnCoordinator {
       } else {
         this.deleteApproval(handle)
         this.deps.attention?.onInteractionResolved(codexApprovalItemId(handle))
-        toDecline.push(approval)
+        removed.push(approval)
       }
     }
     this.scheduleApprovalExpiry()
-    for (const approval of toDecline) {
-      await appServer?.respond(approval.upstreamId, { decision: 'decline' }).catch(() => undefined)
+    for (const approval of removed) {
+      await declinePrivateApproval(appServer, approval)
       if (!threadIds.has(approval.threadId)) void this.deps.retryThreadLifecycle(approval.threadId)
     }
   }
@@ -405,7 +438,7 @@ export class CodexApprovalTurnCoordinator {
     this.scheduleApprovalExpiry()
     const appServer = this.deps.getAppServer()
     for (const approval of removed) {
-      void appServer?.respond(approval.upstreamId, { decision: 'decline' }).catch(() => undefined)
+      void declinePrivateApproval(appServer, approval)
     }
     void this.deps.retryThreadLifecycle(threadId)
   }
@@ -450,6 +483,7 @@ export class CodexApprovalTurnCoordinator {
 
   handleTurnCompleted(threadId: string, sanitizedParams: unknown, turnId: string | undefined): void {
     this.clearTurnOwner(threadId)
+    if (this.deps.isShared?.()) this.declineApprovalsForThreadSync(threadId)
     const turn = isRecord(sanitizedParams) && isRecord(sanitizedParams.turn) ? sanitizedParams.turn : undefined
     const turnStatus = typeof turn?.status === 'string' ? turn.status : undefined
     if (turnStatus === 'interrupted' || turnStatus === 'cancelled' || turnStatus === 'canceled' || turnStatus === 'aborted') {
@@ -509,7 +543,7 @@ export class CodexApprovalTurnCoordinator {
   resetAndCollectPending(): PendingApproval[] {
     this.clearAllTurnWatchdogs()
     this.turnOwners.clear()
-    const pending = [...this.approvals.values()]
+    const pending = [...this.approvals.values()].filter(approval => !approval.shared)
     this.approvals.clear()
     this.deps.detachedApprovalBudget.releasePrefix('codex:')
     if (this.approvalExpiryTimer !== undefined) clearTimeout(this.approvalExpiryTimer)
@@ -543,7 +577,7 @@ export class CodexApprovalTurnCoordinator {
     const appServer = this.deps.getAppServer()
     const expired = this.expireApprovalsSync()
     for (const approval of expired) {
-      await appServer?.respond(approval.upstreamId, { decision: 'decline' }).catch(() => undefined)
+      await declinePrivateApproval(appServer, approval)
       // Must NOT await retry() here: expireApprovals() runs inside inboundChains,
       // and retry() waits for thread/closed arriving on the same thread chain.
       void this.deps.retryThreadLifecycle(approval.threadId)

@@ -769,6 +769,10 @@ async function activate(
         await startup
         if (connection !== undefined && config.remoteTools?.enabled) {
           const bridge = new AiBridge({
+            codex: async input => {
+              if (closed || !runtime) throw Object.assign(new Error('CODEX_UNAVAILABLE'), { code: 'CODEX_UNAVAILABLE' })
+              return runtime.codexCall(input)
+            },
             hosts: async signal => {
               if (!clientActive || !clientRuntime) return []
               return (await clientRuntime.devices(signal)).filter(device => device.online)

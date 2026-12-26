@@ -1492,6 +1492,7 @@ function editableConfig(config: ResolvedConfig): Config {
     codex: {
       enabled: config.codex.enabled,
       binary: config.codex.binary,
+      ...(config.codex.connection === undefined ? {} : { connection: config.codex.connection }),
     },
     cursor: {
       enabled: config.cursor.enabled,

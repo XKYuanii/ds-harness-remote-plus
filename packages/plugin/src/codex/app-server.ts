@@ -35,6 +35,14 @@ export type CodexAppServerInboundHandler = (message: CodexAppServerInbound) => v
 export type CodexAppServerUnavailableHandler = (code: string) => void
 export type SpawnCodexAppServer = (binary: string, signal?: AbortSignal) => ChildProcessWithoutNullStreams | Promise<ChildProcessWithoutNullStreams>
 
+/** An optional message boundary for a child using framed RPC instead of JSONL. */
+export type ConnectCodexFrames = (
+  child: ChildProcessWithoutNullStreams,
+  maxBytes: number,
+  receive: (frame: Buffer) => void,
+  disconnected: () => void,
+) => { send(json: string): void; close(): void }
+
 export interface CodexAppServerLike {
   start(): Promise<void>
   isReady(): boolean
@@ -60,6 +68,7 @@ export class CodexAppServerError extends Error {
  */
 export class CodexAppServerClient implements CodexAppServerLike {
   private process?: ChildProcessWithoutNullStreams
+  private frames?: ReturnType<ConnectCodexFrames>
   private nextId = 1
   private readonly pending = new Map<string | number, PendingRequest>()
   private readonly inboundHandlers = new Set<CodexAppServerInboundHandler>()
@@ -85,6 +94,7 @@ export class CodexAppServerClient implements CodexAppServerLike {
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     }, signal ? { signal } : {}),
+    private readonly connectFrames?: ConnectCodexFrames,
   ) {}
 
   start(): Promise<void> {
@@ -131,7 +141,7 @@ export class CodexAppServerClient implements CodexAppServerLike {
     this.failPending(new CodexAppServerError('CODEX_CLOSED', 'Codex App Server was closed.'))
     const inFlightStart = this.startPromise
     const child = this.process
-    this.process = undefined
+    this.detachProcess()
     await Promise.all([
       this.terminateChild(child),
       this.pendingTermination,
@@ -171,9 +181,11 @@ export class CodexAppServerClient implements CodexAppServerLike {
     child.stdin.on('error', error => {
       if (this.process === child) this.handleProcessFailure('CODEX_APP_SERVER_EXITED', error)
     })
-    child.stdout.on('data', chunk => {
-      if (this.process === child) this.consumeStdout(child, Buffer.from(chunk as Uint8Array))
-    })
+    if (!this.connectFrames) {
+      child.stdout.on('data', chunk => {
+        if (this.process === child) this.consumeStdout(child, Buffer.from(chunk as Uint8Array))
+      })
+    }
     child.stderr.on('data', chunk => {
       if (this.process !== child) return
       // Always drain stderr, but never log Codex payloads or paths.
@@ -190,7 +202,7 @@ export class CodexAppServerClient implements CodexAppServerLike {
       this.exitedChildren.add(child)
       resolveExit()
       if (this.process !== child) return
-      this.process = undefined
+      this.detachProcess()
       this.ready = false
       this.resetStdoutBuffer()
       this.failPending(new CodexAppServerError('CODEX_APP_SERVER_EXITED', 'Codex App Server exited unexpectedly.'))
@@ -205,6 +217,14 @@ export class CodexAppServerClient implements CodexAppServerLike {
     })
 
     try {
+      this.frames = this.connectFrames?.(
+        child,
+        MAX_APP_SERVER_LINE_BYTES,
+        frame => { if (this.process === child) this.handleLine(frame) },
+        () => {
+          if (this.process === child) this.handleProcessFailure('CODEX_APP_SERVER_EXITED', new Error('Codex transport closed.'))
+        },
+      )
       await this.request('initialize', {
         clientInfo: {
           name: 'deepseek_harness_remote',
@@ -228,7 +248,7 @@ export class CodexAppServerClient implements CodexAppServerLike {
     } catch (error) {
       this.ready = false
       this.resetStdoutBuffer()
-      if (this.process === child) this.process = undefined
+      if (this.process === child) this.detachProcess()
       void this.terminateChild(child)
       if (error instanceof CodexAppServerError) throw error
       throw new CodexAppServerError('CODEX_INITIALIZE_FAILED', 'Codex App Server initialization failed.', { cause: error })
@@ -259,7 +279,15 @@ export class CodexAppServerClient implements CodexAppServerLike {
     if (child === undefined || child.stdin.destroyed || !child.stdin.writable) {
       throw new CodexAppServerError('CODEX_UNAVAILABLE', 'Codex App Server is not available.')
     }
-    child.stdin.write(`${JSON.stringify(message)}\n`)
+    const json = JSON.stringify(message)
+    if (this.frames) this.frames.send(json)
+    else child.stdin.write(`${json}\n`)
+  }
+
+  private detachProcess(): void {
+    this.process = undefined
+    this.frames?.close()
+    this.frames = undefined
   }
 
   private consumeStdout(child: ChildProcessWithoutNullStreams, chunk: Buffer): void {
@@ -334,7 +362,7 @@ export class CodexAppServerClient implements CodexAppServerLike {
     this.resetStdoutBuffer()
     this.failPending(new CodexAppServerError(code, 'Codex App Server communication failed.', { cause }))
     const child = this.process
-    this.process = undefined
+    this.detachProcess()
     void this.terminateChild(child)
     this.logger?.warn('Codex App Server communication failed', { code })
     if (!this.closed) this.notifyUnavailable(code)

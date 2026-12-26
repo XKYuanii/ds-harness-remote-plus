@@ -233,11 +233,19 @@ export function codexApprovalSummary(
   return method === 'item/fileChange/requestApproval' ? 'File change approval' : 'Command execution approval'
 }
 
+// Distinguish an external writer from other BUSY errors (e.g. an approval).
+// Only the former may be handed to Codex's cross-process input queue.
+export class CodexExternalWriterError extends RpcError {
+  constructor() {
+    super('CODEX_THREAD_BUSY', 'The selected CodeX thread is already active in another CodeX client.')
+  }
+}
+
 export function mapAppServerError(error: unknown): Error {
   if (error instanceof RpcError) return error
   if (error instanceof CodexAppServerError) {
     if (error.code === 'CODEX_UPSTREAM_ERROR' && isActiveWriterMessage(error.message)) {
-      return new RpcError('CODEX_THREAD_BUSY', 'The selected CodeX thread is already active in another CodeX client.')
+      return new CodexExternalWriterError()
     }
     const mapped = new RpcError(error.code, error.message, undefined, error.code === 'CODEX_REQUEST_TIMEOUT')
     if (error.code === 'CODEX_UPSTREAM_ERROR') {

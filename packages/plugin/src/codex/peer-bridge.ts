@@ -115,7 +115,7 @@ export class CodexPeerBridge {
     let replayTruncated = false
     try {
       await this.domain.useThread(params.threadId, async () => {
-        await this.domain.call(this.context.connectionId, {
+        const summary = await this.domain.call(this.context.connectionId, {
           method: 'thread/read',
           params: { threadId: params.threadId, includeTurns: false },
         })
@@ -175,6 +175,10 @@ export class CodexPeerBridge {
           }
           this.openingStreams.delete(params.streamId)
           this.streams.set(params.streamId, params.threadId)
+          if (isRecord(summary) && isRecord(summary.thread) && summary.thread.id === params.threadId
+            && isRecord(summary.thread.status)) {
+            this.domain.observeSavedThread?.(params.threadId, summary.thread.status.type !== 'notLoaded')
+          }
         } catch (error) {
           if (this.openingStreams.get(params.streamId) === opening) {
             this.openingStreams.delete(params.streamId)

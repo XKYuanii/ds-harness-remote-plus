@@ -89,6 +89,11 @@ export class CodexThreadLifecycle {
     return this.threads.get(threadId)?.active === true
   }
 
+  hasUnfinishedWork(): boolean {
+    return [...this.threads.values()].some(state =>
+      state.active || state.draftOwner !== undefined || state.uses > 0 || state.releasing)
+  }
+
   closed(threadId: string): void {
     const state = this.threads.get(threadId)
     state?.closed?.()

@@ -57,6 +57,7 @@ export interface Config {
   codex?: {
     enabled?: boolean
     binary?: string
+    connection?: CodexConnection
   }
   /** Optional Cursor ACP domain carried by the existing authenticated Remote Plugin. */
   cursor?: {
@@ -75,9 +76,12 @@ export interface Config {
   acp?: { enabled?: boolean; backends?: Array<{ id:string; enabled?: boolean; command?: string; args?: string[]; cwd?: string }>; backend?: string; command?: string; args?: string[]; cwd?: string }
 }
 
+export type CodexConnection = 'auto' | 'dedicated' | 'desktop' | 'daemon'
+
 export interface ResolvedCodexConfig {
   enabled: boolean
   binary: string
+  connection?: CodexConnection
 }
 
 export interface ResolvedCursorConfig {
@@ -175,6 +179,7 @@ export const entryConfigSchema: s<Config> = s.object({
   codex: s.object({
     enabled: s.boolean(),
     binary: s.string(),
+    connection: s.union(['auto', 'dedicated', 'desktop', 'daemon'] as const),
   }),
   cursor: s.object({
     enabled: s.boolean(),
@@ -233,6 +238,7 @@ const configSchema = z.object({
   codex: z.object({
     enabled: z.boolean().optional(),
     binary: z.string().trim().min(1).max(4096).optional(),
+    connection: z.enum(['auto', 'dedicated', 'desktop', 'daemon']).optional(),
   }).strict().optional(),
   cursor: z.object({
     enabled: z.boolean().optional(),
@@ -299,6 +305,7 @@ export function resolveConfig(input: ConfigInput = {}, env: NodeJS.ProcessEnv = 
     codex: {
       enabled: acpEnabled && codexEnabled,
       binary: codexBackend?.command ?? parsed.codex?.binary ?? 'codex',
+      ...(parsed.codex?.connection === undefined ? {} : { connection: parsed.codex.connection }),
     },
     cursor: {
       enabled: cursorEnabled,

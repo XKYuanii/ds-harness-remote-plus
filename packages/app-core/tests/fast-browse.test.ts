@@ -157,6 +157,16 @@ describe('Codex permission inheritance', () => {
     })), prepareScenario)
   })
 
+  it('keeps an externally queued Codex message pending until the writer starts a turn', async () => {
+    await openWithCachedPermission('workspace-write')
+    client.request.mockImplementation(async method => method === 'thread/resume'
+      ? { thread: thread('a'), delivery: 'desktopQueue' }
+      : { queued: true, queueId: 'queue-1' })
+    expect(await state.sendMessage('pending')).toBe('sent')
+    expect(state.selectedSession?.running).not.toBe(true)
+    expect(state.messages[session('a').sessionId]).toContainEqual(expect.objectContaining({ text: 'pending', sendState: 'queued' }))
+  })
+
   it('inherits the Host permission when the phone cached a different preset', async () => {
     await runScenarios(['workspace-write', 'danger-full-access'].map(cached => ({name: cached, run: async () => {
       await openWithCachedPermission(cached)

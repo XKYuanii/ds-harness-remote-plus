@@ -1,6 +1,6 @@
 interface:
   display_name: "DSH 对话通信"
-  short_description: "后台管理本机和远端 DSH 会话，停止当前轮、插话、处理队列与回读回复"
-  default_prompt: "使用 $dsh-chat 在后台操作我指定的 DeepSeek Harness 会话。"
+  short_description: "管理 DSH 会话、停止和插话，读写本机 Codex 对话与队列"
+  default_prompt: "使用 $dsh-chat 在后台操作我指定的 DeepSeek Harness 或本机 Codex 对话。"
 policy:
   allow_implicit_invocation: true

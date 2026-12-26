@@ -1,0 +1,63 @@
+import { RpcError } from '../safe-error.js'
+import type { CodexRpcContext } from './rpc-handlers.js'
+import { isRecord, mapAppServerError, mapCodexImageInputs } from './sanitizers.js'
+
+function allowsQueue(thread: Record<string, unknown>, threadId: string): boolean {
+  return thread.id === threadId
+    && thread.ephemeral !== true
+    && thread.archived !== true
+    && thread.archivedAt == null
+    && thread.parentThreadId == null
+    && thread.attachedToThreadId == null
+    && thread.canAcceptDirectInput !== false
+    && (thread.source === undefined
+      || (typeof thread.source === 'string' && ['cli', 'vscode', 'appServer', 'exec', 'unknown'].includes(thread.source)))
+}
+
+// A read can return archived threads and live drafts. An indexed non-archived
+// lookup verifies the exact persisted target without ever resuming its writer.
+export async function enqueueDesktopMessage(
+  ctx: CodexRpcContext,
+  thread: Record<string, unknown>,
+  params: Record<string, unknown>,
+  assertCurrent: () => void,
+): Promise<{ queued: true; queueId: string }> {
+  const threadId = params.threadId as string
+  const unavailable = () => new RpcError('CODEX_THREAD_NOT_ALLOWED', 'Select a saved, unarchived Codex root thread.')
+  if (!allowsQueue(thread, threadId) || ctx.threadLifecycle.isDraft(threadId)) throw unavailable()
+  const page = await ctx.callUpstream('thread/list', {
+    includedThreadIds: [threadId],
+    limit: 1,
+    modelProviders: [],
+    archived: false,
+  })
+  assertCurrent()
+  const saved = isRecord(page) && Array.isArray(page.data) && page.data.length === 1 ? page.data[0] : undefined
+  // readKnownThread can return a sparse, sanitized list entry if a different
+  // writer holds the thread. Require complete root evidence on the raw lookup.
+  if (!isRecord(saved) || !allowsQueue(saved, threadId)
+    || saved.source === undefined || saved.ephemeral !== false) throw unavailable()
+  if (saved.cwd !== thread.cwd || saved.projectId !== thread.projectId) {
+    await ctx.workspaceAuthority.assertResultThreadAllowed({ thread: saved })
+    assertCurrent()
+  }
+  const { clientUserMessageId, input } = params
+  let result: unknown
+  try {
+    result = await ctx.callUpstream('thread/queue/add', mapCodexImageInputs({ threadId, input, clientUserMessageId }))
+  } catch (error) {
+    assertCurrent()
+    // A missing acknowledgement can mean the write already reached Codex.
+    // Keep mutations non-retryable even when a read timeout would be retryable.
+    const mapped = mapAppServerError(error)
+    if (mapped instanceof RpcError && mapped.retryable) throw new RpcError(mapped.code, mapped.message)
+    throw mapped
+  }
+  assertCurrent()
+  const item = isRecord(result) ? result.queuedSubmission : undefined
+  if (!isRecord(item) || item.clientUserMessageId !== clientUserMessageId
+    || typeof item.id !== 'string' || !item.id.trim() || item.id.length > 256) {
+    throw new RpcError('CODEX_INVALID_RESPONSE', 'Codex did not confirm this queued message. Check the queue before sending again.')
+  }
+  return { queued: true, queueId: item.id }
+}

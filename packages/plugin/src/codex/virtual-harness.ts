@@ -73,6 +73,7 @@ import {
   array,
   boundedCodexHistoryPageSize,
   errorCode,
+  isRecord,
   nativeThreadId,
   optionalInteger,
   optionalNonNegativeInteger,
@@ -792,6 +793,7 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
       })()
     const selection = knownSelection ?? this.modelSelection(sessionId, await this.models(signal))
     let selectedPermission = this.permissionSelection(sessionId)
+    let queued: { queued: true; queueId: string } | undefined
     const isFreshBlankThread = this.blankThreads.has(threadId) || this.pendingThreads.has(threadId)
     if (!isFreshBlankThread) {
       const resumeResult = await this.client.request('thread/resume', {
@@ -816,16 +818,20 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
       await this.client.request(mode, { threadId, expectedTurnId: active, input }, signal)
     } else {
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId)
-      await this.client.request(mode, {
+      const result = await this.client.request(mode, {
         threadId,
         input,
         ...codexModelParams(selection),
         ...(selectedPermission === undefined ? {} : { permissionPreset: selectedPermission }),
       }, signal)
+      if (isRecord(result) && result.queued === true && typeof result.queueId === 'string') {
+        queued = { queued: true, queueId: result.queueId }
+        this.pendingRequestIds.delete(sessionId)
+      }
     }
     this.blankThreads.delete(threadId)
     this.historyCache.invalidateThread(threadId)
-    return success({ accepted: true })
+    return success({ accepted: true, ...queued })
   }
 
   private async attachment(request: JsonRecord, signal: AbortSignal): Promise<unknown> {

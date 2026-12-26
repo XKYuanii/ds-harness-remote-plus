@@ -1,6 +1,7 @@
 import type { CodexPermissionSnapshot } from '@ds-harness-remote/protocol'
 import type { AttentionBackendObserver } from '../attention-tracker.js'
 import { RpcError } from '../safe-error.js'
+import { readSessionUpstreamFailure } from '../session-upstream-failure.js'
 import {
   normalizeVirtualHistoryTurnWindow,
   VirtualHistoryResponseTooLargeError,
@@ -8,6 +9,8 @@ import {
 import { raceTurnStarting, type TurnDiffLifecycleObserver } from '../workspace-turn-diff.js'
 import { CODEX_THREAD_UNMATERIALIZED } from './app-server.js'
 import type { AttentionSessionInfo, CodexApprovalTurnCoordinator } from './approval-turn-coordinator.js'
+import { isCodexAuthFailure } from './auth-drift.js'
+import { enqueueDesktopMessage } from './desktop-queue.js'
 import type { CodexFrameBuffer } from './frame-buffer.js'
 import { findImageBlock, findProjectedImageAttachment, type CodexHistoryReader } from './history-reader.js'
 import { codexThreadGoal, type AllowedCodexAppMethod } from './method-policy.js'
@@ -22,6 +25,7 @@ import {
   extractTurnId,
   isRecord,
   mapAppServerError,
+  mapCodexImageInputs,
   optionalInteger,
   sanitizeAccount,
   sanitizeCodexThreadReadResult,
@@ -39,6 +43,7 @@ import {
 } from './workspace-authority.js'
 
 export interface CodexRpcContext {
+  isShared?: () => boolean
   hasPeer: (connectionId: string) => boolean
   getPeer: (connectionId: string) => CodexPeerBridge | undefined
   getPeerDeviceId: (connectionId: string) => string
@@ -371,10 +376,11 @@ async function changeThreadPermission(
       throw new RpcError('CODEX_THREAD_BUSY', 'Another Remote client is writing to this CodeX thread.')
     }
   }
-  const permission = codexPermission(params)
+  const shared = ctx.isShared?.() === true
+  const permission = codexPermission(shared ? { threadId, permissionPreset: params.permissionPreset } : params)
   const settings: Record<string, unknown> = {
     ...codexTurnPermissionParams(permission, allowed.cwd),
-    ...(params.model === undefined ? {} : { model: params.model }),
+    ...(shared || params.model === undefined ? {} : { model: params.model }),
   }
   let result: unknown
   try {
@@ -383,14 +389,15 @@ async function changeThreadPermission(
     await ctx.callUpstream('thread/settings/update', { threadId, ...settings })
     assertCanMutate()
     result = { thread: allowed.thread, ...settings, sandbox: settings.sandboxPolicy }
-  } catch {
+  } catch (error) {
     assertCanMutate()
+    if (shared || errorCode(error) === 'CODEX_REQUEST_TIMEOUT' || isCodexAuthFailure(error)) throw error
     try {
       // An unpersisted draft can reject both calls. Only a successful upstream
       // operation can confirm a policy, even before the first turn.
       result = await ctx.callUpstream('thread/resume', {
         ...permission.params,
-        ...(allowed.cwd === undefined ? {} : { cwd: allowed.cwd }),
+        ...(shared || allowed.cwd === undefined ? {} : { cwd: allowed.cwd }),
         ...codexThreadPermissionParams(permission),
         excludeTurns: true,
       })
@@ -408,6 +415,27 @@ async function changeThreadPermission(
   }
   await ctx.publishPermission(threadId, result)
   return result
+}
+
+async function canReuseLoadedThread(
+  ctx: CodexRpcContext,
+  threadId: string,
+  error: unknown,
+  assertCurrent: () => void,
+): Promise<boolean> {
+  if (!(error instanceof RpcError) || isCodexAuthFailure(error)) return false
+  if (error.code === CODEX_THREAD_UNMATERIALIZED) return ctx.threadLifecycle.isDraft(threadId)
+  if (error.code !== 'CODEX_UPSTREAM_ERROR') return false
+  const upstream = readSessionUpstreamFailure(error)
+  const message = upstream === undefined ? error.message : upstream.message
+  if (typeof message !== 'string') return false
+  const alreadyLoaded = /^(?:codex )?thread(?: ([0-9a-f-]{36}))? (?:is )?already loaded\.?$/i.exec(message.trim())
+  if (!alreadyLoaded || (alreadyLoaded[1] !== undefined && alreadyLoaded[1] !== threadId)) return false
+  // thread/read can see a stored thread owned by another process. Only
+  // thread/loaded/list identifies the threads in this App Server's memory.
+  const loaded = await ctx.callUpstream('thread/loaded/list', {}).catch(() => undefined)
+  assertCurrent()
+  return isRecord(loaded) && Array.isArray(loaded.data) && loaded.data.includes(threadId)
 }
 
 async function handleThreadResume(
@@ -430,22 +458,17 @@ async function handleThreadResume(
     }
     return changeThreadPermission(ctx, connectionId, threadId, params, allowedThread, assertCurrent)
   }
-  const permission = codexPermission(params)
+  const shared = ctx.isShared?.() === true
   let result: unknown
   try {
     result = await ctx.callUpstream('thread/resume', {
-      ...permission.params,
-      ...(allowedThread.cwd === undefined ? {} : { cwd: allowedThread.cwd }),
-      ...codexThreadPermissionParams(permission),
+      ...(shared ? { threadId } : params),
+      ...(shared || allowedThread.cwd === undefined ? {} : { cwd: allowedThread.cwd }),
       excludeTurns: true,
     })
   } catch (error) {
     assertCurrent()
-    // App Server rejects thread/resume when this process already has the
-    // thread loaded. Remote callers should be able to resume defensively
-    // before every turn, including immediately after thread/start.
-    if (error instanceof RpcError
-      && (error.code === 'CODEX_UPSTREAM_ERROR' || error.code === CODEX_THREAD_UNMATERIALIZED)) {
+    if (await canReuseLoadedThread(ctx, threadId, error, assertCurrent)) {
       return { thread: allowedThread.thread }
     }
     throw mapAppServerError(error)
@@ -532,6 +555,12 @@ async function handleThreadSimpleMutation(
 
 // --- Turn Mutation handlers ---
 
+const handleDesktopQueue: CodexRpcHandler = async (ctx, connectionId, params, assertCurrent, diagnosticScope) => {
+  const { thread } = await authorizeThread(ctx, connectionId, params.threadId as string, assertCurrent, diagnosticScope)
+  assertCurrent()
+  return enqueueDesktopMessage(ctx, thread, params, assertCurrent)
+}
+
 async function handleTurnStart(
   ctx: CodexRpcContext,
   connectionId: string,
@@ -553,16 +582,19 @@ async function handleTurnStart(
   const claim = ctx.approvalsAndTurns.claimTurn(threadId, connectionId, 'turn/start')
   const finishStart = ctx.threadLifecycle.starting(threadId)
   try {
-    const permission = codexPermission(params)
+    const inherit = ctx.isShared?.() === true && !ctx.threadLifecycle.isDraft(threadId)
+    const permission = inherit ? undefined : codexPermission(params)
     await raceTurnStarting(ctx.turnDiff, `codex:${threadId}`)
     assertCurrent()
     let result: unknown
     try {
-      result = await ctx.callUpstream('turn/start', {
-        ...permission.params,
-        ...(allowedThread.cwd === undefined ? {} : { cwd: allowedThread.cwd }),
-        ...codexTurnPermissionParams(permission, allowedThread.cwd),
-      })
+      result = await ctx.callUpstream('turn/start', permission === undefined
+        ? mapCodexImageInputs({ threadId, input: params.input })
+        : {
+            ...permission.params,
+            ...(allowedThread.cwd === undefined ? {} : { cwd: allowedThread.cwd }),
+            ...codexTurnPermissionParams(permission, allowedThread.cwd),
+          })
     } catch (error) {
       assertCurrent()
       throw error
@@ -575,7 +607,7 @@ async function handleTurnStart(
     ctx.approvalsAndTurns.armTurnWatchdog(threadId)
     ctx.attention?.onSessionRunning(ctx.attentionSessionInfo(threadId))
     ctx.turnDiff?.onTurnStarted(`codex:${threadId}`, startedTurnId)
-    if (params.permissionPreset !== undefined) {
+    if (permission !== undefined && params.permissionPreset !== undefined) {
       await ctx.publishPermission(threadId, codexTurnPermissionParams(permission, allowedThread.cwd))
     }
     return result
@@ -672,6 +704,7 @@ const CODEX_RPC_HANDLERS: Record<AllowedCodexAppMethod, CodexRpcHandler> = {
   'thread/unsubscribe': handleThreadUnsubscribe,
 
   // Turn Mutation
+  'dsh/desktopQueue': handleDesktopQueue,
   'turn/start': handleTurnStart,
   'turn/steer': handleTurnSteer,
   'turn/interrupt': handleTurnInterrupt,

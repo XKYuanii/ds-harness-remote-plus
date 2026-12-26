@@ -42,6 +42,27 @@ MCP stdio 的 command 为 `node`，args 为入口文件绝对路径和 `mcp`。�
 | 消息操作 | `image` 按消息 seq、从零开始的 index 读取原图。`feedback`、`putFeedback`、`deleteFeedback` 管理评分。 |
 | 会话计划 | `schedules`、`createSchedule`、`editSchedule`、`deleteSchedule`、`runSchedule`、`scheduleHistory` 管理投递到当前会话的计划。远端创建新版计划需要接收端也支持嵌套 timing 参数。 |
 
+## 本机 Codex 对话
+
+启用本机 Codex 后端后，AI 可沿用相同的 CLI、MCP 或已启用的本地 HTTP 入口。用 `hostId: "local"` 与 Codex 的 `threadId` 指定目标。无需切换桌面工作区，也无需在调用里传账号或凭据。
+
+| 操作 | 参数 | 结果 |
+| --- | --- | --- |
+| `codexSearch` | hostId，可选 query、cursor | 按最近更新排序的会话，包含 threadId、标题、项目、工作目录与状态 |
+| `codexRead` | hostId、threadId，可选 cursor | 用户与助手的可见文字、附件类型和状态。用 nextCursor 继续向前翻页，部分页面可能只有工具或推理记录，返回空消息 |
+| `codexQueue` | hostId、threadId、text、operationId | 将原文放入本机 Codex 已保存的普通主对话队列，保留桌面端的模型和工具选择 |
+
+```powershell
+@{op='codexSearch';hostId='local';query='Test'} | ConvertTo-Json | node $entry call
+$threadId = '<从搜索结果取目标 threadId>'
+@{op='codexRead';hostId='local';threadId=$threadId} | ConvertTo-Json | node $entry call
+$opId = [guid]::NewGuid().ToString('N')
+@{op='codexQueue';hostId='local';threadId=$threadId;operationId=$opId;text='继续上一步'} | ConvertTo-Json | node $entry call
+@{op='receipt';hostId='local';operationId=$opId} | ConvertTo-Json | node $entry call
+```
+
+回执为 `accepted` 并带 `queueId` 时，表示 Codex 已接收排队消息。对话加载并可继续时由 Codex 消费，已中断的任务可能需要在桌面端继续。处理结果用 `codexRead` 核对。同一宿主进程内相同操作 ID 只提交一次。遇到 `unknown` 或重启后回执丢失，请先核对 Codex 会话和队列。MCP 工具名为 `dsh_codexSearch`、`dsh_codexRead` 和 `dsh_codexQueue`。
+
 ## 基础操作
 
 下表的“目标”指完整的 `hostId`、`workspaceId`、`sessionId` 三元组，或单独的 `binding`。不混用两种指定方式。
