@@ -1248,6 +1248,9 @@ function UserRowResend({ item, status }: { item: ChatMessage; status: string }) 
   const { colors } = useTheme()
   const styles = useThemedStyles(createStyles)
   const hasBusyAction = useAppStore(state => state.busyAction !== undefined)
+  if (item.sendState === 'unconfirmed' && item.codexDelivery?.mode === 'steer') {
+    return <Text style={[styles.resendText, styles.resendTextFailed]}>{zhCN.errors.CODEX_STEER_UNCONFIRMED}</Text>
+  }
   const missingImages = (item.images?.length ?? 0) > 0 && (item.promptImages?.length ?? 0) === 0
   const disabled = hasBusyAction || missingImages
   const retry = () => {

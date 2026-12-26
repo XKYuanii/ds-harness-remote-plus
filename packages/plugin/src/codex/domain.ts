@@ -31,10 +31,12 @@ import {
 import { setBoundedLru } from '../attention-tracker/helpers.js'
 import { codexBinaryCandidates, codexBinaryCandidatesAsync } from './binary-discovery.js'
 import { CodexAuthDrift } from './auth-drift.js'
-import { CodexContinuity } from './continuity.js'
+import { CodexContinuity, requiresDesktop } from './continuity.js'
 import { createDaemonClient } from './daemon-client.js'
 import { CodexDesktopObserver } from './desktop-observer.js'
 import { unconfirmedQueueWrite } from './desktop-queue.js'
+import { unconfirmedSteer } from './desktop-steer.js'
+import { liveDesktopTurn } from './desktop-writer.js'
 import { CodexFrameBuffer, MAX_BUFFERED_CODEX_FRAMES } from './frame-buffer.js'
 import { CodexHistoryReader } from './history-reader.js'
 import { codexThreadGoal, parseCodexCall, threadIdFromParams } from './method-policy.js'
@@ -118,6 +120,7 @@ export class CodexRemoteDomain {
     this.continuity = new CodexContinuity(() => this.config.connection ?? 'auto', new CodexDesktopObserver({
       hasSubscriber: id => this.isAvailable() && this.hasSubscriber(id),
       authorize: id => this.workspaceAuthority.readKnownThread(id),
+      liveTurn: (id, candidate) => requiresDesktop(this.config.connection) ? liveDesktopTurn(id, candidate) : Promise.resolve(undefined),
       call: (method, params) => callUpstream(method, params, 5_000),
       publish: (id, frame) => this.publishToThread(id, frame),
     }))
@@ -132,7 +135,7 @@ export class CodexRemoteDomain {
         || this.approvalsAndTurns.hasPendingApprovalForThread(threadId),
       async threadId => {
         // A desktop-only viewer never resumed the writer. Drop local state only.
-        if (this.config.connection === 'desktop-active') return { status: 'notLoaded' }
+        if (requiresDesktop(this.config.connection)) return { status: 'notLoaded' }
         const result = await this.callUpstream('thread/unsubscribe', { threadId })
         // Other clients can keep a shared thread loaded indefinitely. Our
         // subscription ended; do not wait for a global thread/closed.
@@ -170,7 +173,7 @@ export class CodexRemoteDomain {
     })
     this.rpcContext = {
       isShared: () => this.config.connection === 'daemon',
-      requiresActiveDesktop: () => this.config.connection === 'desktop-active',
+      requiresActiveDesktop: () => requiresDesktop(this.config.connection),
       hasPeer: connectionId => this.peers.has(connectionId),
       getPeer: connectionId => this.peers.get(connectionId),
       getPeerDeviceId: connectionId => this.peerDeviceIds.get(connectionId) ?? connectionId,
@@ -290,8 +293,8 @@ export class CodexRemoteDomain {
     const call = parseCodexCall(envelope.method, envelope.params)
     const peer = this.peers.get(connectionId)
     if (this.authRotation) await this.authRotation
-    const desktopDelivery = this.config.connection === 'desktop-active'
-      && (call.method === 'turn/steer' || call.method === 'dsh/desktopQueue')
+    const desktopDelivery = requiresDesktop(this.config.connection)
+      && (call.method === 'turn/steer' || call.method === 'dsh/desktopQueue' || call.method === 'dsh/desktopSteer')
     if (this.authDrift && (desktopDelivery || ['thread/start', 'thread/fork', 'thread/resume', 'turn/start', 'model/list', 'account/read'].includes(call.method))) {
       await this.followHostLogin(call.method)
     }
@@ -306,6 +309,9 @@ export class CodexRemoteDomain {
           assertCurrent()
         } catch (error) {
           if (isRecord(result) && result.queued === true && typeof result.queueId === 'string') throw unconfirmedQueueWrite()
+          if (call.method === 'dsh/desktopSteer' || (call.method === 'turn/steer' && this.config.connection === 'desktop-live')) {
+            throw unconfirmedSteer()
+          }
           throw error
         }
         return result
@@ -340,7 +346,7 @@ export class CodexRemoteDomain {
     const state = await drift.check()
     if (this.authRotation) return this.authRotation
     if (state === 'stable' || drift !== this.authDrift || !this.isAvailable()) return
-    const viewer = this.config.connection === 'desktop-active'
+    const viewer = requiresDesktop(this.config.connection)
     if (this.activeCalls || this.threadLifecycle.hasUnfinishedWork() || this.approvalsAndTurns.hasUnfinishedWork()
       || this.pendingRequestThreads.size || (!viewer && [...this.threadGoals.values()].some(goal => goal.active))) {
       // This helper only reads and enqueues. Desktop authenticates its own
@@ -388,7 +394,7 @@ export class CodexRemoteDomain {
   releaseThread(threadId: string): Promise<void> {
     if (!this.isAvailable() || this.closed) return Promise.resolve()
     if (this.continuity.detachedWriter(threadId, this.hasSubscriber(threadId))) return Promise.resolve()
-    if (this.config.connection === 'desktop-active') {
+    if (requiresDesktop(this.config.connection)) {
       // Desktop owns its goal, including while our last viewer leaves.
       if (!this.hasSubscriber(threadId)) this.threadGoals.delete(threadId)
       return this.threadLifecycle.release(threadId)

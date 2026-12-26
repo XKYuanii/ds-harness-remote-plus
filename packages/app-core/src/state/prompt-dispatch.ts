@@ -1,5 +1,6 @@
 import { triggerLightHaptic, triggerResultHaptic, triggerSelectionHaptic } from '../ui/haptics'
-import { friendlyError, isRecoverableTransportError, isRpcTimeoutError } from '../lib/errors'
+import { friendlyError, isRecoverableTransportError, isRpcTimeoutError, RemoteApiError } from '../lib/errors'
+import { generateUploadId } from '../screens/chat-files'
 import { parseHandoffMessage } from '../lib/handoff-context'
 import { firstLineSnippet, harnessDisplayName, isHandoffRawText, sanitizeHandoffDisplayTitle } from '../lib/handoff-preview'
 import { isAcpManagedBackend, type AcpManagedBackend } from '../lib/workspace-key'
@@ -294,6 +295,7 @@ export function prepareOptimisticPrompt(
   images: PromptImage[],
   reuseRpcId: string | undefined,
   files: ChatFile[],
+  codexDelivery?: ChatMessage['codexDelivery'],
 ): PreparedOptimisticPrompt {
   const { get, set } = access
   const parsedHandoff = parseHandoffMessage(text)
@@ -325,6 +327,7 @@ export function prepareOptimisticPrompt(
     ...(files.length === 0 ? {} : { files }),
     createdAt: Date.now(),
     requestRpcId,
+    ...(codexDelivery ? { codexDelivery } : {}),
     // Retry material travels with the row (not a module map) so image rows
     // stay resendable across reconnects and cannot leak after cleanup.
     promptImages: images,
@@ -455,13 +458,14 @@ export async function startCodexTurn(
   return undefined
 }
 
-/** Stage 4a: dispatch a prompt over the Codex data plane (`turn/steer` or `thread/resume` + `turn/start`). */
+/** Dispatch explicit queue/steer actions separately from legacy automatic delivery. */
 export async function dispatchCodexPrompt(
   access: SessionAccess,
   session: RemoteSession,
   text: string,
   images: PromptImage[],
   optimisticId: string,
+  delivery?: ChatMessage['codexDelivery'],
 ): Promise<SendMessageResult> {
   const { get, set, runtime } = access
   const client = runtime.connection.requireCodex()
@@ -475,6 +479,24 @@ export async function dispatchCodexPrompt(
     ...(text.length === 0 ? [] : [{ type: 'text' as const, text }]),
     ...images.map(image => ({ type: 'image' as const, mediaType: image.mediaType, data: image.data })),
   ]
+  if (delivery?.mode === 'queue') {
+    const result = record(await client.request('dsh/desktopQueue', {
+      threadId, input: promptInput, clientUserMessageId: generateUploadId(),
+    }))
+    if (!isCodexQueueReceipt(result)) throw new RemoteApiError('CODEX_QUEUE_UNCONFIRMED', zhCN.errors.CODEX_QUEUE_UNCONFIRMED)
+    if (isCurrentTarget()) markCodexDelivery(set, session.sessionId, optimisticId, 'queued')
+    return finishStandardPromptSend(set, 'send', isCurrentTarget)
+  }
+  if (delivery?.mode === 'steer') {
+    // An explicit steer must never take the legacy turn/steer -> queue path.
+    const result = record(await client.request('dsh/desktopSteer', {
+      threadId, expectedTurnId: delivery.expectedTurnId, input: promptInput,
+    }))
+    if (result.turnId !== delivery.expectedTurnId || result.queued === true) {
+      throw new RemoteApiError('CODEX_STEER_UNCONFIRMED', zhCN.errors.CODEX_STEER_UNCONFIRMED)
+    }
+    return finishStandardPromptSend(set, 'steer', isCurrentTarget)
+  }
   const activeTurnId = runtime.activeCodexTimeline?.session.nativeId === threadId
     ? runtime.activeCodexTimeline.activeTurnId
     : undefined
@@ -662,6 +684,8 @@ export function rollbackFailedSend(
 ): 'kept' | 'rejected' {
   const code = session.backend === 'codex' && error instanceof Error && 'code' in error ? error.code : undefined
   const notSubmitted = code === 'CODEX_DESKTOP_REQUIRED' || code === 'CODEX_DESKTOP_CHECK_BUSY'
+    || code === 'CODEX_STEER_UNAVAILABLE' || code === 'CODEX_TURN_CHANGED' || code === 'CODEX_TURN_OWNED'
+    || code === 'METHOD_NOT_ALLOWED' || code === 'CODEX_THREAD_NOT_ALLOWED'
   // A fresh submission came from the composer. On retry the row itself is
   // the only copy of the user's input, so never remove it on rejection.
   if (notSubmitted && retry === undefined && get().selectedSession?.sessionId === session.sessionId) {
@@ -680,8 +704,8 @@ export function rollbackFailedSend(
   // "message vanished / reappears after reload" mismatch; timeout/transport
   // errors leave the outcome unknown and must never be judged by timers.
   // Rejecting a retry cannot settle the original, unacknowledged request.
-  const unconfirmed = code === 'CODEX_QUEUE_UNCONFIRMED' || retry?.sendState === 'unconfirmed'
-    || (!notSubmitted && (isRpcTimeoutError(error) || isRecoverableTransportError(error)))
+  const unconfirmed = code === 'CODEX_QUEUE_UNCONFIRMED' || code === 'CODEX_STEER_UNCONFIRMED' || retry?.sendState === 'unconfirmed'
+    || (!notSubmitted && (code === 'RPC_TIMEOUT' || isRpcTimeoutError(error) || isRecoverableTransportError(error)))
   const sendState = unconfirmed ? 'unconfirmed' : 'failed'
   const sendError = notSubmitted && retry?.sendState === 'unconfirmed'
     ? `${friendlyError(error)} ${zhCN.errors.CODEX_QUEUE_UNCONFIRMED}`
@@ -694,7 +718,10 @@ export function rollbackFailedSend(
       [session.sessionId]: (state.messages[session.sessionId] ?? []).map(item =>
         item.id === optimisticId && item.kind === 'message'
           && item.queuedAdopted !== true && item.sendState !== 'canceled'
-          ? { ...item, sendState, sendError }
+          ? {
+              ...item, sendState,
+              sendError: unconfirmed && item.codexDelivery?.mode === 'steer' ? zhCN.errors.CODEX_STEER_UNCONFIRMED : sendError,
+            }
           : item),
     },
     // Only a deterministic failure may claim the agent is idle again; an

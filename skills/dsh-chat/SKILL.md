@@ -1,6 +1,6 @@
 ---
 name: dsh-chat
-description: 在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Remote）的工作区、对话、原生队列、模型、子代理、目标和计划。通过 Remote Plus 搜索本机 Codex 对话、读取消息和排队发送原文，支持跨 AI 协作。
+description: 在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Remote）的工作区、对话、原生队列、模型、子代理、目标和计划。通过 Remote Plus 搜索本机 Codex 对话、读取消息、插话和排队发送原文，支持跨 AI 协作。
 ---
 
 # DSH 后台会话
@@ -11,7 +11,9 @@ description: 在本机或已配对设备上控制 DeepSeek Harness（DSH、DS Re
 
 指定 Codex 时，用 `hostId: "local"` 和 Codex 的 `threadId`。先用 `codexSearch` 按 query 查找，结合项目路径与标题确认目标。用 `codexRead` 读取可见消息。两者均可用 nextCursor 分页。
 
-需要投递时，用 `codexQueue` 传 threadId、原文 text 和新 operationId。该入口支持已保存的普通主对话和纯文本。返回 accepted 加 queueId 代表已加入原生队列。未加载或已中断的对话可能需要在电脑上打开或继续。按同一 operationId 查 `receipt`，通过 `codexRead` 核对入档和回复。未确认时核对队列，避免重复投递。
+需要在 Codex 当前轮插话时，先用 `codexRead` 获取 activeTurnId，再用 `codexSteer` 传 hostId=local、threadId、expectedTurnId=activeTurnId、原文 text 和新 operationId。回执中的 turnId 应与目标一致。轮次已变或未确认时查原对话和 receipt，不自动重发或改排队。
+
+需要排队时，用 `codexQueue` 传 threadId、原文 text 和新 operationId。该入口支持已保存的普通主对话和纯文本。返回 accepted 加 queueId 代表已加入原生队列。未加载或已中断的对话可能需要在电脑上打开或继续。按同一 operationId 查 `receipt`，通过 `codexRead` 核对入档和回复。未确认时核对队列，避免重复投递。
 
 Windows 主机选用“仅桌面已打开的对话”时，投递前要求原对话由 Codex 桌面持有。`CODEX_DESKTOP_REQUIRED` 和 `CODEX_DESKTOP_CHECK_BUSY` 表示未提交。`CODEX_QUEUE_UNCONFIRMED` 表示可能已提交，先核对原回执和历史。自然语言的工具或目标要求按原文交给该对话。
 

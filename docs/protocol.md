@@ -1666,7 +1666,7 @@ Android Client 可在相同 capability 探测后直接消费该 `codex.app.*` ca
 
 `codex.app.call` envelope 为 `{ "method": string, "params": unknown }`，但它不是通用 JSON-RPC
 代理。Host 编译期 allowlist 仅包含 `account/read`、`model/list`、`project/list`、`project/create`、`project/update`、`project/move`、`project/delete`、`thread/list`、
-`thread/read`、`dsh/sessionHistory`、`dsh/sessionAttachment`、`dsh/directoryList`、`dsh/desktopQueue`、`thread/start`、`thread/resume`、`thread/fork`、
+`thread/read`、`dsh/sessionHistory`、`dsh/sessionAttachment`、`dsh/directoryList`、`dsh/desktopQueue`、`dsh/desktopSteer`、`thread/start`、`thread/resume`、`thread/fork`、
 `thread/name/set`、`thread/goal/get|set|clear`、`thread/archive`、`thread/unarchive`、`thread/unsubscribe`、`turn/start`、
 `turn/steer` 与 `turn/interrupt`，且每个 params 都必须通过严格 schema。`thread/delete`、
 `thread/shellCommand`、`thread/inject_items`、`thread/rollback`、background terminal、
@@ -1798,6 +1798,8 @@ resume；如果 App Server 因 Thread 已在本进程加载而拒绝重复 resum
 
 外部写入进程明确占用时，auto 模式可返回 `delivery: "desktopQueue"`。随后同连接、同线程的一次
 `turn/start` 进入原生队列，返回 `{queued:true, queueId}`。收到真实 `turn/started` 才代表执行开始。
+`dsh/desktopSteer` 只接受 threadId、expectedTurnId 与文本或图片 input。复核工作区和已保存主对话后，只向持有当前轮次的原进程提交一次。回执须含相同 turnId。轮次不符返回 `CODEX_TURN_CHANGED`，无法连接原进程返回 `CODEX_STEER_UNAVAILABLE`，投递结果不明返回 `CODEX_STEER_UNCONFIRMED`。不自动重放或排队。Windows 的 `desktop-live` 在只读 resume 返回 `liveSteer: true`，兼容旧端忙时的 `turn/steer`。显式插话和排队彼此独立。
+
 `dsh/desktopQueue` 只接受 threadId、文本或图片 input 与 UUID clientUserMessageId。每次写入前复核工作区、
 保存状态及未归档主线程，校验上游回执 ID。插话与停止不走此路径。观察已有线程时仅从获授权的近期轮次
 投影新增可见文字与状态，不复制工具结果或历史数据库。

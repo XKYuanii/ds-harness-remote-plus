@@ -25,6 +25,19 @@ Android 会话界面：
 虚拟 Workspace 和 Session 只存在于内存展示层。退出 Codex 模式、切换 Host 或断开连接时，对应
 展示状态、订阅和审批状态都必须销毁。
 
+## 在 Windows 桌面正在处理的任务中插话
+
+1. 在运行 Codex 的 Windows 主机安装 Remote Plus ai.6。把交付包中的 `Start-CodexDesktop.ps1` 和 `DshCodexAdapter.cs` 放在同一目录。源码仓库里两者位于 `extras/codex-desktop`。
+2. 保存工作并正常退出 Codex。在该目录用普通权限的 Windows PowerShell 运行 `.\Start-CodexDesktop.ps1`。脚本编译本机适配器，并为这次启动指定它。保留官方应用、用户设置和登录状态。已有自定义 CLI 或 WebSocket 时脚本会停止。
+3. 在 DSH Remote 设置 → 更多 Coding Agent → CodeX 中开启后端，选择“桌面对话，忙时插话（需 Windows 启动器）”。只在空闲时切换。两边使用同一个 Windows 用户及 Codex 主目录。
+4. 在电脑打开已保存的普通主对话。任务运行时，在更新过的手机端选择“插话”补充本轮要求，或选“排队”留到下一轮。旧手机需要已取得运行中的轮次编号并发送 `turn/steer` 才会插话。普通发送依旧排队。安装主机插件不会更新手机界面。
+5. 轮次已变时重新查看对话。未收到明确回执时先核对对话，消息可能已提交。明确插话失败不会自动改为排队。
+6. 要恢复原启动方式，待任务空闲，切回原连接选项，正常退出 Codex 后用原快捷方式打开。可选组件保存在用户目录的 `.dsh/codex-desktop`。
+
+该功能为实验性。启动器仅在本次启动指定 `CODEX_CLI_PATH`，由原生服务执行任务。适配器通过当前 Windows 用户和会话的本地命名管道查询轮次、提交插话，不开放网络端口。该用户的本机程序也可连接此管道。仅使用可信的启动器和本机程序。旧的独立 daemon 不能直接插入 Windows 桌面私有进程的任务。
+
+已用官方服务和本地模拟模型验证同轮中文插话、拒绝过期轮次、原端工具处理与完成回读。尚未验证真实桌面应用启动及手机端到端操作。指定 CLI 可能改变桌面版辅助程序的解析方式，实际浏览器、目标模式及权限行为需在安装后核对。
+
 ## 用手机把任务交给已打开的 Windows 桌面对话
 
 1. 在运行 Codex 的电脑上，打开 Remote 设置 → 更多 Coding Agent → CodeX。开启该后端，将“Codex 连接方式”设为“仅桌面已打开的对话（Windows）”。切换会重新连接 Remote 的 Codex 后端，建议在空闲时操作。
@@ -144,7 +157,8 @@ ds-harness-remote:
 | `codex.connection` | 处理方式 |
 | --- | --- |
 | `auto` | 默认。普通发送优先尝试恢复。桌面已有写入进程时使用原生队列，其余由 Remote 运行。 |
-| `desktop-active` | 仅 Windows。投递前核对已保存主对话由桌面端持有。普通发送和忙时追加均排队，无法确认时拒绝提交。 |
+| `desktop-live` | Windows 启动器模式。忙时将旧端的 `turn/steer` 作为本轮插话，普通发送仍排队。 |
+| `desktop-active` | 仅 Windows。投递前核对已保存主对话由桌面端持有。普通发送和旧端忙时追加均排队，显式插话需要启动器，无法确认时拒绝提交。 |
 | `desktop` | 已保存对话的普通消息直接入队，适合固定使用桌面工具。电脑必须加载目标对话才可执行。新建的空白对话首轮仍由 Remote 创建和处理。 |
 | `dedicated` | 保留原先的独立进程和订阅占用规则。遇到其他写入进程时报告忙。 |
 | `daemon` | 实验性。只通过官方 `app-server proxy` 连接已运行的本机服务。桌面也必须连接同一服务才共享实时状态。插件不负责启动或切换桌面端的服务。 |
@@ -153,7 +167,7 @@ ds-harness-remote:
 Codex 进程，并核对当前授权。活动任务和未保存草稿不会被强制中断。仅使用系统钥匙串的环境可能在一次
 授权失败后才能识别切换。登录过期仍需在主机重新登录。不会传输登录凭据、把账号写进配对或重放失败的消息。
 
-同机其他 AI 可用 [AI 通信接口](../packages/plugin/AI-BRIDGE.zh.md#本机-codex-对话) 搜索、读回和排队发送普通文本。
+同机其他 AI 可用 [AI 通信接口](../packages/plugin/AI-BRIDGE.zh.md#本机-codex-对话) 搜索、读回、排队或插话发送普通文本。
 
 `binary` 必须指向支持 `codex app-server` 的 Codex CLI。在 macOS 保持默认 `codex` 时，Plugin 会先
 尝试当前 ChatGPT App 内置的 Codex，再回退到 `PATH`。Windows 先检查用户目录中的 Codex 构建，再查询当前用户注册的 Microsoft Store 包，最后尝试 `PATH`。显式配置的 binary 始终原样使用。

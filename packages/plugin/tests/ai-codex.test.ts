@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { runScenarios } from '../../../scripts/test-scenarios.mjs'
 import { AiBridge } from '../src/ai-bridge.js'
 import type { LocalCodex } from '../src/ai-codex.js'
 import { paginateCodexNativeHistory, projectCodexNativeHistory } from '../src/codex/virtual-history.js'
@@ -9,6 +10,7 @@ const target = { ...local, threadId: 'thread' }
 const operationId = 'abcdef0123456789abcdef0123456789'
 const text = ' 🌱  原文\r\n第二行\n  '
 const queue = { op: 'codexQueue', ...target, operationId, text }
+const steer = { ...queue, op: 'codexSteer', expectedTurnId: 'running' }
 const receipt = { op: 'receipt', ...local, operationId }
 
 function fixture(codex: LocalCodex) {
@@ -44,6 +46,7 @@ describe('local Codex AI operations', () => {
     expect(found).toMatchObject({ threads: [{ threadId: 'thread', title: 'Test' }], nextCursor: 'next' })
     const page = await call({ op: 'codexRead', ...target }) as { nextCursor: string }
     expect(page).toMatchObject({ status: 'notLoaded', messages: [{ role: 'assistant', text: 'Hello' }] })
+    expect(page).not.toHaveProperty('activeTurnId')
     expect(page.nextCursor).toBeTruthy()
     const hidden = await call({ op: 'codexRead', ...target, cursor: page.nextCursor }) as { nextCursor: string }
     expect(hidden).toMatchObject({ messages: [] })
@@ -51,6 +54,51 @@ describe('local Codex AI operations', () => {
     const older = await call({ op: 'codexRead', ...target, cursor: hidden.nextCursor })
     expect(JSON.stringify([found, page, hidden, older])).not.toContain('private')
     expect(older).toMatchObject({ messages: [{ role: 'user', text: 'Hi' }] })
+  })
+
+  it('reads the active turn and steers only that turn once, without changing text or queueing', async () => {
+    const backend = vi.fn<LocalCodex>(async ({ method }) => {
+      if (method === 'thread/read') return { thread: { id: target.threadId, source: 'vscode' } }
+      if (method === 'dsh/sessionHistory') return {
+        header: { id: 'codex:thread' }, cursor: 1, activeTurnId: 'running', records: [], hasMore: false,
+      }
+      return { turnId: 'running' }
+    })
+    const call = fixture(backend)
+    const page = await call({ op: 'codexRead', ...target }) as { activeTurnId: string }
+    expect(page).toMatchObject({ status: 'active', activeTurnId: 'running' })
+    const result = await Promise.all([call(steer), call(steer)])
+    expect(result[0]).toEqual({ ...target, op: 'codexSteer', operationId, status: 'accepted', turnId: page.activeTurnId })
+    expect(result[1]).toEqual(result[0])
+    expect(await call(receipt)).toEqual(result[0])
+    await expect(call({ ...steer, expectedTurnId: 'changed' })).rejects.toThrow('OPERATION_CONFLICT')
+    await expect(call(queue)).rejects.toThrow('OPERATION_CONFLICT')
+    expect(backend.mock.calls.slice(2)).toEqual([[{ method: 'dsh/desktopSteer', params: {
+      threadId: target.threadId, expectedTurnId: page.activeTurnId, input: [{ type: 'text', text }],
+    } }]])
+  })
+
+  it('keeps a single steering receipt on refusal or uncertainty without a queue fallback', async () => {
+    await runScenarios([
+      { code: 'CODEX_STEER_UNAVAILABLE', status: 'rejected' }, { code: 'CODEX_TURN_CHANGED', status: 'rejected' },
+      { code: 'CODEX_STEER_UNCONFIRMED', status: 'unknown' }, { code: 'CODEX_UNAVAILABLE', status: 'unknown' },
+      { code: 'wrong-turn', status: 'unknown' },
+    ].map(({ code, status }) => ({
+      name: code,
+      async run() {
+        const backend = vi.fn<LocalCodex>(async () => {
+          if (code === 'wrong-turn') return { turnId: 'other' }
+          throw new RpcError(code, 'private failure')
+        })
+        const call = fixture(backend)
+        const result = await call(steer)
+        expect(result).toEqual({ ...target, op: 'codexSteer', operationId, status,
+          reason: status === 'rejected' ? code : 'CODEX_STEER_UNCONFIRMED' })
+        expect(await call(receipt)).toEqual(result)
+        expect(await call(steer)).toEqual(result)
+        expect(backend).toHaveBeenCalledOnce()
+      },
+    })))
   })
 
   it('submits one exact queue operation and uses the same receipt across concurrent callers', async () => {
@@ -89,6 +137,9 @@ describe('local Codex AI operations', () => {
     const call = fixture(backend)
     await expect(call({ ...queue, hostId: 'remote' })).rejects.toThrow('INVALID_REQUEST')
     await expect(call({ ...queue, method: 'turn/start' })).rejects.toThrow('INVALID_REQUEST')
+    await expect(call({ ...steer, expectedTurnId: undefined })).rejects.toThrow('INVALID_REQUEST')
+    await expect(call({ ...steer, hostId: 'remote' })).rejects.toThrow('INVALID_REQUEST')
+    await expect(call({ ...steer, expectedTurnId: '  ' })).rejects.toThrow('INVALID_REQUEST')
     await expect(call({ op: 'codexRead', ...target, cursor: '5:50' })).rejects.toThrow('INVALID_CURSOR')
     expect(backend).not.toHaveBeenCalled()
     await expect(call({ op: 'codexRead', ...target })).rejects.toMatchObject({ code: 'CODEX_THREAD_NOT_ALLOWED' })

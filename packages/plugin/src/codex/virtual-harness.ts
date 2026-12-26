@@ -796,6 +796,8 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
     let selectedPermission = this.permissionSelection(sessionId)
     let queued: { queued: true; queueId: string } | undefined
     let activeDesktop = false
+    let liveSteer = false
+    const requestedTurn = request.mode === 'steer' ? this.activeTurnId(threadId) : undefined
     const isFreshBlankThread = this.blankThreads.has(threadId) || this.pendingThreads.has(threadId)
     if (!isFreshBlankThread) {
       const resumeResult = await this.client.request('thread/resume', {
@@ -803,6 +805,7 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
         model: selection.model,
       }, signal)
       activeDesktop = isRecord(resumeResult) && resumeResult.delivery === 'desktopQueue' && resumeResult.activeDesktop === true
+      liveSteer = activeDesktop && isRecord(resumeResult) && resumeResult.liveSteer === true && request.mode === 'steer'
       const serverPreset = codexPermissionPresetFromResponse(resumeResult)
       if (selectedPermission === undefined && serverPreset !== undefined) {
         selectedPermission = serverPreset
@@ -816,7 +819,16 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
     let result: unknown
     // The desktop can be busy before its current turn ID reaches this client.
     // Explicit queue delivery never requires steering or claiming that turn.
-    if (activeDesktop) {
+    if (liveSteer) {
+      if (!requestedTurn || requestedTurn !== this.activeTurnId(threadId)) {
+        return fail('CODEX_TURN_CHANGED', 'The running task changed. No message was sent.')
+      }
+      for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId)
+      result = await this.client.request('dsh/desktopSteer', { threadId, expectedTurnId: requestedTurn, input }, signal)
+      if (!isRecord(result) || result.turnId !== requestedTurn || result.queued === true) {
+        return fail('CODEX_STEER_UNCONFIRMED', 'Check the running conversation before sending again.')
+      }
+    } else if (activeDesktop) {
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId)
       result = await this.client.request('dsh/desktopQueue', { threadId, input, clientUserMessageId: randomUUID() }, signal)
     } else if (mode === 'turn/steer') {
@@ -838,7 +850,7 @@ export class CodexVirtualHarness implements RemoteTypertGatewayTarget {
     if (isRecord(result) && result.queued === true && typeof result.queueId === 'string') {
       queued = { queued: true, queueId: result.queueId }
       if (!activeDesktop) this.pendingRequestIds.delete(sessionId)
-    } else if (activeDesktop) {
+    } else if (activeDesktop && !liveSteer) {
       return fail('CODEX_QUEUE_UNCONFIRMED', 'Check the Codex queue before sending again.')
     }
     this.blankThreads.delete(threadId)

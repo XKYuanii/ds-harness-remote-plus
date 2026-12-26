@@ -22,13 +22,12 @@ function allowsQueue(thread: Record<string, unknown>, threadId: string): boolean
 
 // A read can return archived threads and live drafts. An indexed non-archived
 // lookup verifies the exact persisted target without ever resuming its writer.
-export async function enqueueDesktopMessage(
+export async function requireSavedRoot(
   ctx: CodexRpcContext,
   thread: Record<string, unknown>,
-  params: Record<string, unknown>,
+  threadId: string,
   assertCurrent: () => void,
-): Promise<{ queued: true; queueId: string }> {
-  const threadId = params.threadId as string
+): Promise<void> {
   const unavailable = () => new RpcError('CODEX_THREAD_NOT_ALLOWED', 'Select a saved, unarchived Codex root thread.')
   if (!allowsQueue(thread, threadId) || ctx.threadLifecycle.isDraft(threadId)) throw unavailable()
   const page = await ctx.callUpstream('thread/list', {
@@ -47,6 +46,17 @@ export async function enqueueDesktopMessage(
     await ctx.workspaceAuthority.assertResultThreadAllowed({ thread: saved })
     assertCurrent()
   }
+}
+
+export async function enqueueDesktopMessage(
+  ctx: CodexRpcContext,
+  thread: Record<string, unknown>,
+  params: Record<string, unknown>,
+  assertCurrent: () => void,
+): Promise<{ queued: true; queueId: string }> {
+  const threadId = params.threadId as string
+  await requireSavedRoot(ctx, thread, threadId, assertCurrent)
+  assertCurrent()
   const { clientUserMessageId, input } = params
   const submission = mapCodexImageInputs({ threadId, input, clientUserMessageId })
   if (ctx.requiresActiveDesktop()) {

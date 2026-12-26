@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { uuidV7 } from './ids.js'
 import { id, obj, operationId, type Action, type ActionContext } from './ai-action.js'
 import { actions } from './ai-registry.js'
-import { codexQueue, codexRead, codexSearch, type LocalCodex, readCodex, searchCodex } from './ai-codex.js'
+import { codexQueue, codexRead, codexSearch, codexSteer, type LocalCodex, readCodex, searchCodex } from './ai-codex.js'
 import { interactionPeerOps } from './ai-interactions.js'
 import { first, historyRecords, ObservedState, summary, workspaceRows, workspaceSessions, type SessionRow } from './remote-session-tools.js'
 import type { RemoteTypertGatewayTarget as Gateway } from './typert-gateway-contract.js'
@@ -39,7 +39,7 @@ const schema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('status'), ...target }),
   z.strictObject({ op: z.literal('wait'), ...target, timeoutMs: z.number().int().min(0).max(60000).default(30000) }),
   z.strictObject({ op: z.literal('receipt'), ...host, operationId }),
-  codexSearch, codexRead, codexQueue,
+  codexSearch, codexRead, codexQueue, codexSteer,
   send,
 ])
 type Send = z.output<typeof send>
@@ -47,6 +47,7 @@ type Receipt = Pick<Send, 'operationId' | 'hostId'> & Partial<Pick<Send, 'worksp
   op?: string
   requestId?: string
   threadId?: string
+  turnId?: string
   queueId?: string
   result?: unknown
   createdSessionId?: string
@@ -209,16 +210,17 @@ export class AiBridge {
       return { ...entry.receipt }
     }
     if (args.op === 'send') return this.submit(args, signal)
-    if (args.op === 'codexSearch' || args.op === 'codexRead' || args.op === 'codexQueue') {
+    if (args.op === 'codexSearch' || args.op === 'codexRead' || args.op === 'codexQueue' || args.op === 'codexSteer') {
       const call = this.access.codex
       if (!call) throw failure('CODEX_UNAVAILABLE')
       if (args.op === 'codexSearch') return searchCodex(call, args)
       if (args.op === 'codexRead') {
         const bounds = args.cursor === undefined ? {} : historyBounds(args.cursor)
-        const { page, status } = await readCodex(call, signal, args.threadId, bounds)
-        return { threadId: args.threadId, ...visibleHistory(page, status, bounds.throughSeq ?? page.cursor) }
+        const { page, status, activeTurnId } = await readCodex(call, signal, args.threadId, bounds)
+        return { threadId: args.threadId, ...(activeTurnId && { activeTurnId }),
+          ...visibleHistory(page, status, bounds.throughSeq ?? page.cursor) }
       }
-      return this.queueCodex(call, args, signal)
+      return this.submitCodex(call, args, signal)
     }
     return this.access.withGateway(args.hostId, signal, async (g, active): Promise<unknown> => {
       if (args.op === 'workspaces') {
@@ -328,15 +330,26 @@ export class AiBridge {
     return entry.pending
   }
 
-  private queueCodex(call: LocalCodex, args: z.output<typeof codexQueue>, signal: AbortSignal): Promise<Receipt> {
+  private submitCodex(call: LocalCodex, args: z.output<typeof codexQueue | typeof codexSteer>, signal: AbortSignal): Promise<Receipt> {
     const { op, hostId, operationId, threadId, text } = args
-    const receipt: Receipt = { op, hostId, operationId, threadId, status: 'pending', requestId: uuidV7() }
+    const receipt: Receipt = { op, hostId, operationId, threadId, status: 'pending',
+      ...(op === 'codexQueue' && { requestId: uuidV7() }) }
     return this.once(args, receipt, async () => {
       try {
         signal.throwIfAborted()
         receipt.status = 'unknown'
+        const input = [{ type: 'text', text }]
+        if (args.op === 'codexSteer') {
+          const { expectedTurnId } = args
+          const result = obj(await call({ method: 'dsh/desktopSteer', params: { threadId, input, expectedTurnId } }))
+            if (result.turnId === expectedTurnId && result.queued !== true) {
+            receipt.turnId = expectedTurnId
+            receipt.status = 'accepted'
+          } else receipt.reason = 'CODEX_STEER_UNCONFIRMED'
+          return
+        }
         const result = obj(await call({ method: 'dsh/desktopQueue', params: {
-          threadId, input: [{ type: 'text', text }], clientUserMessageId: receipt.requestId,
+          threadId, input, clientUserMessageId: receipt.requestId,
         } }))
         if (result.queued === true && id.safeParse(result.queueId).success) {
           receipt.queueId = result.queueId as string
@@ -349,7 +362,9 @@ export class AiBridge {
         // Without a definite refusal keep unknown, never submit a second time.
         if (receipt.status === 'pending' || code === 'CODEX_THREAD_NOT_ALLOWED' || code === 'CODEX_PATH_NOT_ALLOWED'
           || code === 'CODEX_DESKTOP_REQUIRED' || code === 'CODEX_DESKTOP_CHECK_BUSY'
+          || (op === 'codexSteer' && (code === 'CODEX_STEER_UNAVAILABLE' || code === 'CODEX_TURN_CHANGED' || code === 'CODEX_TURN_OWNED'))
           || code === 'METHOD_NOT_ALLOWED') receipt.status = 'rejected'
+        if (op === 'codexSteer' && receipt.status === 'unknown') receipt.reason = 'CODEX_STEER_UNCONFIRMED'
       }
     })
   }

@@ -10,14 +10,27 @@ function harness(...turns: unknown[]) {
   const authorize = vi.fn(async (id: string): Promise<unknown> => ({ thread: { id } }))
   const call = vi.fn(async (): Promise<unknown> => ({ data: turns }))
   const publish = vi.fn(async (_id: string, _frame: { method: string; params: unknown }) => undefined)
-  const observer = new CodexDesktopObserver({ hasSubscriber, authorize, call, publish })
+  const liveTurn = vi.fn(async (): Promise<string | null | undefined> => undefined)
+  const observer = new CodexDesktopObserver({ hasSubscriber, authorize, call, publish, liveTurn })
   const frames = () => publish.mock.calls.map(([, frame]) => frame)
-  return { observer, hasSubscriber, authorize, call, publish, frames }
+  return { liveTurn, observer, hasSubscriber, authorize, call, publish, frames }
 }
 
 describe('Codex desktop history observer', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
+
+  it('keeps the verified desktop turn running through a missed probe and ends it once', async () => {
+    const h = harness(turn('a', 'interrupted'))
+    h.liveTurn.mockResolvedValueOnce('a').mockResolvedValueOnce(null)
+    await h.observer.watch('t')
+    await tick()
+    expect(h.frames()).toEqual([])
+    await tick()
+    await tick()
+    expect(h.frames().map(frame => frame.method)).toEqual(['turn/completed'])
+    h.observer.reset()
+  })
 
   it('baselines a running turn, then reports only new messages and the actual ending', async () => {
     const previous = agent('old')

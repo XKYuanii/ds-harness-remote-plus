@@ -4,7 +4,7 @@ import { strings as zhCN } from '../locales/i18n'
 import { codexGoalFrame, codexThreadId, readCodexHistoryPage } from '../services/codex'
 import { cursorNativeId } from '../services/cursor'
 import { isAcpManagedBackend } from '../lib/workspace-key'
-import type { RemoteSession } from '../types'
+import type { ChatMessage, RemoteSession } from '../types'
 import { acpClientForBackend } from './acp-backend-helpers'
 import { findQuestion, inboxQueuedItems, mapApprovalOutcome, mapQuestionAnswered, removeInboxQueueItem } from './message-helpers'
 import {
@@ -27,24 +27,66 @@ export function createPromptActions(access: SessionAccess): Pick<AppState,
   const { get, set, runtime } = access
   let stopOperation = 0
   let cancelRequested: AppState['pendingHarnessCommand']
-  const isCurrentHapticTarget = (sessionId: string, connectionGeneration: number, sessionLoadGeneration: number) =>
+  const isCurrentTarget = (sessionId: string, connectionGeneration: number, sessionLoadGeneration: number) =>
     runtime.connectionGeneration === connectionGeneration
     && runtime.sessionLoadGeneration === sessionLoadGeneration
     && get().selectedSession?.sessionId === sessionId
   return {
-    async sendMessage(input, images = [], reuseRpcId, files = []) {
+    async sendMessage(input, images = [], reuseRpcId, files = [], codexAction, expectedTurnId) {
       const target = validateSendPreconditions(access, input, images, files)
       if (target === undefined) return 'rejected'
       const { session, text } = target
+      if (codexAction && session.backend !== 'codex') return 'rejected'
       const commandPromise = tryDispatchSlashCommand(access, session, text, images, files)
       if (commandPromise !== undefined) return await commandPromise
       const retry = session.backend === 'codex' && reuseRpcId !== undefined
         ? get().messages[session.sessionId]?.find(item => item.kind === 'message' && item.requestRpcId === reuseRpcId)
         : undefined
-      const prepared = prepareOptimisticPrompt(access, session, text, images, reuseRpcId, files)
+      let delivery: ChatMessage['codexDelivery'] = retry?.kind === 'message' ? retry.codexDelivery : undefined
+      // Unlike Harness, native steering has no request identity for deduplication.
+      if (retry?.kind === 'message' && retry.sendState === 'unconfirmed' && delivery?.mode === 'steer') {
+        set({ error: zhCN.errors.CODEX_STEER_UNCONFIRMED })
+        return 'rejected'
+      }
+      if (!delivery && codexAction === 'queue') delivery = { mode: 'queue' }
+      if (delivery?.mode === 'steer' || codexAction === 'steer') {
+        const threadId = codexThreadId(session)
+        const sessionGen = runtime.sessionLoadGeneration
+        const connectionGen = runtime.connectionGeneration
+        runtime.flushPendingCodexFrames()
+        const active = () => runtime.activeCodexTimeline?.session.nativeId === threadId
+          ? runtime.activeCodexTimeline.activeTurnId : undefined
+        let turnId = active()
+        // A desktop turn can already be active at the observer's first snapshot.
+        // Read once when needed and never redirect a retry to a different turn.
+        if (turnId === undefined && session.running) {
+          try {
+            turnId = (await readCodexHistoryPage(runtime.connection.requireCodex(), threadId, undefined, 1)).activeTurnId
+          } catch {
+            if (isCurrentTarget(session.sessionId, connectionGen, sessionGen)) set({ error: zhCN.errors.CODEX_STEER_UNAVAILABLE })
+            return 'rejected'
+          }
+          if (!isCurrentTarget(session.sessionId, connectionGen, sessionGen)) return 'rejected'
+          runtime.flushPendingCodexFrames()
+        }
+        if (get().connection.phase !== 'connected' || get().codexReadySessionId !== session.sessionId
+          || !runtime.activeCodexStream || runtime.activeCodexTimeline?.session.nativeId !== threadId) {
+          set({ error: zhCN.errors.CODEX_STEER_UNAVAILABLE })
+          return 'rejected'
+        }
+        const current = active()
+        if (!turnId || (expectedTurnId !== undefined && expectedTurnId !== turnId)
+          || (current !== undefined && current !== turnId) || runtime.isCodexTurnCompleted(threadId, turnId)
+          || (delivery?.mode === 'steer' && delivery.expectedTurnId !== turnId)) {
+          set({ error: zhCN.errors.CODEX_TURN_CHANGED })
+          return 'rejected'
+        }
+        delivery = { mode: 'steer', expectedTurnId: turnId }
+      }
+      const prepared = prepareOptimisticPrompt(access, session, text, images, reuseRpcId, files, delivery)
       try {
         if (session.backend === 'codex') {
-          return await dispatchCodexPrompt(access, session, text, images, prepared.optimistic.id)
+          return await dispatchCodexPrompt(access, session, text, images, prepared.optimistic.id, delivery)
         }
         if (isAcpManagedBackend(session.backend)) {
           return await dispatchAcpPrompt(access, session, session.backend, text, images, prepared)
@@ -280,7 +322,7 @@ export function createPromptActions(access: SessionAccess): Pick<AppState,
           messages: mapApprovalOutcome(state.messages, item.sessionId, itemId, outcome),
           busyAction: undefined,
         }))
-        if (isCurrentHapticTarget(item.sessionId, connectionGeneration, sessionLoadGeneration)) triggerLightHaptic()
+        if (isCurrentTarget(item.sessionId, connectionGeneration, sessionLoadGeneration)) triggerLightHaptic()
       } catch (error) {
         if (isApprovalNotFoundError(error)) {
           set(state => {
@@ -329,7 +371,7 @@ export function createPromptActions(access: SessionAccess): Pick<AppState,
             busyAction: undefined,
           }))
         }
-        if (isCurrentHapticTarget(item.sessionId, connectionGeneration, sessionLoadGeneration)) triggerLightHaptic()
+        if (isCurrentTarget(item.sessionId, connectionGeneration, sessionLoadGeneration)) triggerLightHaptic()
       } catch (error) {
         set({ busyAction: undefined, error: friendlyError(error) })
       }

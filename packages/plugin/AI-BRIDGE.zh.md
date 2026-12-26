@@ -49,8 +49,9 @@ MCP stdio 的 command 为 `node`，args 为入口文件绝对路径和 `mcp`。�
 | 操作 | 参数 | 结果 |
 | --- | --- | --- |
 | `codexSearch` | hostId，可选 query、cursor | 按最近更新排序的会话，包含 threadId、标题、项目、工作目录与状态 |
-| `codexRead` | hostId、threadId，可选 cursor | 用户与助手的可见文字、附件类型和状态。用 nextCursor 继续向前翻页，部分页面可能只有工具或推理记录，返回空消息 |
+| `codexRead` | hostId、threadId，可选 cursor | 用户与助手的可见文字、附件类型和状态。当前轮次可见时返回 activeTurnId。用 nextCursor 继续向前翻页，部分页面可能只有工具或推理记录，返回空消息 |
 | `codexQueue` | hostId、threadId、text、operationId | 将原文放入本机 Codex 已保存的普通主对话队列，保留桌面端的模型和工具选择 |
+| `codexSteer` | hostId、threadId、expectedTurnId、text、operationId | 向指定的正在执行的轮次插话。只发原文，不自动改成排队或新开轮次 |
 
 ```powershell
 @{op='codexSearch';hostId='local';query='Test'} | ConvertTo-Json | node $entry call
@@ -61,7 +62,23 @@ $opId = [guid]::NewGuid().ToString('N')
 @{op='receipt';hostId='local';operationId=$opId} | ConvertTo-Json | node $entry call
 ```
 
-回执为 `accepted` 并带 `queueId` 时，表示 Codex 已接收排队消息。对话加载并可继续时由 Codex 消费，已中断的任务可能需要在桌面端继续。处理结果用 `codexRead` 核对。同一宿主进程内相同操作 ID 只提交一次。遇到 `unknown` 或重启后回执丢失，请先核对 Codex 会话和队列。MCP 工具名为 `dsh_codexSearch`、`dsh_codexRead` 和 `dsh_codexQueue`。
+Windows 私有桌面对话的实时插话需要用配套启动器打开 Codex，并在 Remote 选择 `desktop-live`。详见 codex-remote.md。
+
+回执为 `accepted` 并带 `queueId` 时，表示 Codex 已接收排队消息。对话加载并可继续时由 Codex 消费，已中断的任务可能需要在桌面端继续。处理结果用 `codexRead` 核对。同一宿主进程内相同操作 ID 只提交一次。遇到 `unknown` 或重启后回执丢失，请先核对 Codex 会话和队列。MCP 工具名为 `dsh_codexSearch`、`dsh_codexRead`、`dsh_codexQueue` 和 `dsh_codexSteer`。
+
+### 插话到正在执行的轮次
+
+先读取最新一页，使用原样返回的 `activeTurnId`。即使能读到轮次，当前连接也可能无法插话。只有收到 `accepted` 且 `turnId` 与目标一致，才能确认本轮接收了插话。
+
+```powershell
+$current = @{op='codexRead';hostId='local';threadId=$threadId} | ConvertTo-Json | node $entry call | ConvertFrom-Json
+if ($current.activeTurnId) {
+  $opId = [guid]::NewGuid().ToString('N')
+  @{op='codexSteer';hostId='local';threadId=$threadId;expectedTurnId=$current.activeTurnId;operationId=$opId;text='先处理第二项'} | ConvertTo-Json | node $entry call
+}
+```
+
+`CODEX_STEER_UNAVAILABLE`（当前连接无法插话）和 `CODEX_TURN_CHANGED`（目标轮次已变化）表示本次未提交。`CODEX_STEER_UNCONFIRMED` 表示可能已经送达，回执为 `unknown`。用原操作 ID 查 `receipt` 并核对历史，不自动重发或改投下一轮。
 
 如需沿用 Windows 桌面的工具，在主机 Remote 设置 → 更多 Coding Agent → CodeX 选择“仅桌面已打开的对话（Windows）”。此时 `codexQueue` 与手机发送使用同一项提交前检查。电脑需已打开并持有该对话，原进程执行时使用原模型和工具。入队后仍需保持桌面运行。
 

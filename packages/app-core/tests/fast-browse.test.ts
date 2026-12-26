@@ -194,6 +194,71 @@ describe('Codex permission inheritance', () => {
     })), prepareScenario)
   })
 
+  it('keeps explicit Codex steering separate from queued and legacy automatic sends', async () => {
+    await runScenarios((['steer', 'queue'] as const).map(mode => ({
+      name: mode,
+      run: async () => {
+        await openWithCachedPermission('workspace-write')
+        state.handleCodexFrame({ method: 'turn/started', params: { threadId: 'a', turn: { id: 'active', status: 'inProgress', items: [] } } })
+        client.request.mockClear()
+        client.request.mockResolvedValueOnce(mode === 'steer' ? { turnId: 'active' } : { queued: true, queueId: 'queue' })
+        const text = '  include this\n'
+        expect(await state.sendMessage(text, [], undefined, [], mode)).toBe('sent')
+        expect(client.request.mock.calls).toEqual([[mode === 'steer' ? 'dsh/desktopSteer' : 'dsh/desktopQueue', {
+          threadId: 'a', input: [{ type: 'text', text }],
+          ...(mode === 'steer' ? { expectedTurnId: 'active' } : { clientUserMessageId: expect.stringMatching(/^[a-f\d-]{36}$/i) }),
+        }]])
+        const row = state.messages[session('a').sessionId]?.find(item => item.kind === 'message' && item.text === text)
+        expect(row?.kind).toBe('message')
+        if (row?.kind === 'message') expect(row.sendState).toBe(mode === 'queue' ? 'queued' : undefined)
+        expect(runtime.activeCodexTimeline?.activeTurnId).toBe('active')
+      },
+    })), prepareScenario)
+  })
+
+  it('refuses an upload that completed after the chosen Codex turn changed', async () => {
+    await openWithCachedPermission('workspace-write')
+    state.handleCodexFrame({ method: 'turn/started', params: { threadId: 'a', turn: { id: 'next', status: 'inProgress', items: [] } } })
+    client.request.mockClear()
+    expect(await state.sendMessage('uploaded', [], undefined, [], 'steer', 'earlier')).toBe('rejected')
+    expect(state.error).toBe(zhCN.errors.CODEX_TURN_CHANGED)
+    expect(client.request).not.toHaveBeenCalled()
+  })
+
+  it('checks the active desktop turn once and refuses to steer a new turn on manual retry', async () => {
+    await openWithCachedPermission('workspace-write')
+    state.selectedSession = { ...state.selectedSession!, running: true }
+    client.request.mockClear()
+    client.request.mockResolvedValueOnce({ ...page('a'), activeTurnId: 'first' }).mockResolvedValueOnce({ turnId: 'mismatch' })
+    expect(await state.sendMessage('update', [], undefined, [], 'steer')).toBe('kept')
+    expect(client.request.mock.calls.map(([method]) => method)).toEqual(['dsh/sessionHistory', 'dsh/desktopSteer'])
+    expect(client.request.mock.calls[1]![1].expectedTurnId).toBe('first')
+    const row = state.messages[session('a').sessionId]!.find(item => item.kind === 'message' && item.text === 'update')!
+    expect(row).toMatchObject({ sendState: 'unconfirmed', sendError: zhCN.errors.CODEX_STEER_UNCONFIRMED })
+    state.handleCodexFrame({ method: 'turn/started', params: { threadId: 'a', turn: { id: 'next', status: 'inProgress', items: [] } } })
+    client.request.mockClear()
+    expect(await state.retrySendMessage(row.id)).toBe(false)
+    expect(client.request).not.toHaveBeenCalled()
+  })
+
+  it('keeps the draft on a rejected explicit steer without silently enqueuing it', async () => {
+    await runScenarios(['no active turn', 'CODEX_STEER_UNAVAILABLE', 'METHOD_NOT_ALLOWED'].map(code => ({
+      name: code,
+      run: async () => {
+        await openWithCachedPermission('workspace-write')
+        if (code !== 'no active turn') {
+          state.handleCodexFrame({ method: 'turn/started', params: { threadId: 'a', turn: { id: 'active', status: 'inProgress', items: [] } } })
+          client.request.mockRejectedValueOnce(Object.assign(new Error('not supported'), { code }))
+        }
+        client.request.mockClear()
+        expect(await state.sendMessage('save this', [], undefined, [], 'steer')).toBe('rejected')
+        expect(client.request.mock.calls.map(([method]) => method)).toEqual(code === 'no active turn' ? [] : ['dsh/desktopSteer'])
+        expect(state.messages[session('a').sessionId]).not.toContainEqual(expect.objectContaining({ text: 'save this' }))
+        expect(state.busyAction).toBeUndefined()
+      },
+    })), prepareScenario)
+  })
+
   it('returns desktop preflight refusals to the composer without leaving a duplicate row', async () => {
     await runScenarios((['CODEX_DESKTOP_REQUIRED', 'CODEX_DESKTOP_CHECK_BUSY'] as const).map(code => ({
       name: code,

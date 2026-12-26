@@ -60,6 +60,7 @@ const sidebarEntryChoices: ReadonlyArray<{ value: SidebarEntryStyle; label: 'sid
 const codexConnectionChoices = [
   { value: 'auto', label: 'codexModeAuto' },
   { value: 'desktop-active', label: 'codexModeDesktopActive' },
+  { value: 'desktop-live', label: 'codexModeDesktopLive' },
   { value: 'desktop', label: 'codexModeDesktop' },
   { value: 'dedicated', label: 'codexModeDedicated' },
   { value: 'daemon', label: 'codexModeDaemon' },

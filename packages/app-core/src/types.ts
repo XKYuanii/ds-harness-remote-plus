@@ -297,6 +297,8 @@ export interface ChatMessage extends ChatItemBase {
   streamingPhase?: 'reasoning' | 'text'
   /** Native session.prompt rpcId used to reconcile an optimistic user message. */
   requestRpcId?: string
+  /** A manual retry must preserve both the action and the originally selected turn. */
+  codexDelivery?: { mode: 'queue' } | { mode: 'steer'; expectedTurnId: string }
   /** History user row preceding an acknowledged ACP prompt, or null for a known empty history. */
   acpPromptAfter?: string | null
   /**

@@ -76,7 +76,7 @@ export interface Config {
   acp?: { enabled?: boolean; backends?: Array<{ id:string; enabled?: boolean; command?: string; args?: string[]; cwd?: string }>; backend?: string; command?: string; args?: string[]; cwd?: string }
 }
 
-const codexConnections = ['auto', 'dedicated', 'desktop', 'desktop-active', 'daemon'] as const
+const codexConnections = ['auto', 'dedicated', 'desktop', 'desktop-active', 'desktop-live', 'daemon'] as const
 export type CodexConnection = typeof codexConnections[number]
 
 export function isCodexConnection(value: unknown): value is CodexConnection {

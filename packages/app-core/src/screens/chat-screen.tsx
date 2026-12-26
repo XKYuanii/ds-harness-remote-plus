@@ -53,7 +53,7 @@ import type { CustomPrompt } from '../services/storage'
 import { BUILT_IN_PROMPTS } from '../services/storage'
 import type { ChatSection } from '../state/message-helpers'
 import { isKnownBotSessionId, useBotTeamStore } from '../state/bot-store'
-import { chatImageConnectionGeneration, requireConnectionRpc, requireSessionTools, selectCommandRunning, sessionChatImageLoader, useAppStore } from '../state/store'
+import { chatImageConnectionGeneration, requireConnectionRpc, requireSessionTools, selectCodexTurnId, selectCommandRunning, sessionChatImageLoader, useAppStore } from '../state/store'
 import { type UiArtifact } from '../state/ui-artifacts'
 import type {
   ApprovalActivity,
@@ -112,7 +112,7 @@ import {
 } from './chat/chat-search'
 import { createModalActionQueue } from './chat/modal-action-queue'
 import { BACKEND_CHAT_TEXT_KEYS, ChatComposer } from './chat/composer'
-import { applyQuickPromptDraft, composerEditable, promptTextForSend, remainingDraftQuotes, submitIntent } from './chat/composer-gate'
+import { applyQuickPromptDraft, composerEditable, promptTextForSend, remainingDraftQuotes, submitIntent, type BusySendMode } from './chat/composer-gate'
 import { ExpandedComposer } from './chat/expanded-composer'
 import { ChatHeaderMenuPopover, type HeaderPopoverView } from './chat/header-menu-popover'
 import {
@@ -840,6 +840,8 @@ const ChatConversationPane = memo(function ChatConversationPane({
   const storeError = useAppStore(state => state.error)
   const clearError = useAppStore(state => state.clearError)
   const busy = useAppStore(state => state.busyAction)
+  const busySendMode = useAppStore(state => state.busySendMode)
+  const codexTurnId = useAppStore(selectCodexTurnId)
   const commandRunning = useAppStore(selectCommandRunning)
   const codexReadySessionId = useAppStore(state => state.codexReadySessionId)
   const acpReadOnly = useAppStore(state => state.acpReadOnlySessionId !== undefined
@@ -1911,7 +1913,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
     )
   }
 
-  const submit = async () => {
+  const submit = async (codexAction?: BusySendMode) => {
     if (session === undefined || submittingRef.current) return
     // Read the live ref: the render-closure `draft` can lag the last keystrokes
     // typed right before the tap, silently dropping the tail of the message.
@@ -1944,7 +1946,14 @@ const ChatConversationPane = memo(function ChatConversationPane({
     let uploadedFiles: ChatFile[] = []
     const targetSessionId = session.sessionId
     const sendSessionGen = sessionGenerationRef.current
+    // Keep the turn displayed when the user tapped Steer, even if an upload
+    // takes long enough for the next queued task to start.
+    const expectedTurnId = codexAction === 'steer' ? codexTurnId : undefined
     if (submittedFiles.length > 0) {
+      if (codexAction === 'steer' && expectedTurnId === undefined) {
+        Alert.alert(strings.messageActions.failed, strings.errors.CODEX_STEER_UNAVAILABLE)
+        return
+      }
       const { mode: transportModeAtStart, memberRelayUpload } = useAppStore.getState().connection.stats
       const maxBytesAtStart = workspaceUploadMaxBytes(transportModeAtStart, memberRelayUpload)
       const oversizedFile = submittedFiles.find(
@@ -2053,7 +2062,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
     setMentionType(null)
     resetSelection()
     const restoreScrollAfterRejectedSend = beginSendScroll()
-    const outcome = await sendMessage(promptText, submittedImages, undefined, uploadedFiles)
+    const outcome = await sendMessage(promptText, submittedImages, undefined, uploadedFiles, codexAction, expectedTurnId)
     if (sessionGenerationRef.current !== sendSessionGen || useAppStore.getState().selectedSession?.sessionId !== targetSessionId) return
     if (outcome === 'rejected') {
       restoreScrollAfterRejectedSend()
@@ -2087,6 +2096,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
     }
     // 'kept': the row stays in the timeline with an inline failed/unconfirmed
     // state and a retry affordance — no Alert and no draft restore.
+    return outcome !== 'rejected'
     } finally {
       if (submittingRef.current === submission) submittingRef.current = undefined
     }
@@ -2198,6 +2208,9 @@ const ChatConversationPane = memo(function ChatConversationPane({
   const inputEditable = composerEditable({ permissionSelecting, uploading: uploadingFiles })
   const composerDisabled = !connected || acpReadOnly || permissionSelecting || uploadingFiles
   const sendDisabled = !sendReady || permissionSelecting || !hasComposerContent || uploadingFiles
+  const codexBusyActions = session.backend === 'codex' && session.running && !/^\/goal(?:\s|$)/u.test(draft.trim())
+    ? { preferred: busySendMode, steerHint: strings.settings.codexSteerHint, submit: async (action: BusySendMode) => (await submit(action)) === true }
+    : undefined
   const projectedPermissions = sessionPermissions(session)
   const permissions = projectedPermissions === undefined ? undefined : { ...projectedPermissions, options: permissionOptions ?? projectedPermissions.options }
   const currentPermission = permissions?.options.find(option => option.value === permissions.currentValue)
@@ -2816,6 +2829,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
               onOpenExpand={() => setComposerExpanded(true)}
               onOpenActions={openPlusMenu}
               onOpenPrompts={openPromptsPicker}
+              busyActions={codexBusyActions}
               onSubmit={() => void submit()} onStop={() => void stopSession()}
             />
           </ComposerFocusGate>
@@ -2836,6 +2850,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
         stopping={stopping}
         sending={sendGraceActive}
         sendDisabled={sendDisabled}
+        busyActions={codexBusyActions}
         onSubmit={() => void submit()}
         onStop={() => void stopSession()}
       />

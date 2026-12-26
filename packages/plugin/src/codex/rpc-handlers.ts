@@ -10,7 +10,9 @@ import { raceTurnStarting, type TurnDiffLifecycleObserver } from '../workspace-t
 import { CODEX_THREAD_UNMATERIALIZED } from './app-server.js'
 import type { AttentionSessionInfo, CodexApprovalTurnCoordinator } from './approval-turn-coordinator.js'
 import { isCodexAuthFailure } from './auth-drift.js'
-import { enqueueDesktopMessage } from './desktop-queue.js'
+import { enqueueDesktopMessage, requireSavedRoot } from './desktop-queue.js'
+import { steerLoadedTurn } from './desktop-steer.js'
+import { liveDesktopTurn, steerWindowsDesktop } from './desktop-writer.js'
 import type { CodexFrameBuffer } from './frame-buffer.js'
 import { findImageBlock, findProjectedImageAttachment, type CodexHistoryReader } from './history-reader.js'
 import { codexThreadGoal, type AllowedCodexAppMethod } from './method-policy.js'
@@ -166,9 +168,11 @@ async function handleSessionHistory(
   const threadId = params.threadId as string
   const latestHistory = params.beforeSeq === undefined && params.throughSeq === undefined
   const watermark = latestHistory ? ctx.frameBuffer.currentSeq() : undefined
-  const thread = await ctx.historyReader.readThreadForHistory(connectionId, threadId, () => {
+  const read = await ctx.historyReader.readThreadForHistory(connectionId, threadId, () => {
     diagnosticScope.authorized = true
   })
+  assertCurrent()
+  const thread = await projectDesktopState(ctx, threadId, read)
   assertCurrent()
   if (isRecord(thread.status) && thread.status.type === 'notLoaded') ctx.rememberPermission(threadId, undefined)
   if (watermark !== undefined) ctx.frameBuffer.pruneAgainstHistory(threadId, thread, watermark)
@@ -292,6 +296,17 @@ async function handleThreadStart(
   return result
 }
 
+// Another process can see an unfinished rollout as interrupted. Project
+// only the matching last turn, without changing any persisted history.
+async function projectDesktopState(ctx: CodexRpcContext, threadId: string, thread: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (!ctx.requiresActiveDesktop?.() || !Array.isArray(thread.turns)) return thread
+  const last: unknown = thread.turns.at(-1)
+  if (!isRecord(last) || last.status !== 'interrupted' || typeof last.id !== 'string') return thread
+  const live = await liveDesktopTurn(threadId, last.id)
+  if (live !== last.id) return thread
+  return { ...thread, turns: [...thread.turns.slice(0, -1), { ...last, status: 'inProgress' }] }
+}
+
 async function handleThreadRead(
   ctx: CodexRpcContext,
   connectionId: string,
@@ -307,7 +322,9 @@ async function handleThreadRead(
   const watermark = params.includeTurns === true ? ctx.frameBuffer.currentSeq() : undefined
   const result = await ctx.callUpstream('thread/read', params)
   assertCurrent()
-  const thread = extractThread(result)
+  const raw = extractThread(result)
+  const thread = raw?.id === threadId && params.includeTurns === true ? await projectDesktopState(ctx, threadId, raw) : raw
+  assertCurrent()
   if (thread?.id === threadId && isRecord(thread.status) && thread.status.type === 'notLoaded') {
     ctx.rememberPermission(threadId, undefined)
   }
@@ -316,7 +333,7 @@ async function handleThreadRead(
       ctx.frameBuffer.pruneAgainstHistory(threadId, thread, watermark)
     }
   }
-  return sanitizeCodexThreadReadResult(result)
+  return sanitizeCodexThreadReadResult(thread !== raw && isRecord(result) ? { ...result, thread } : result)
 }
 
 async function handleThreadGoal(
@@ -562,6 +579,16 @@ const handleDesktopQueue: CodexRpcHandler = async (ctx, connectionId, params, as
   return enqueueDesktopMessage(ctx, thread, params, assertCurrent)
 }
 
+const handleDesktopSteer: CodexRpcHandler = async (ctx, connectionId, params, assertCurrent, diagnosticScope) => {
+  const threadId = params.threadId as string
+  const { thread } = await authorizeThread(ctx, connectionId, threadId, assertCurrent, diagnosticScope)
+  assertCurrent()
+  await requireSavedRoot(ctx, thread, threadId, assertCurrent)
+  assertCurrent()
+  if (ctx.requiresActiveDesktop()) return steerWindowsDesktop(params, assertCurrent)
+  return steerLoadedTurn(ctx, connectionId, params, assertCurrent)
+}
+
 async function handleTurnStart(
   ctx: CodexRpcContext,
   connectionId: string,
@@ -706,6 +733,7 @@ const CODEX_RPC_HANDLERS: Record<AllowedCodexAppMethod, CodexRpcHandler> = {
 
   // Turn Mutation
   'dsh/desktopQueue': handleDesktopQueue,
+  'dsh/desktopSteer': handleDesktopSteer,
   'turn/start': handleTurnStart,
   'turn/steer': handleTurnSteer,
   'turn/interrupt': handleTurnInterrupt,

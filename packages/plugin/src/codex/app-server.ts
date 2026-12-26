@@ -451,6 +451,15 @@ function safeUpstreamError(value: unknown, method: string): CodexAppServerError 
   // Upstream messages may contain paths or prompt fragments. Only retain a
   // short generic category for the Remote boundary.
   const message = value.message.toLowerCase()
+  if (method === 'turn/steer' && value.code === -32600) {
+    if (message === 'no active turn to steer'
+      || /^expected active turn id `[0-9a-f-]{36}` but found `[0-9a-f-]{36}`$/.test(message)) {
+      return new CodexAppServerError('CODEX_TURN_CHANGED', 'The selected Codex turn has ended or changed.')
+    }
+    if (/^thread not found: [0-9a-f-]{36}$/.test(message)) {
+      return new CodexAppServerError('CODEX_STEER_UNAVAILABLE', 'The selected Codex thread is not loaded.')
+    }
+  }
   if (method === 'thread/goal/get' && (value.code === -32601
     || message === 'goals feature is disabled'
     || message.startsWith('unknown variant `thread/goal/get`')

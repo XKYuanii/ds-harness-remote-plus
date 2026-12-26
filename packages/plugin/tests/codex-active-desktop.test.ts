@@ -12,7 +12,7 @@ const dispatch = vi.mocked(dispatchCodexRpcCall)
 const threadId = 'saved'
 const input = [{ type: 'text', text: '  请开启目标模式\n' }, { type: 'image', mediaType: 'image/png', data: 'YQ==' }]
 
-function fixture(draft = false) {
+function fixture(draft = false, mode: 'desktop-live' | 'desktop-active' = 'desktop-active') {
   dispatch.mockReset()
   const readKnownThread = vi.fn(async () => ({ thread: { id: threadId } }))
   const context = {
@@ -21,7 +21,7 @@ function fixture(draft = false) {
     rememberThread: vi.fn(),
     hasSubscriber: () => false,
   } as unknown as CodexRpcContext
-  const router = new CodexContinuity(() => 'desktop-active', {} as CodexDesktopObserver)
+  const router = new CodexContinuity(() => mode, {} as CodexDesktopObserver)
   const call = (method: string, params: unknown) => router.dispatch(
     context, 'phone', parseCodexCall(method, params), vi.fn(), { authorized: false },
   )
@@ -51,6 +51,19 @@ describe('active Codex Desktop routing', () => {
         })
       },
     })))
+  })
+
+  it('steers one exact busy turn in live mode and never queues a failed insertion', async () => {
+    const { call } = fixture(false, 'desktop-live')
+    const params = { threadId, input, expectedTurnId: 'busy' }
+    const changed = new RpcError('CODEX_TURN_CHANGED', 'Changed')
+    dispatch.mockRejectedValueOnce(changed)
+    await expect(call('turn/steer', params)).rejects.toBe(changed)
+    expect(dispatch).toHaveBeenCalledOnce()
+    expect(dispatch.mock.calls[0][2]).toEqual({ method: 'dsh/desktopSteer', params })
+    dispatch.mockResolvedValueOnce({ queued: true, queueId: 'queue-id' })
+    await call('turn/start', { threadId, input })
+    expect(dispatch.mock.calls[1][2].method).toBe('dsh/desktopQueue')
   })
 
   it('never falls back to a private turn after delivery fails', async () => {

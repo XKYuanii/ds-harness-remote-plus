@@ -14,6 +14,7 @@ interface Frame {
 interface ObserverDeps {
   hasSubscriber(threadId: string): boolean
   authorize(threadId: string): Promise<unknown>
+  liveTurn?(threadId: string, candidate: string): Promise<string | null | undefined>
   call(method: string, params: unknown): Promise<unknown>
   publish(threadId: string, frame: Frame): Promise<void>
 }
@@ -33,6 +34,7 @@ interface Head {
 }
 
 interface Watch {
+  missed?: number
   timer?: ReturnType<typeof setTimeout>
   initial?: Promise<void>
   ready?: () => void
@@ -135,6 +137,15 @@ export class CodexDesktopObserver {
       if (!this.current(threadId, watch)) return
       const turns = recentTurns(page)
       if (!turns) return this.stop(threadId)
+      const last = turns[0]
+      if (last?.status === 'interrupted' && this.deps.liveTurn) {
+        const live = await this.deps.liveTurn(threadId, last.id)
+        if (!this.current(threadId, watch)) return
+        watch.missed = live === null ? (watch.missed ?? 0) + 1 : 0
+        if (live === last.id || (live === null && watch.missed <= 2 && watch.head?.id === last.id && !watch.head.finished)) {
+          last.status = 'inProgress'
+        }
+      }
       for (const frame of this.changes(threadId, watch, turns)) {
         if (!this.current(threadId, watch)) return
         await this.deps.publish(threadId, frame)
@@ -177,7 +188,10 @@ export class CodexDesktopObserver {
         ...(turn.startedAt === undefined ? {} : { startedAt: turn.startedAt }),
       }
       const params = { threadId, turn: { id: turn.id, status: turn.status, items: [] } }
-      if (!baseline && !existing) yield { method: 'turn/started', params }
+      if ((!baseline && !existing) || (existing?.finished && turn.status === 'inProgress')) {
+        head.finished = false
+        yield { method: 'turn/started', params }
+      }
       for (const raw of turn.items) {
         const item = visibleMessage(raw)
         if (!item || head.seen.has(item.id)) continue

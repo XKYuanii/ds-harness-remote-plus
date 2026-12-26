@@ -12,15 +12,20 @@ export const codexSearch = z.strictObject({
   cursor: z.string().min(1).max(4096).optional(),
 })
 export const codexRead = z.strictObject({ op: z.literal('codexRead'), ...target, cursor: z.string().max(80).optional() })
-export const codexQueue = z.strictObject({
-  op: z.literal('codexQueue'), ...target, operationId,
+const message = {
+  ...target, operationId,
   text: z.string().min(1).max(256 * 1024).refine(text => text.trim().length > 0),
+}
+const turn = id.regex(/^\S+$/u)
+export const codexQueue = z.strictObject({ op: z.literal('codexQueue'), ...message })
+export const codexSteer = z.strictObject({
+  op: z.literal('codexSteer'), ...message, expectedTurnId: turn,
 })
 
 // The only adapter is the existing local Host peer. Callers cannot supply a
 // method, arbitrary params, an account identity or a remote device address.
 export type LocalCodex = (input: {
-  method: 'thread/list' | 'thread/read' | 'dsh/sessionHistory' | 'dsh/desktopQueue'
+  method: 'thread/list' | 'thread/read' | 'dsh/sessionHistory' | 'dsh/desktopQueue' | 'dsh/desktopSteer'
   params: Record<string, unknown>
 }) => Promise<unknown>
 
@@ -54,5 +59,6 @@ export async function readCodex(call: LocalCodex, signal: AbortSignal, threadId:
   if (obj(page.header).id !== `codex:${threadId}` || !Number.isSafeInteger(page.cursor)) {
     throw new RpcError('CODEX_INVALID_RESPONSE', 'Invalid thread history.')
   }
-  return { page, status: page.activeTurnId ? 'active' : obj(thread.status).type ?? 'unknown' }
+  const activeTurnId = turn.safeParse(page.activeTurnId).data
+  return { page, activeTurnId, status: activeTurnId ? 'active' : obj(thread.status).type ?? 'unknown' }
 }

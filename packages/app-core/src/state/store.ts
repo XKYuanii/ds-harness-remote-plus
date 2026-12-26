@@ -31,6 +31,9 @@ export const requireSessionTools = (sessionId?: string) => runtime.connection.re
 export const requireBotClient = () => runtime.connection.requireBotClient()
 export const requireConnectionRpc = () => runtime.connection.createRpcCaller()
 export const getConnectionGeneration = () => runtime.connectionGeneration
+export const selectCodexTurnId = (state: AppState) =>
+  state.selectedSession?.backend === 'codex' && state.selectedSession.nativeId === runtime.activeCodexTimeline?.session.nativeId
+    ? runtime.activeCodexTimeline?.activeTurnId : undefined
 export const selectCommandRunning = (state: AppState) =>
   state.busyAction === 'command' || hasPendingHarnessCommand(state, runtime)
 export const supportsPushWake = () => runtime.connection.supportsPushWake?.() === true

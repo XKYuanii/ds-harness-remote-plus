@@ -1378,11 +1378,11 @@ var require_receiver = __commonJS({
        * @return {(Error|RangeError)} The error
        * @private
        */
-      createError(ErrorCtor, message, prefix, statusCode, errorCode5) {
+      createError(ErrorCtor, message2, prefix, statusCode, errorCode5) {
         this._loop = false;
         this._errored = true;
         const err5 = new ErrorCtor(
-          prefix ? `Invalid WebSocket frame: ${message}` : message
+          prefix ? `Invalid WebSocket frame: ${message2}` : message2
         );
         Error.captureStackTrace(err5, this.createError);
         err5.code = errorCode5;
@@ -2048,10 +2048,10 @@ var require_event_target = __commonJS({
             callListener(handler, this, event2);
           };
         } else if (type === "close") {
-          wrapper = function onClose(code, message) {
+          wrapper = function onClose(code, message2) {
             const event2 = new CloseEvent("close", {
               code,
-              reason: message.toString(),
+              reason: message2.toString(),
               wasClean: this._closeFrameReceived && this._closeFrameSent
             });
             event2[kTarget] = this;
@@ -2970,29 +2970,29 @@ var require_websocket = __commonJS({
         const secWebSocketExtensions = res.headers["sec-websocket-extensions"];
         if (secWebSocketExtensions !== void 0) {
           if (!perMessageDeflate) {
-            const message = "Server sent a Sec-WebSocket-Extensions header but no extension was requested";
-            abortHandshake(websocket, socket, message);
+            const message2 = "Server sent a Sec-WebSocket-Extensions header but no extension was requested";
+            abortHandshake(websocket, socket, message2);
             return;
           }
           let extensions;
           try {
             extensions = parse7(secWebSocketExtensions);
           } catch (err5) {
-            const message = "Invalid Sec-WebSocket-Extensions header";
-            abortHandshake(websocket, socket, message);
+            const message2 = "Invalid Sec-WebSocket-Extensions header";
+            abortHandshake(websocket, socket, message2);
             return;
           }
           const extensionNames = Object.keys(extensions);
           if (extensionNames.length !== 1 || extensionNames[0] !== PerMessageDeflate2.extensionName) {
-            const message = "Server indicated an extension that was not requested";
-            abortHandshake(websocket, socket, message);
+            const message2 = "Server indicated an extension that was not requested";
+            abortHandshake(websocket, socket, message2);
             return;
           }
           try {
             perMessageDeflate.accept(extensions[PerMessageDeflate2.extensionName]);
           } catch (err5) {
-            const message = "Invalid Sec-WebSocket-Extensions header";
-            abortHandshake(websocket, socket, message);
+            const message2 = "Invalid Sec-WebSocket-Extensions header";
+            abortHandshake(websocket, socket, message2);
             return;
           }
           websocket._extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
@@ -3029,9 +3029,9 @@ var require_websocket = __commonJS({
       }
       return tls3.connect(options);
     }
-    function abortHandshake(websocket, stream, message) {
+    function abortHandshake(websocket, stream, message2) {
       websocket._readyState = WebSocket4.CLOSING;
-      const err5 = new Error(message);
+      const err5 = new Error(message2);
       Error.captureStackTrace(err5, abortHandshake);
       if (stream.setHeader) {
         stream[kAborted] = true;
@@ -3195,7 +3195,7 @@ var require_stream = __commonJS({
         objectMode: false,
         writableObjectMode: false
       });
-      ws.on("message", function message(msg, isBinary2) {
+      ws.on("message", function message2(msg, isBinary2) {
         const data2 = !isBinary2 && duplex._readableState.objectMode ? msg.toString() : msg;
         if (!duplex.push(data2)) ws.pause();
       });
@@ -3518,23 +3518,23 @@ var require_websocket_server = __commonJS({
         const upgrade = req.headers.upgrade;
         const version3 = +req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
-          const message = "Invalid HTTP method";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message);
+          const message2 = "Invalid HTTP method";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message2);
           return;
         }
         if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
-          const message = "Invalid Upgrade header";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+          const message2 = "Invalid Upgrade header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
           return;
         }
         if (key === void 0 || !keyRegex.test(key)) {
-          const message = "Missing or invalid Sec-WebSocket-Key header";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+          const message2 = "Missing or invalid Sec-WebSocket-Key header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
           return;
         }
         if (version3 !== 13 && version3 !== 8) {
-          const message = "Missing or invalid Sec-WebSocket-Version header";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message, {
+          const message2 = "Missing or invalid Sec-WebSocket-Version header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2, {
             "Sec-WebSocket-Version": "13, 8"
           });
           return;
@@ -3549,8 +3549,8 @@ var require_websocket_server = __commonJS({
           try {
             protocols = subprotocol2.parse(secWebSocketProtocol);
           } catch (err5) {
-            const message = "Invalid Sec-WebSocket-Protocol header";
-            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+            const message2 = "Invalid Sec-WebSocket-Protocol header";
+            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
             return;
           }
         }
@@ -3569,8 +3569,8 @@ var require_websocket_server = __commonJS({
               extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
             }
           } catch (err5) {
-            const message = "Invalid or unacceptable Sec-WebSocket-Extensions header";
-            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
+            const message2 = "Invalid or unacceptable Sec-WebSocket-Extensions header";
+            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
             return;
           }
         }
@@ -3581,9 +3581,9 @@ var require_websocket_server = __commonJS({
             req
           };
           if (this.options.verifyClient.length === 2) {
-            this.options.verifyClient(info, (verified, code, message, headers) => {
+            this.options.verifyClient(info, (verified, code, message2, headers) => {
               if (!verified) {
-                return abortHandshake(socket, code || 401, message, headers);
+                return abortHandshake(socket, code || 401, message2, headers);
               }
               this.completeUpgrade(
                 extensions,
@@ -3683,27 +3683,27 @@ var require_websocket_server = __commonJS({
     function socketOnError() {
       this.destroy();
     }
-    function abortHandshake(socket, code, message, headers) {
-      message = message || http2.STATUS_CODES[code];
+    function abortHandshake(socket, code, message2, headers) {
+      message2 = message2 || http2.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
-        "Content-Length": Buffer.byteLength(message),
+        "Content-Length": Buffer.byteLength(message2),
         ...headers
       };
       socket.once("finish", socket.destroy);
       socket.end(
         `HTTP/1.1 ${code} ${http2.STATUS_CODES[code]}\r
-` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message
+` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message2
       );
     }
-    function abortHandshakeOrEmitwsClientError(server, req, socket, code, message, headers) {
+    function abortHandshakeOrEmitwsClientError(server, req, socket, code, message2, headers) {
       if (server.listenerCount("wsClientError")) {
-        const err5 = new Error(message);
+        const err5 = new Error(message2);
         Error.captureStackTrace(err5, abortHandshakeOrEmitwsClientError);
         server.emit("wsClientError", err5, socket, req);
       } else {
-        abortHandshake(socket, code, message, headers);
+        abortHandshake(socket, code, message2, headers);
       }
     }
   }
@@ -5902,16 +5902,16 @@ var require_multicast_dns = __commonJS({
         if (err5.code === "EACCES" || err5.code === "EADDRINUSE") that.emit("error", err5);
         else that.emit("warning", err5);
       });
-      socket.on("message", function(message, rinfo) {
+      socket.on("message", function(message2, rinfo) {
         try {
-          message = packet.decode(message);
+          message2 = packet.decode(message2);
         } catch (err5) {
           that.emit("warning", err5);
           return;
         }
-        that.emit("packet", message, rinfo);
-        if (message.type === "query") that.emit("query", message, rinfo);
-        if (message.type === "response") that.emit("response", message, rinfo);
+        that.emit("packet", message2, rinfo);
+        if (message2.type === "query") that.emit("query", message2, rinfo);
+        if (message2.type === "response") that.emit("response", message2, rinfo);
       });
       socket.on("listening", function() {
         if (!port) port = me.port = socket.address().port;
@@ -5943,8 +5943,8 @@ var require_multicast_dns = __commonJS({
         function onbind(err5) {
           if (destroyed) return cb();
           if (err5) return cb(err5);
-          var message = packet.encode(value);
-          socket.send(message, 0, message.length, rinfo.port, rinfo.address || rinfo.host, cb);
+          var message2 = packet.encode(value);
+          socket.send(message2, 0, message2.length, rinfo.port, rinfo.address || rinfo.host, cb);
         }
       };
       that.response = that.respond = function(res, rinfo, cb) {
@@ -8116,65 +8116,65 @@ function wrapRtx(packet, payloadType, sequenceNumber, ssrc) {
   );
   return rtx;
 }
-function parseSrtpRtpHeader(packet, authTagLength, message = "Failed to authenticate SRTP packet") {
+function parseSrtpRtpHeader(packet, authTagLength, message2 = "Failed to authenticate SRTP packet") {
   const authTagOffset = packet.length - authTagLength;
   assertAuthenticatedPacketLength(
     packet.length >= minRtpHeaderSize + authTagLength,
-    message
+    message2
   );
   const header = wrapAuthenticationError(
     () => RtpHeader.deSerialize(packet.subarray(0, authTagOffset)),
-    message
+    message2
   );
   header.paddingSize = 0;
   assertAuthenticatedPacketLength(
     header.payloadOffset >= minRtpHeaderSize && header.payloadOffset <= authTagOffset,
-    message
+    message2
   );
   return header;
 }
-function parseSrtcpHeader(packet, authTagLength, srtcpIndexSize3, message = "Failed to authenticate SRTCP packet") {
+function parseSrtcpHeader(packet, authTagLength, srtcpIndexSize3, message2 = "Failed to authenticate SRTCP packet") {
   assertAuthenticatedPacketLength(
     packet.length >= minRtcpPacketSize + authTagLength + srtcpIndexSize3,
-    message
+    message2
   );
   return wrapAuthenticationError(
     () => RtcpHeader.deSerialize(packet.subarray(0, RTCP_HEADER_SIZE)),
-    message
+    message2
   );
 }
-function assertAuthenticatedPacketLength(condition, message) {
+function assertAuthenticatedPacketLength(condition, message2) {
   if (!condition) {
-    throw new SrtpAuthenticationError(message);
+    throw new SrtpAuthenticationError(message2);
   }
 }
-function wrapAuthenticationError(parse7, message) {
+function wrapAuthenticationError(parse7, message2) {
   try {
     return parse7();
   } catch {
-    throw new SrtpAuthenticationError(message);
+    throw new SrtpAuthenticationError(message2);
   }
 }
-function finalizeSrtpRtpHeader(header, packet, message = "Failed to authenticate SRTP packet") {
+function finalizeSrtpRtpHeader(header, packet, message2 = "Failed to authenticate SRTP packet") {
   if (!header.padding) {
     header.paddingSize = 0;
     return header;
   }
   assertAuthenticatedPacketLength(
     packet.length > header.payloadOffset,
-    message
+    message2
   );
   const paddingSize = packet[packet.length - 1];
   assertAuthenticatedPacketLength(
     paddingSize > 0 && paddingSize <= packet.length - header.payloadOffset,
-    message
+    message2
   );
   header.paddingSize = paddingSize;
   return header;
 }
-function assertAuthTag(actual, expected, message) {
+function assertAuthTag(actual, expected, message2) {
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-    throw new SrtpAuthenticationError(message);
+    throw new SrtpAuthenticationError(message2);
   }
 }
 function finalizeAuthenticatedDecryption(decipher, packetType) {
@@ -8891,7 +8891,7 @@ async function createTurnClient({ address: address3, username, password }, {
     portRange,
     interfaceAddresses
   }) : transportType === "tcp" ? await TcpTransport.init(address3, { connectTimeoutMs }) : await TlsTransport.init(address3, tlsOptions, { connectTimeoutMs });
-  const turn = new TurnProtocol(
+  const turn2 = new TurnProtocol(
     address3,
     username,
     password,
@@ -8906,17 +8906,17 @@ async function createTurnClient({ address: address3, username, password }, {
     }
   );
   const abort = () => {
-    turn.close().catch((error62) => log23("failed to close aborted TURN client", error62));
+    turn2.close().catch((error62) => log23("failed to close aborted TURN client", error62));
   };
   if (signal?.aborted) abort();
   signal?.addEventListener("abort", abort, { once: true });
   try {
     if (signal?.aborted) throw new TransactionCancelled();
-    await turn.connectionMade();
+    await turn2.connectionMade();
     if (signal?.aborted) throw new TransactionCancelled();
   } catch (error62) {
     try {
-      await turn.close();
+      await turn2.close();
     } catch (closeError) {
       log23("failed to close TURN client after allocation failure", closeError);
     }
@@ -8924,11 +8924,11 @@ async function createTurnClient({ address: address3, username, password }, {
   } finally {
     signal?.removeEventListener("abort", abort);
   }
-  return turn;
+  return turn2;
 }
 async function createStunOverTurnClient(config2, options = {}) {
-  const turn = await createTurnClient(config2, options);
-  const turnTransport = new StunOverTurnProtocol(turn);
+  const turn2 = await createTurnClient(config2, options);
+  const turnTransport = new StunOverTurnProtocol(turn2);
   return turnTransport;
 }
 function alternateTlsOptions(configured, alternateDomain, tlsOptions = {}) {
@@ -9135,11 +9135,11 @@ function tsnMinusOne(a) {
 function tsnPlusOne(a) {
   return (a + 1) % SCTP_TSN_MODULO;
 }
-function createWebRtcDomException(name2, message = name2) {
-  return new DOMException(message, name2);
+function createWebRtcDomException(name2, message2 = name2) {
+  return new DOMException(message2, name2);
 }
-function createWebRtcTypeError(message) {
-  return new TypeError(message);
+function createWebRtcTypeError(message2) {
+  return new TypeError(message2);
 }
 function defaultCodecs() {
   return {
@@ -10095,18 +10095,18 @@ function fingerprintKey(params) {
 function localIceUfrags(description) {
   return (description?.media ?? []).filter((media) => media.port !== 0).map((media) => media.iceParams?.usernameFragment).filter((ufrag) => !!ufrag);
 }
-function normalizeCandidateUfrag(message) {
-  if (!message) return message;
-  const fromString = message.candidate?.match(/\bufrag\s+(\S+)/)?.[1];
-  const fromProperty = message.usernameFragment ?? void 0;
+function normalizeCandidateUfrag(message2) {
+  if (!message2) return message2;
+  const fromString = message2.candidate?.match(/\bufrag\s+(\S+)/)?.[1];
+  const fromProperty = message2.usernameFragment ?? void 0;
   if (fromString && fromProperty && fromString !== fromProperty) {
     throw createWebRtcDomException(
       "OperationError",
       "Candidate ufrag does not match usernameFragment"
     );
   }
-  if (!fromString || fromProperty) return message;
-  const init = "toJSON" in message ? message.toJSON() : { ...message };
+  if (!fromString || fromProperty) return message2;
+  const init = "toJSON" in message2 ? message2.toJSON() : { ...message2 };
   return { ...init, usernameFragment: fromString };
 }
 function settledState(event2, current2, done) {
@@ -10442,9 +10442,9 @@ var init_lib = __esm({
       node: context.node,
       current: context.current
     });
-    assertSchema = (schema2, message) => {
+    assertSchema = (schema2, message2) => {
       if (!isPlainObject3(schema2)) {
-        throw new TypeError(message);
+        throw new TypeError(message2);
       }
     };
     encodeCommon = (value, typeOrSchema, writer, context) => {
@@ -10509,9 +10509,9 @@ var init_lib = __esm({
         throw new Error(`${name2} required length ${required2} instead of ${having}`);
       }
     };
-    checkLengthType = (length, message) => {
+    checkLengthType = (length, message2) => {
       if (typeof length !== "number") {
-        throw new TypeError(message);
+        throw new TypeError(message2);
       }
     };
     types = {
@@ -16176,8 +16176,8 @@ var init_lib = __esm({
       }
     };
     SrtpAuthenticationError = class extends Error {
-      constructor(message) {
-        super(message);
+      constructor(message2) {
+        super(message2);
         this.name = "SrtpAuthenticationError";
       }
     };
@@ -16920,7 +16920,7 @@ var init_lib = __esm({
       srtp;
       handleHandshake(handshake) {
         this.dtls.bufferHandshakeCache([handshake], false, 4);
-        const message = (() => {
+        const message2 = (() => {
           switch (handshake.msg_type) {
             case 2:
               return ServerHello.deSerialize(handshake.fragment);
@@ -16934,12 +16934,12 @@ var init_lib = __esm({
               return ServerHelloDone.deSerialize(handshake.fragment);
           }
         })();
-        if (message) {
-          handlers[message.msgType]({
+        if (message2) {
+          handlers[message2.msgType]({
             dtls: this.dtls,
             cipher: this.cipher,
             srtp: this.srtp
-          })(message);
+          })(message2);
         }
       }
       async exec() {
@@ -17057,13 +17057,13 @@ var init_lib = __esm({
     handlers[
       2
       /* server_hello_2 */
-    ] = ({ cipher, srtp, dtls }) => (message) => {
-      log10(dtls.sessionId, "serverHello", message.cipherSuite);
-      cipher.remoteRandom = DtlsRandom.from(message.random);
-      cipher.cipherSuite = message.cipherSuite;
+    ] = ({ cipher, srtp, dtls }) => (message2) => {
+      log10(dtls.sessionId, "serverHello", message2.cipherSuite);
+      cipher.remoteRandom = DtlsRandom.from(message2.random);
+      cipher.cipherSuite = message2.cipherSuite;
       log10(dtls.sessionId, "selected cipherSuite", cipher.cipherSuite);
-      if (message.extensions) {
-        message.extensions.forEach((extension3) => {
+      if (message2.extensions) {
+        message2.extensions.forEach((extension3) => {
           switch (extension3.type) {
             case UseSRTP.type:
               {
@@ -17090,30 +17090,30 @@ var init_lib = __esm({
     handlers[
       11
       /* certificate_11 */
-    ] = ({ cipher, dtls }) => (message) => {
-      log10(dtls.sessionId, "handshake certificate", message);
-      cipher.remoteCertificate = message.certificateList[0];
+    ] = ({ cipher, dtls }) => (message2) => {
+      log10(dtls.sessionId, "handshake certificate", message2);
+      cipher.remoteCertificate = message2.certificateList[0];
     };
     handlers[
       12
       /* server_key_exchange_12 */
-    ] = ({ cipher, dtls }) => (message) => {
+    ] = ({ cipher, dtls }) => (message2) => {
       if (!cipher.localRandom || !cipher.remoteRandom) throw new Error();
-      log10(dtls.sessionId, "ServerKeyExchange", message);
-      log10(dtls.sessionId, "selected curve", message.namedCurve);
+      log10(dtls.sessionId, "ServerKeyExchange", message2);
+      log10(dtls.sessionId, "selected curve", message2.namedCurve);
       cipher.remoteKeyPair = {
-        curve: message.namedCurve,
-        publicKey: message.publicKey
+        curve: message2.namedCurve,
+        publicKey: message2.publicKey
       };
-      cipher.localKeyPair = generateKeyPair3(message.namedCurve);
+      cipher.localKeyPair = generateKeyPair3(message2.namedCurve);
     };
     handlers[
       13
       /* certificate_request_13 */
-    ] = ({ dtls }) => (message) => {
-      log10(dtls.sessionId, "certificate_request", message);
-      dtls.requestedCertificateTypes = message.certificateTypes;
-      dtls.requestedSignatureAlgorithms = message.signatures;
+    ] = ({ dtls }) => (message2) => {
+      log10(dtls.sessionId, "certificate_request", message2);
+      dtls.requestedCertificateTypes = message2.certificateTypes;
+      dtls.requestedSignatureAlgorithms = message2.signatures;
     };
     handlers[
       14
@@ -17618,11 +17618,11 @@ var init_lib = __esm({
         for (const packet of packets) {
           try {
             const messages = parsePlainText(this.dtls, this.cipher)(packet);
-            for (const message of messages) {
-              switch (message.type) {
+            for (const message2 of messages) {
+              switch (message2.type) {
                 case 22:
                   {
-                    const handshake = message.data;
+                    const handshake = message2.data;
                     const handshakes = this.handleFragmentHandshake([handshake]);
                     const assembled = Object.values(
                       handshakes.reduce(
@@ -17642,7 +17642,7 @@ var init_lib = __esm({
                   break;
                 case 23:
                   {
-                    this.onData.execute(message.data);
+                    this.onData.execute(message2.data);
                   }
                   break;
                 case 21:
@@ -18062,7 +18062,7 @@ var init_lib = __esm({
       cipher;
       handleHandshake(handshake) {
         this.dtls.bufferHandshakeCache([handshake], false, 5);
-        const message = (() => {
+        const message2 = (() => {
           switch (handshake.msg_type) {
             case 11:
               return Certificate.deSerialize(handshake.fragment);
@@ -18074,12 +18074,12 @@ var init_lib = __esm({
               return Finished.deSerialize(handshake.fragment);
           }
         })();
-        if (message) {
-          const handler = handlers2[message.msgType];
+        if (message2) {
+          const handler = handlers2[message2.msgType];
           if (!handler) {
             return;
           }
-          handler({ dtls: this.dtls, cipher: this.cipher })(message);
+          handler({ dtls: this.dtls, cipher: this.cipher })(message2);
         }
       }
       async exec() {
@@ -18119,10 +18119,10 @@ var init_lib = __esm({
     handlers2[
       16
       /* client_key_exchange_16 */
-    ] = ({ cipher, dtls }) => (message) => {
+    ] = ({ cipher, dtls }) => (message2) => {
       cipher.remoteKeyPair = {
         curve: cipher.namedCurve,
-        publicKey: message.publicKey
+        publicKey: message2.publicKey
       };
       if (!cipher.remoteKeyPair.publicKey || !cipher.localKeyPair || !cipher.remoteRandom || !cipher.localRandom)
         throw new Error("not exist");
@@ -18156,24 +18156,24 @@ var init_lib = __esm({
     handlers2[
       11
       /* certificate_11 */
-    ] = ({ cipher, dtls }) => (message) => {
-      log17(dtls.sessionId, "handshake certificate", message);
-      cipher.remoteCertificate = message.certificateList[0];
+    ] = ({ cipher, dtls }) => (message2) => {
+      log17(dtls.sessionId, "handshake certificate", message2);
+      cipher.remoteCertificate = message2.certificateList[0];
     };
     handlers2[
       15
       /* certificate_verify_15 */
-    ] = ({ cipher, dtls }) => (message) => {
+    ] = ({ cipher, dtls }) => (message2) => {
       if (!cipher.remoteCertificate) {
         throw new Error("client certificate missing before certificate verify");
       }
-      log17(dtls.sessionId, "certificate_verify", message.algorithm);
+      log17(dtls.sessionId, "certificate_verify", message2.algorithm);
     };
     handlers2[
       20
       /* finished_20 */
-    ] = ({ dtls }) => (message) => {
-      log17(dtls.sessionId, "finished", message);
+    ] = ({ dtls }) => (message2) => {
+      log17(dtls.sessionId, "finished", message2);
     };
     log18 = debug("werift-dtls : packages/dtls/src/server.ts : log");
     DtlsServer = class extends DtlsSocket {
@@ -18917,7 +18917,7 @@ var init_lib = __esm({
        * or non-success class is rejected without completing the transaction
        * (wrong address / unauthenticated responses are ignored so we keep waiting).
        */
-      responseReceived = (message, addr) => {
+      responseReceived = (message2, addr) => {
         if (this.ended || this.onResponse.length === 0) {
           return;
         }
@@ -18931,7 +18931,7 @@ var init_lib = __esm({
           return;
         }
         if (this.integrityKey) {
-          const hasIntegrity = message.attributesKeys.includes("MESSAGE-INTEGRITY") || message.attributesKeys.includes("MESSAGE-INTEGRITY-SHA256");
+          const hasIntegrity = message2.attributesKeys.includes("MESSAGE-INTEGRITY") || message2.attributesKeys.includes("MESSAGE-INTEGRITY-SHA256");
           if (!hasIntegrity) {
             log20(
               "ignore unauthenticated STUN response (MESSAGE-INTEGRITY required)"
@@ -18939,11 +18939,11 @@ var init_lib = __esm({
             return;
           }
         }
-        if (message.messageClass === 256) {
-          this.onResponse.execute(message, addr);
+        if (message2.messageClass === 256) {
+          this.onResponse.execute(message2, addr);
           this.onResponse.complete();
         } else {
-          this.onResponse.error(new TransactionFailed(message, addr));
+          this.onResponse.error(new TransactionFailed(message2, addr));
         }
       };
       run = async () => {
@@ -19083,23 +19083,23 @@ var init_lib = __esm({
       };
       datagramReceived(data2, addr) {
         try {
-          const message = parseMessage(data2);
-          if (!message) {
+          const message2 = parseMessage(data2);
+          if (!message2) {
             if (this.localCandidate) {
               this.onDataReceived.execute(data2);
             }
             return;
           }
-          if ((message.messageClass === 256 || message.messageClass === 272) && this.transactionsKeys.includes(message.transactionIdHex)) {
-            const transaction = this.transactions[message.transactionIdHex];
-            const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message;
+          if ((message2.messageClass === 256 || message2.messageClass === 272) && this.transactionsKeys.includes(message2.transactionIdHex)) {
+            const transaction = this.transactions[message2.transactionIdHex];
+            const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message2;
             if (!verified) {
               log21("STUN response failed MESSAGE-INTEGRITY check");
               return;
             }
             transaction.responseReceived(verified, addr);
-          } else if (message.messageClass === 0) {
-            this.onRequestReceived.execute(message, addr, data2);
+          } else if (message2.messageClass === 0) {
+            this.onRequestReceived.execute(message2, addr, data2);
           }
         } catch (error62) {
           log21("datagramReceived error", error62);
@@ -19109,13 +19109,13 @@ var init_lib = __esm({
         const { address: host3, port } = this.transport.address;
         return [host3, port];
       }
-      async sendStun(message, addr) {
+      async sendStun(message2, addr) {
         if (this.transport.closed) {
           return;
         }
-        const data2 = message.bytes;
+        const data2 = message2.bytes;
         await this.transport.send(data2, addr).catch(() => {
-          log21("sendStun failed", addr, message);
+          log21("sendStun failed", addr, message2);
         });
       }
       async sendData(data2, addr) {
@@ -19262,21 +19262,21 @@ var init_lib = __esm({
       }
       handleFrame(data2, addr) {
         try {
-          const message = parseMessage(data2);
-          if (!message) {
+          const message2 = parseMessage(data2);
+          if (!message2) {
             this.onDataReceived.execute(data2);
             return;
           }
-          if ((message.messageClass === 256 || message.messageClass === 272) && this.transactions[message.transactionIdHex]) {
-            const transaction = this.transactions[message.transactionIdHex];
-            const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message;
+          if ((message2.messageClass === 256 || message2.messageClass === 272) && this.transactions[message2.transactionIdHex]) {
+            const transaction = this.transactions[message2.transactionIdHex];
+            const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message2;
             if (!verified) {
               log22("STUN response failed MESSAGE-INTEGRITY check");
               return;
             }
             transaction.responseReceived(verified, addr);
-          } else if (message.messageClass === 0) {
-            this.onRequestReceived.execute(message, addr, data2);
+          } else if (message2.messageClass === 0) {
+            this.onRequestReceived.execute(message2, addr, data2);
           }
         } catch (error62) {
           log22("tcp frame parse error", error62);
@@ -19300,8 +19300,8 @@ var init_lib = __esm({
           throw error62;
         }
       }
-      async sendStun(message, addr) {
-        await this.sendFrame(message.bytes, addr);
+      async sendStun(message2, addr) {
+        await this.sendFrame(message2.bytes, addr);
       }
       async sendData(data2, addr) {
         await this.sendFrame(data2, addr);
@@ -19447,9 +19447,9 @@ var init_lib = __esm({
     UDP_TRANSPORT = 285212672;
     DEFAULT_MAX_ALLOCATE_REDIRECTS = 3;
     StunOverTurnProtocol = class _StunOverTurnProtocol {
-      constructor(turn) {
-        this.turn = turn;
-        turn.onData.subscribe((data2, addr) => {
+      constructor(turn2) {
+        this.turn = turn2;
+        turn2.onData.subscribe((data2, addr) => {
           this.handleStunMessage(data2, addr);
         }).disposer(this.disposer);
       }
@@ -19462,23 +19462,23 @@ var init_lib = __esm({
       onDataReceived = new Event2();
       handleStunMessage = (data2, addr) => {
         try {
-          const message = parseMessage(data2);
-          if (!message) {
+          const message2 = parseMessage(data2);
+          if (!message2) {
             this.onDataReceived.execute(data2);
             return;
           }
-          if (message.messageClass === 256 || message.messageClass === 272) {
-            const transaction = this.turn.transactions[message.transactionIdHex];
+          if (message2.messageClass === 256 || message2.messageClass === 272) {
+            const transaction = this.turn.transactions[message2.transactionIdHex];
             if (transaction) {
-              const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message;
+              const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message2;
               if (!verified) {
                 log23("STUN over TURN response failed MESSAGE-INTEGRITY check");
                 return;
               }
               transaction.responseReceived(verified, addr);
             }
-          } else if (message.messageClass === 0) {
-            this.onRequestReceived.execute(message, addr, data2);
+          } else if (message2.messageClass === 0) {
+            this.onRequestReceived.execute(message2, addr, data2);
           }
         } catch (error62) {
           log23("datagramReceived error", error62);
@@ -19513,8 +19513,8 @@ var init_lib = __esm({
       async sendData(data2, addr) {
         await this.turn.sendData(data2, addr);
       }
-      async sendStun(message, addr) {
-        await this.turn.sendData(message.bytes, addr);
+      async sendStun(message2, addr) {
+        await this.turn.sendData(message2.bytes, addr);
       }
       async close() {
         this.disposer.dispose();
@@ -19699,26 +19699,26 @@ var init_lib = __esm({
       }
       handleSTUNMessage(data2, addr) {
         try {
-          const message = parseMessage(data2);
-          if (!message) {
+          const message2 = parseMessage(data2);
+          if (!message2) {
             throw new Error("not stun message");
           }
-          if (message.messageClass === 256 || message.messageClass === 272) {
-            const transaction = this.transactions[message.transactionIdHex];
+          if (message2.messageClass === 256 || message2.messageClass === 272) {
+            const transaction = this.transactions[message2.transactionIdHex];
             if (transaction) {
-              const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message;
+              const verified = transaction.integrityKey ? parseMessage(data2, transaction.integrityKey) : message2;
               if (!verified) {
                 log23("TURN STUN response failed MESSAGE-INTEGRITY check");
                 return;
               }
               transaction.responseReceived(verified, addr);
             }
-          } else if (message.messageClass === 0) {
+          } else if (message2.messageClass === 0) {
             this.onData.execute(data2, addr);
           }
-          if (message.getAttributeValue("DATA")) {
-            const buf = message.getAttributeValue("DATA");
-            const peerAddress = message.getAttributeValue("XOR-PEER-ADDRESS") ?? addr;
+          if (message2.getAttributeValue("DATA")) {
+            const buf = message2.getAttributeValue("DATA");
+            const peerAddress = message2.getAttributeValue("XOR-PEER-ADDRESS") ?? addr;
             this.onData.execute(buf, peerAddress);
           }
         } catch (error62) {
@@ -19789,12 +19789,12 @@ var init_lib = __esm({
             );
             request2.setAttribute("LIFETIME", exp);
             try {
-              const [message] = await this.requestWithRetry(
+              const [message2] = await this.requestWithRetry(
                 request2,
                 this.server,
                 abort.signal
               );
-              exp = message.getAttributeValue("LIFETIME");
+              exp = message2.getAttributeValue("LIFETIME");
               log23("refresh", { exp });
             } catch (error62) {
               if (abort.signal.aborted) {
@@ -19885,9 +19885,9 @@ var init_lib = __esm({
         return resolveRequestAddress(this.server);
       }
       async requestWithRetry(request2, addr, signal) {
-        let message, address3;
+        let message2, address3;
         try {
-          [message, address3] = await this.request(request2, addr, void 0, {
+          [message2, address3] = await this.request(request2, addr, void 0, {
             signal
           });
         } catch (error62) {
@@ -19910,7 +19910,7 @@ var init_lib = __esm({
               this.password
             );
             request2.transactionId = randomTransactionId();
-            [message, address3] = await this.request(
+            [message2, address3] = await this.request(
               request2,
               this.server,
               void 0,
@@ -19920,7 +19920,7 @@ var init_lib = __esm({
             throw error62;
           }
         }
-        return [message, address3];
+        return [message2, address3];
       }
       async sendData(data2, addr) {
         let channel;
@@ -20062,8 +20062,8 @@ var init_lib = __esm({
           throw new Error("should be CHANNEL_BIND");
         }
       }
-      async sendStun(message, addr) {
-        await this.send(message.bytes, addr);
+      async sendStun(message2, addr) {
+        await this.send(message2.bytes, addr);
       }
       /**
        * Release the client: its transactions, refresh timer and socket. Known
@@ -20602,8 +20602,8 @@ var init_lib = __esm({
         }
       }
       /** Incoming check for the provisional ufrag; never touches the current checklist. */
-      checkIncomingProvisional(generation, message, addr, protocol) {
-        const txUsername = message.getAttributeValue("USERNAME");
+      checkIncomingProvisional(generation, message2, addr, protocol) {
+        const txUsername = message2.getAttributeValue("USERNAME");
         const sender = typeof txUsername === "string" ? decodeTxUsername(txUsername).localUsername : void 0;
         if (generation.remoteUsername && sender !== generation.remoteUsername) {
           return;
@@ -20617,7 +20617,7 @@ var init_lib = __esm({
             randomString2(10),
             1,
             protocol.localCandidate?.transport ?? "udp",
-            message.getAttributeValue("PRIORITY"),
+            message2.getAttributeValue("PRIORITY"),
             host3,
             port,
             "prflx",
@@ -20640,10 +20640,10 @@ var init_lib = __esm({
           );
           generation.pairs.push(pair);
         }
-        pair.noteIncomingRequest(message.transactionIdHex);
+        pair.noteIncomingRequest(message2.transactionIdHex);
         pair.requestsReceived++;
         pair.responsesSent++;
-        if (message.attributesKeys.includes("USE-CANDIDATE") && !this.iceControlling) {
+        if (message2.attributesKeys.includes("USE-CANDIDATE") && !this.iceControlling) {
           pair.remoteNominated = true;
           if (this.iceLite || pair.state === 3) {
             pair.nominated = true;
@@ -21968,8 +21968,8 @@ var init_lib = __esm({
       }
       // 7.2.  STUN Server Procedures
       // 7.2.1.3、7.2.1.4、および7.2.1.5
-      checkIncoming(message, addr, protocol) {
-        const txUsername = message.getAttributeValue("USERNAME");
+      checkIncoming(message2, addr, protocol) {
+        const txUsername = message2.getAttributeValue("USERNAME");
         const { remoteUsername: localUsername } = decodeTxUsername(txUsername);
         let remoteCandidate;
         const [host3, port] = addr;
@@ -21984,7 +21984,7 @@ var init_lib = __esm({
             randomString2(10),
             1,
             protocol.localCandidate?.transport ?? "udp",
-            message.getAttributeValue("PRIORITY"),
+            message2.getAttributeValue("PRIORITY"),
             host3,
             port,
             "prflx",
@@ -22005,10 +22005,10 @@ var init_lib = __esm({
           );
           this.addPair(pair);
         }
-        pair.noteIncomingRequest(message.transactionIdHex);
+        pair.noteIncomingRequest(message2.transactionIdHex);
         pair.requestsReceived++;
         pair.responsesSent++;
-        log24("Triggered Checks", message.toJSON(), pair.toJSON(), {
+        log24("Triggered Checks", message2.toJSON(), pair.toJSON(), {
           localUsername: this.localUsername,
           remoteUsername: this.remoteUsername,
           localPassword: this.localPassword,
@@ -22016,7 +22016,7 @@ var init_lib = __esm({
           generation: this.generation
         });
         if (this.iceLite) {
-          if (message.attributesKeys.includes("USE-CANDIDATE") && !this.iceControlling) {
+          if (message2.attributesKeys.includes("USE-CANDIDATE") && !this.iceControlling) {
             pair.remoteNominated = true;
             pair.nominated = true;
             pair.updateState(
@@ -22036,7 +22036,7 @@ var init_lib = __esm({
         )) {
           pair.handle = this.checkStart(pair);
         }
-        if (message.attributesKeys.includes("USE-CANDIDATE") && !this.iceControlling) {
+        if (message2.attributesKeys.includes("USE-CANDIDATE") && !this.iceControlling) {
           pair.remoteNominated = true;
           if (pair.state === 3) {
             pair.nominated = true;
@@ -23152,9 +23152,9 @@ var init_lib = __esm({
         const inboundStream = this.getInboundStream(chunk.streamId);
         inboundStream.addChunk(chunk);
         this.advertisedRwnd -= chunk.userData.length;
-        for (const message of inboundStream.popMessages()) {
-          this.advertisedRwnd += message[2].length;
-          this.receive(...message);
+        for (const message2 of inboundStream.popMessages()) {
+          this.advertisedRwnd += message2[2].length;
+          this.receive(...message2);
         }
       }
       async receiveSackChunk(chunk) {
@@ -23270,9 +23270,9 @@ var init_lib = __esm({
         for (const [streamId, streamSeqNum] of chunk.streams) {
           const inboundStream = this.getInboundStream(streamId);
           inboundStream.streamSequenceNumber = uint16Add(streamSeqNum, 1);
-          for (const message of inboundStream.popMessages()) {
-            this.advertisedRwnd += message[2].length;
-            this.receive(...message);
+          for (const message2 of inboundStream.popMessages()) {
+            this.advertisedRwnd += message2[2].length;
+            this.receive(...message2);
           }
         }
         Object.values(this.inboundStreams).forEach((inboundStream) => {
@@ -45870,8 +45870,8 @@ function prefixIssues(path, issues) {
     return iss;
   });
 }
-function unwrapMessage(message) {
-  return typeof message === "string" ? message : message?.message;
+function unwrapMessage(message2) {
+  return typeof message2 === "string" ? message2 : message2?.message;
 }
 function sizeCaps(defChecks) {
   const caps = [];
@@ -45901,7 +45901,7 @@ function finalizeIssue(iss, ctx, config2) {
       iss.schema = iss.inst;
   }
   const schemaError = iss.schema !== iss.inst ? iss.schema?._zod.def?.error : void 0;
-  const message = iss.message ? iss.message : unwrapMessage(iss.inst?._zod.def?.error?.(iss)) ?? unwrapMessage(schemaError?.(iss)) ?? unwrapMessage(ctx?.error?.(iss)) ?? unwrapMessage(config2.customError?.(iss)) ?? unwrapMessage(config2.localeError?.(iss)) ?? "Invalid input";
+  const message2 = iss.message ? iss.message : unwrapMessage(iss.inst?._zod.def?.error?.(iss)) ?? unwrapMessage(schemaError?.(iss)) ?? unwrapMessage(ctx?.error?.(iss)) ?? unwrapMessage(config2.customError?.(iss)) ?? unwrapMessage(config2.localeError?.(iss)) ?? "Invalid input";
   const full = {};
   for (const k of Object.keys(iss)) {
     if (k === "inst" || k === "schema" || k === "continue" || k === "input" || k === "__proto__")
@@ -45909,7 +45909,7 @@ function finalizeIssue(iss, ctx, config2) {
     full[k] = iss[k];
   }
   full.path ?? (full.path = []);
-  full.message = message;
+  full.message = message2;
   if (ctx?.reportInput) {
     full.input = iss.input;
   }
@@ -57648,8 +57648,8 @@ var globalRegistry = globalThis.__zod_globalRegistry;
 var INVALID = Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
-  constructor(message = "z.compile does not support async refinements, transforms, or checks") {
-    super(message);
+  constructor(message2 = "z.compile does not support async refinements, transforms, or checks") {
+    super(message2);
     this.name = "ZodCompileAsyncError";
   }
 };
@@ -60349,12 +60349,12 @@ function initializeContext(params) {
     external: params?.external ?? void 0
   };
 }
-function handleUnrepresentable(schema2, ctx, json2, params, message) {
-  const result = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema2, path: params.path, message }) : ctx.unrepresentable;
+function handleUnrepresentable(schema2, ctx, json2, params, message2) {
+  const result = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema2, path: params.path, message: message2 }) : ctx.unrepresentable;
   if (result === "any")
     return false;
   if (result === void 0 || result === "throw")
-    throw new Error(message);
+    throw new Error(message2);
   Object.assign(json2, result);
   return true;
 }
@@ -64745,21 +64745,21 @@ var MAX_HEADER_BYTES = 4096;
 function record3(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function chunkResult(message) {
-  if (!record3(message) || message.type !== "rpc.response" || !record3(message.payload))
+function chunkResult(message2) {
+  if (!record3(message2) || message2.type !== "rpc.response" || !record3(message2.payload))
     return;
-  const result = message.payload.result;
+  const result = message2.payload.result;
   if (record3(result) && result.kind === "workspace.binary.chunk")
     return result;
 }
-function encodeBinaryWorkspaceRead(message) {
-  const result = chunkResult(message);
+function encodeBinaryWorkspaceRead(message2) {
+  const result = chunkResult(message2);
   if (result === void 0 || !(result.data instanceof Uint8Array))
     return;
   const { data: data2, ...metadata } = result;
   const header = new TextEncoder().encode(JSON.stringify({
-    ...message,
-    payload: { ...message.payload, result: metadata }
+    ...message2,
+    payload: { ...message2.payload, result: metadata }
   }));
   if (header.byteLength > MAX_HEADER_BYTES || data2.byteLength < 1 || data2.byteLength > WORKSPACE_DOWNLOAD_LARGE_CHUNK_BYTES) {
     throw new Error("Invalid binary workspace chunk bounds");
@@ -64783,12 +64783,12 @@ function decodeBinaryWorkspaceRead(data2) {
   if (headerBytes < 1 || headerBytes > MAX_HEADER_BYTES || chunkBytes2 < 1 || chunkBytes2 > WORKSPACE_DOWNLOAD_LARGE_CHUNK_BYTES) {
     throw new Error("Invalid binary workspace chunk bounds");
   }
-  const message = parseWireJson(data2.subarray(PREFIX_BYTES, chunkStart));
-  const result = chunkResult(message);
+  const message2 = parseWireJson(data2.subarray(PREFIX_BYTES, chunkStart));
+  const result = chunkResult(message2);
   if (result === void 0 || "data" in result)
     throw new Error("Invalid binary workspace chunk header");
   result.data = data2.subarray(chunkStart);
-  return message;
+  return message2;
 }
 
 // packages/protocol/dist/binary-upload.js
@@ -64798,16 +64798,16 @@ var BINARY_UPLOAD_MAGIC = new Uint8Array([68, 83, 72, 85, 80, 1, 0, 0]);
 var BINARY_UPLOAD_PREFIX_BYTES = 12;
 var BINARY_UPLOAD_MAX_HEADER_BYTES = 4096;
 var BINARY_UPLOAD_METHOD = "workspace.upload.chunk.binary";
-function encodeBinaryUpload(message) {
-  if (message.type !== "rpc.request" || !isBinaryUploadRecord(message.payload) || message.payload.method !== BINARY_UPLOAD_METHOD)
+function encodeBinaryUpload(message2) {
+  if (message2.type !== "rpc.request" || !isBinaryUploadRecord(message2.payload) || message2.payload.method !== BINARY_UPLOAD_METHOD)
     return void 0;
-  const params = message.payload.params;
+  const params = message2.payload.params;
   if (!isBinaryUploadRecord(params) || !(params.data instanceof Uint8Array))
     throw new Error("Binary upload requires bytes");
   const { data: data2, ...metadata } = params;
   if (!data2.byteLength || data2.byteLength > BINARY_UPLOAD_CHUNK_BYTES)
     throw new Error("Binary upload chunk exceeds limit");
-  const header = new TextEncoder().encode(JSON.stringify({ ...message, payload: { method: BINARY_UPLOAD_METHOD, params: metadata } }));
+  const header = new TextEncoder().encode(JSON.stringify({ ...message2, payload: { method: BINARY_UPLOAD_METHOD, params: metadata } }));
   if (header.byteLength > BINARY_UPLOAD_MAX_HEADER_BYTES)
     throw new Error("Binary upload header exceeds limit");
   const frame = new Uint8Array(BINARY_UPLOAD_PREFIX_BYTES + header.byteLength + data2.byteLength);
@@ -64826,10 +64826,10 @@ function decodeBinaryUpload(data2) {
   const chunkBytes2 = data2.byteLength - BINARY_UPLOAD_PREFIX_BYTES - headerBytes;
   if (!headerBytes || headerBytes > BINARY_UPLOAD_MAX_HEADER_BYTES || chunkBytes2 < 1 || chunkBytes2 > BINARY_UPLOAD_CHUNK_BYTES)
     throw new Error("Invalid binary upload bounds");
-  const message = parseWireJson(data2.subarray(BINARY_UPLOAD_PREFIX_BYTES, BINARY_UPLOAD_PREFIX_BYTES + headerBytes));
-  if (!isBinaryUploadRecord(message) || message.type !== "rpc.request" || !isBinaryUploadRecord(message.payload) || message.payload.method !== BINARY_UPLOAD_METHOD || !isBinaryUploadRecord(message.payload.params) || "data" in message.payload.params)
+  const message2 = parseWireJson(data2.subarray(BINARY_UPLOAD_PREFIX_BYTES, BINARY_UPLOAD_PREFIX_BYTES + headerBytes));
+  if (!isBinaryUploadRecord(message2) || message2.type !== "rpc.request" || !isBinaryUploadRecord(message2.payload) || message2.payload.method !== BINARY_UPLOAD_METHOD || !isBinaryUploadRecord(message2.payload.params) || "data" in message2.payload.params)
     throw new Error("Invalid binary upload header");
-  return { ...message, payload: { ...message.payload, params: { ...message.payload.params, data: data2.subarray(BINARY_UPLOAD_PREFIX_BYTES + headerBytes) } } };
+  return { ...message2, payload: { ...message2.payload, params: { ...message2.payload.params, data: data2.subarray(BINARY_UPLOAD_PREFIX_BYTES + headerBytes) } } };
 }
 function isBinaryUploadRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -66059,8 +66059,8 @@ function createRpcRequest(method, params, id8) {
 function createRpcResponse(requestId2, result) {
   return createMessage("rpc.response", { requestId: requestId2, result });
 }
-function createRpcError(requestId2, code, message, details2, retryable) {
-  return createMessage("rpc.error", { requestId: requestId2, code, message, details: details2, retryable });
+function createRpcError(requestId2, code, message2, details2, retryable) {
+  return createMessage("rpc.error", { requestId: requestId2, code, message: message2, details: details2, retryable });
 }
 function createEvent(event2, data2, options = {}) {
   return createMessage("event", { event: event2, data: data2, ...options });
@@ -66113,8 +66113,8 @@ function parseRelayDataFrame(input4) {
     return { ...frame, payload: secureHandshakePayloadSchema.parse(frame.payload) };
   return frame;
 }
-function encodeMessage(message) {
-  return encodeBinaryUpload(message) ?? encodeBinaryWorkspaceRead(message) ?? new TextEncoder().encode(JSON.stringify(message));
+function encodeMessage(message2) {
+  return encodeBinaryUpload(message2) ?? encodeBinaryWorkspaceRead(message2) ?? new TextEncoder().encode(JSON.stringify(message2));
 }
 function decodeMessage(data2) {
   return parseRemoteMessage(decodeBinaryUpload(data2) ?? decodeBinaryWorkspaceRead(data2) ?? parseWireJson(data2));
@@ -66129,19 +66129,19 @@ var SecureMessageCodec = class {
   enableLargeMessages() {
     this.messageLimit = NEGOTIATED_SECURE_MESSAGE_BYTES;
   }
-  encode(message) {
-    if (message.byteLength > this.messageLimit) {
+  encode(message2) {
+    if (message2.byteLength > this.messageLimit) {
       throw new Error("Secure message exceeds the reassembly limit.");
     }
-    if (message.byteLength <= SECURE_FRAGMENT_CHUNK_BYTES)
-      return [message];
+    if (message2.byteLength <= SECURE_FRAGMENT_CHUNK_BYTES)
+      return [message2];
     const messageId = this.nextMessageId;
     this.nextMessageId = messageId === 4294967295 ? 1 : messageId + 1;
-    const total = Math.ceil(message.byteLength / SECURE_FRAGMENT_CHUNK_BYTES);
+    const total = Math.ceil(message2.byteLength / SECURE_FRAGMENT_CHUNK_BYTES);
     const frames = [];
     for (let index = 0; index < total; index += 1) {
       const start = index * SECURE_FRAGMENT_CHUNK_BYTES;
-      const chunk = message.subarray(start, Math.min(message.byteLength, start + SECURE_FRAGMENT_CHUNK_BYTES));
+      const chunk = message2.subarray(start, Math.min(message2.byteLength, start + SECURE_FRAGMENT_CHUNK_BYTES));
       const frame = new Uint8Array(SECURE_FRAGMENT_HEADER_BYTES + chunk.byteLength);
       frame.set(SECURE_FRAGMENT_MAGIC);
       frame[4] = SECURE_FRAGMENT_VERSION;
@@ -66149,7 +66149,7 @@ var SecureMessageCodec = class {
       view.setUint32(5, messageId);
       view.setUint16(9, index);
       view.setUint16(11, total);
-      view.setUint32(13, message.byteLength);
+      view.setUint32(13, message2.byteLength);
       frame.set(chunk, SECURE_FRAGMENT_HEADER_BYTES);
       frames.push(frame);
     }
@@ -66200,13 +66200,13 @@ var SecureMessageCodec = class {
     this.assemblies.delete(messageId);
     if (assembly.receivedBytes !== totalBytes)
       throw new Error("Secure message length is invalid.");
-    const message = new Uint8Array(totalBytes);
+    const message2 = new Uint8Array(totalBytes);
     let offset2 = 0;
     for (const part of assembly.chunks) {
-      message.set(part, offset2);
+      message2.set(part, offset2);
       offset2 += part.byteLength;
     }
-    return message;
+    return message2;
   }
   reset() {
     this.nextMessageId = 1;
@@ -66324,13 +66324,13 @@ function decodeOpen(bytes) {
   }
   return value;
 }
-function encodeHead(message) {
-  return encodeText(JSON.stringify(message));
+function encodeHead(message2) {
+  return encodeText(JSON.stringify(message2));
 }
-function encodeClose(message) {
-  const reason2 = encodeText(message.reason);
+function encodeClose(message2) {
+  const reason2 = encodeText(message2.reason);
   const bytes = new Uint8Array(2 + reason2.byteLength);
-  new DataView(bytes.buffer).setUint16(0, message.code);
+  new DataView(bytes.buffer).setUint16(0, message2.code);
   bytes.set(reason2, 2);
   return bytes;
 }
@@ -66541,33 +66541,33 @@ var wrapper_default = import_websocket.default;
 var TunnelError = class extends Error {
   name = "TunnelError";
   code;
-  constructor(code, message, options) {
-    super(message, options);
+  constructor(code, message2, options) {
+    super(message2, options);
     this.code = code;
   }
 };
 var PROTOCOL_HEADERS = { [PROTOCOL_HEADER]: String(PROTOCOL_VERSION2) };
 function errorFromResponse(status2, text) {
-  let message = text;
+  let message2 = text;
   try {
     const body = JSON.parse(text);
     if (typeof body.error === "string") {
-      message = body.error;
+      message2 = body.error;
     }
   } catch {
   }
   switch (status2) {
     case 426:
-      return new TunnelError("upgrade_required", message);
+      return new TunnelError("upgrade_required", message2);
     case 429:
-      return new TunnelError("rate_limited", message);
+      return new TunnelError("rate_limited", message2);
     case 401:
-      return new TunnelError("unauthorized", message);
+      return new TunnelError("unauthorized", message2);
     case 404:
     case 410:
-      return new TunnelError("tunnel_gone", message);
+      return new TunnelError("tunnel_gone", message2);
     default:
-      return new TunnelError("server_error", `Server responded ${status2}: ${message}`);
+      return new TunnelError("server_error", `Server responded ${status2}: ${message2}`);
   }
 }
 
@@ -67119,22 +67119,22 @@ var hostcPageCookie = "__Host-dsh-remote-hostc-page=1";
 
 // packages/plugin/src/safe-error.ts
 var RemoteSessionToolError = class extends Error {
-  constructor(message, explicit = false) {
-    super(message);
+  constructor(message2, explicit = false) {
+    super(message2);
     this.explicit = explicit;
   }
 };
 var SAFE_ERROR_CODE_RE = /^[A-Z][A-Z0-9_]{2,63}$/;
 var SafeCodedError = class extends Error {
   code;
-  constructor(code, message) {
-    super(message);
+  constructor(code, message2) {
+    super(message2);
     this.code = code;
   }
 };
 var RpcError = class extends SafeCodedError {
-  constructor(code, message, details2, retryable = false) {
-    super(code, message);
+  constructor(code, message2, details2, retryable = false) {
+    super(code, message2);
     this.details = details2;
     this.retryable = retryable;
   }
@@ -67164,8 +67164,8 @@ function workspaceFileFailureReason(error62) {
   const reason2 = details2.reason;
   return typeof reason2 === "string" && workspaceFileFailureReasons.has(reason2) ? reason2 : void 0;
 }
-function workspaceFileFailure(code, message, reason2) {
-  return new RpcError(code, message, { reason: reason2 });
+function workspaceFileFailure(code, message2, reason2) {
+  return new RpcError(code, message2, { reason: reason2 });
 }
 var SAFE_STARTUP_CODES = /* @__PURE__ */ new Set([
   "IDENTITY_INVALID",
@@ -67201,10 +67201,10 @@ var SAFE_STORAGE_CONFLICT_PREFIXES = [
 ];
 var SAFE_SINGLE_CONFLICT_ENTRY_RE = /^Unexpected entry "[A-Za-z0-9._-]{1,160}" was found\.$/;
 var SAFE_MULTIPLE_CONFLICT_ENTRIES_RE = /^Unexpected entries "[A-Za-z0-9._-]{1,160}"(?:, "[A-Za-z0-9._-]{1,160}"){1,7}(?: \(and [1-9]\d{0,5} more\))? were found\.$/;
-function isSafeStorageConflictEntryMessage(message) {
-  const prefix = SAFE_STORAGE_CONFLICT_PREFIXES.find((candidate) => message.startsWith(candidate));
+function isSafeStorageConflictEntryMessage(message2) {
+  const prefix = SAFE_STORAGE_CONFLICT_PREFIXES.find((candidate) => message2.startsWith(candidate));
   if (prefix === void 0) return false;
-  const suffix = message.slice(prefix.length);
+  const suffix = message2.slice(prefix.length);
   return SAFE_SINGLE_CONFLICT_ENTRY_RE.test(suffix) || SAFE_MULTIPLE_CONFLICT_ENTRIES_RE.test(suffix);
 }
 function safeStartupError(error62) {
@@ -69375,8 +69375,8 @@ var HYBRID_DUAL_LAYER = new TextEncoder().encode("clatter.hybrid_dual_layer.oute
 // node_modules/@lukeburns/clatterjs/dist/errors.js
 var CipherError = class extends Error {
   code;
-  constructor(code, message) {
-    super(message ?? code);
+  constructor(code, message2) {
+    super(message2 ?? code);
     this.code = code;
     this.name = "CipherError";
   }
@@ -69384,8 +69384,8 @@ var CipherError = class extends Error {
 var HandshakeError = class extends Error {
   code;
   causeErr;
-  constructor(code, message, causeErr) {
-    super(message ?? code);
+  constructor(code, message2, causeErr) {
+    super(message2 ?? code);
     this.code = code;
     this.causeErr = causeErr;
     this.name = "HandshakeError";
@@ -69393,16 +69393,16 @@ var HandshakeError = class extends Error {
 };
 var PatternError = class extends Error {
   kind;
-  constructor(kind, message) {
-    super(message ?? kind);
+  constructor(kind, message2) {
+    super(message2 ?? kind);
     this.kind = kind;
     this.name = "PatternError";
   }
 };
 var TransportError = class extends Error {
   code;
-  constructor(code, message) {
-    super(message ?? code);
+  constructor(code, message2) {
+    super(message2 ?? code);
     this.code = code;
     this.name = "TransportError";
   }
@@ -69442,10 +69442,10 @@ function messagePatternHasPsk(m) {
   ));
 }
 function validatePqTokenOrderRule(messages) {
-  for (const message of messages) {
+  for (const message2 of messages) {
     let skemSeen = false;
     let publicKeySeen = false;
-    for (const token of message) {
+    for (const token of message2) {
       if (token === 6) {
         if (publicKeySeen)
           throw new PatternError("PqTokenOrderViolation");
@@ -69463,8 +69463,8 @@ function validatePqTokenOrderRule(messages) {
 }
 function validatePskRule(messages) {
   let pskSent = false;
-  for (const message of messages) {
-    for (const token of message) {
+  for (const message2 of messages) {
+    for (const token of message2) {
       if (token === 8) {
         pskSent = true;
       } else if (token === 0 || token === 6) {
@@ -69963,10 +69963,10 @@ function abytes2(value, length, title3 = "") {
   const bytes = isBytes2(value);
   const ofLen = length !== void 0 ? ` of length ${length}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-  const message = atitle(title3) + "expected Uint8Array" + ofLen + ", got " + got;
+  const message2 = atitle(title3) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
-    throw new TypeError(message);
-  throw new RangeError(message);
+    throw new TypeError(message2);
+  throw new RangeError(message2);
 }
 function copyBytes2(bytes) {
   return Uint8Array.from(abytes2(bytes));
@@ -72260,13 +72260,13 @@ var NqHandshake = class {
     return this.pattern.getResponderPattern(this.responderPatternIndex) ?? raiseInv();
   }
   getNextMessageOverhead() {
-    const message = this.nextTokensForCurrentTurn();
+    const message2 = this.nextTokensForCurrentTurn();
     let overhead = 0;
     let hasKey = this.symmetric.hasKey();
     const hasPsk = this.pattern.hasPsk();
     const { cipher: C } = this.config;
     const pkl = PK2();
-    for (const token of message) {
+    for (const token of message2) {
       if (token === 0) {
         overhead += pkl;
         if (hasPsk) {
@@ -72311,8 +72311,8 @@ var NqHandshake = class {
       throw e;
     }
   }
-  readMessage(message, out) {
-    if (message.length > MAX_MESSAGE_LEN) {
+  readMessage(message2, out) {
+    if (message2.length > MAX_MESSAGE_LEN) {
       throw new Error("Maximum Noise message length exceeded");
     }
     if (this.status === 3) {
@@ -72322,15 +72322,15 @@ var NqHandshake = class {
       throw new HandshakeError("InvalidState");
     }
     const oh = this.getNextMessageOverhead();
-    if (message.length < oh) {
+    if (message2.length < oh) {
       throw new HandshakeError("InvalidMessage");
     }
-    const outLen = message.length - oh;
+    const outLen = message2.length - oh;
     if (out.length < outLen) {
       throw new HandshakeError("BufferTooSmall");
     }
     try {
-      return this.readMessageImpl(message, out, outLen);
+      return this.readMessageImpl(message2, out, outLen);
     } catch (e) {
       this.setError();
       throw e;
@@ -72408,14 +72408,14 @@ var NqHandshake = class {
     }
   }
   writeMessageImpl(payload, out, outLen) {
-    const message = this.isInitiator() ? this.pattern.getInitiatorPattern(this.initiatorPatternIndex++) : this.pattern.getResponderPattern(this.responderPatternIndex++);
-    if (!message) {
+    const message2 = this.isInitiator() ? this.pattern.getInitiatorPattern(this.initiatorPatternIndex++) : this.pattern.getResponderPattern(this.responderPatternIndex++);
+    if (!message2) {
       throw new HandshakeError("InvalidState");
     }
     const { cipher: C, rng } = this.config;
     const pkl = PK2();
     let cur = 0;
-    for (const token of message) {
+    for (const token of message2) {
       if (token === 0) {
         if (!this.e) {
           this.e = x25519Keygen(rng);
@@ -72451,8 +72451,8 @@ var NqHandshake = class {
     this.updateHsStatus();
     return outLen;
   }
-  readMessageImpl(message, out, outLen) {
-    let rest = message;
+  readMessageImpl(message2, out, outLen) {
+    let rest = message2;
     const take = (n) => {
       if (rest.length < n) {
         throw new HandshakeError("InvalidMessage");
@@ -73280,7 +73280,7 @@ var _HMAC = class {
   }
 };
 var hmac = /* @__PURE__ */ (() => {
-  const hmac_ = ((hash3, key, message) => new _HMAC(hash3, key).update(message).digest());
+  const hmac_ = ((hash3, key, message2) => new _HMAC(hash3, key).update(message2).digest());
   hmac_.create = (hash3, key) => new _HMAC(hash3, key);
   return hmac_;
 })();
@@ -73345,10 +73345,10 @@ function abytes4(value, length, title3 = "") {
   const bytes = isBytes4(value);
   const ofLen = length !== void 0 ? ` of length ${length}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-  const message = atitle3(title3) + "expected Uint8Array" + ofLen + ", got " + got;
+  const message2 = atitle3(title3) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
-    throw new TypeError(message);
-  throw new RangeError(message);
+    throw new TypeError(message2);
+  throw new RangeError(message2);
 }
 var aobject3 = (value, label2) => {
   if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -74433,10 +74433,10 @@ var NoiseIkSession = class {
     this.finishIfReady();
     return output2.slice(0, length);
   }
-  readHandshake(message) {
+  readHandshake(message2) {
     this.assertHandshake(true);
-    const output2 = new Uint8Array(message.byteLength);
-    const length = this.handshake.readMessage(message, output2);
+    const output2 = new Uint8Array(message2.byteLength);
+    const length = this.handshake.readMessage(message2, output2);
     this.verifyRemoteStatic();
     this.finishIfReady();
     return output2.slice(0, length);
@@ -74499,8 +74499,8 @@ var NoiseIkSession = class {
 };
 var NoiseSessionError = class extends Error {
   code;
-  constructor(code, message) {
-    super(message);
+  constructor(code, message2) {
+    super(message2);
     this.code = code;
   }
 };
@@ -74776,8 +74776,8 @@ async function withQueueLock(lock, operation) {
   }
 }
 var ServerCredentialsInvalidError = class extends SafeCodedError {
-  constructor(message = "") {
-    super("SERVER_CREDENTIALS_INVALID", message);
+  constructor(message2 = "") {
+    super("SERVER_CREDENTIALS_INVALID", message2);
   }
 };
 var ServerCredentialsBusyError = class extends SafeCodedError {
@@ -75246,13 +75246,13 @@ globalThis.__schemastery_refs__ = void 0;
 var ValidationError = class extends TypeError {
   options;
   name = "ValidationError";
-  constructor(message, options) {
+  constructor(message2, options) {
     let prefix = "$";
     for (const segment of options.path || []) if (typeof segment === "string") prefix += "." + segment;
     else if (typeof segment === "number") prefix += "[" + segment + "]";
     else if (typeof segment === "symbol") prefix += `[Symbol(${segment.toString()})]`;
     if (prefix.startsWith(".")) prefix = prefix.slice(1);
-    super((prefix === "$" ? "" : `${prefix} `) + message);
+    super((prefix === "$" ? "" : `${prefix} `) + message2);
     this.options = options;
   }
   static is(error62) {
@@ -76117,7 +76117,7 @@ function clampDetachedApprovalGraceSec(value) {
   if (value === void 0 || !Number.isFinite(value)) return DEFAULT_DETACHED_APPROVAL_GRACE_SEC;
   return Math.min(MAX_DETACHED_APPROVAL_GRACE_SEC, Math.max(0, Math.floor(value)));
 }
-var codexConnections = ["auto", "dedicated", "desktop", "desktop-active", "daemon"];
+var codexConnections = ["auto", "dedicated", "desktop", "desktop-active", "desktop-live", "daemon"];
 function isCodexConnection(value) {
   return codexConnections.some((connection) => value === connection);
 }
@@ -76407,7 +76407,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12-plus.1.ai.5";
+var PLUGIN_VERSION = "0.6.12-plus.1.ai.6";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -77225,8 +77225,8 @@ var ClientServerApi = class extends HostServerApi {
   }
 };
 var ServerApiError = class extends SafeCodedError {
-  constructor(code, message, retryable, status2, phase, reason2) {
-    super(code, message);
+  constructor(code, message2, retryable, status2, phase, reason2) {
+    super(code, message2);
     this.retryable = retryable;
     this.status = status2;
     this.phase = phase;
@@ -78570,13 +78570,13 @@ var RtcChunkCodec = class {
     if (assembly.chunks.length < total)
       return void 0;
     this.assemblies.delete(messageId);
-    const message = new Uint8Array(assembly.receivedBytes);
+    const message2 = new Uint8Array(assembly.receivedBytes);
     let offset2 = 0;
     for (const part of assembly.chunks) {
-      message.set(part, offset2);
+      message2.set(part, offset2);
       offset2 += part.byteLength;
     }
-    return message;
+    return message2;
   }
   reset() {
     this.nextMessageId = 1;
@@ -78960,11 +78960,11 @@ var RtcDataChannelTransport = class {
       const frame = typeof data2 === "string" ? new TextEncoder().encode(data2) : new Uint8Array(data2);
       this.bytesReceived += frame.byteLength;
       try {
-        const message = this.incoming.decode(frame);
-        if (message === void 0)
+        const message2 = this.incoming.decode(frame);
+        if (message2 === void 0)
           return;
         for (const handler of this.messageHandlers)
-          handler(message);
+          handler(message2);
       } catch {
         void this.close();
       }
@@ -79131,8 +79131,8 @@ var RtcDataChannelTransport = class {
 };
 var RtcConnectError = class extends Error {
   code;
-  constructor(code, message) {
-    super(message);
+  constructor(code, message2) {
+    super(message2);
     this.code = code;
   }
 };
@@ -79991,8 +79991,8 @@ var AdaptiveTransport = class extends BaseTransport {
       }
       if (frame.type === "connect.rejected" || frame.type === "error") {
         const payload = frame.payload;
-        const message = typeof payload.message === "string" ? payload.message : "Server rejected the connection";
-        const failure5 = Object.assign(new Error(message), { code: payload.code, retryable: payload.retryable });
+        const message2 = typeof payload.message === "string" ? payload.message : "Server rejected the connection";
+        const failure5 = Object.assign(new Error(message2), { code: payload.code, retryable: payload.retryable });
         const code = errorCodeSchema.safeParse(payload.code);
         this.failConnection(failure5, {
           reason: payload.retryable === true ? "control-error" : "invalid-control-frame",
@@ -80738,14 +80738,14 @@ var HOST_AUTHORIZATION_ERRORS = /* @__PURE__ */ new Set([
   "TOKEN_EXPIRED"
 ]);
 var ClientModeError = class extends SafeCodedError {
-  constructor(code, message, retryable = false) {
-    super(code, message);
+  constructor(code, message2, retryable = false) {
+    super(code, message2);
     this.retryable = retryable;
   }
 };
 var UploadSizeError = class extends ClientModeError {
-  constructor(limitBytes, relay, message) {
-    super("INVALID_MESSAGE", message);
+  constructor(limitBytes, relay, message2) {
+    super("INVALID_MESSAGE", message2);
     this.limitBytes = limitBytes;
     this.relay = relay;
   }
@@ -81203,8 +81203,8 @@ function isMissingFile(error62) {
 // packages/client-core/dist/errors.js
 var RemoteClientError = class extends Error {
   code;
-  constructor(code, message, options) {
-    super(message, options);
+  constructor(code, message2, options) {
+    super(message2, options);
     this.code = code;
     this.name = "RemoteClientError";
   }
@@ -81318,8 +81318,8 @@ function remoteWorkspaceTypeAvailable(capabilities, workspaceTypes, id8, capabil
 var RemoteGatewayError = class extends Error {
   code;
   details;
-  constructor(code, message, details2 = {}, options) {
-    super(message, options);
+  constructor(code, message2, details2 = {}, options) {
+    super(message2, options);
     this.code = code;
     this.details = details2;
     this.name = "RemoteGatewayError";
@@ -81709,12 +81709,12 @@ function projectCodexHistory(thread) {
     return [];
   const sessionId = `codex:${thread.id}`;
   const output2 = [];
-  for (const turn of thread.turns) {
-    if (!isRecord2(turn) || typeof turn.id !== "string" || !Array.isArray(turn.items))
+  for (const turn2 of thread.turns) {
+    if (!isRecord2(turn2) || typeof turn2.id !== "string" || !Array.isArray(turn2.items))
       continue;
-    for (let index = 0; index < turn.items.length; index += 1) {
-      const item2 = turn.items[index];
-      output2.push(projectCodexItem(item2, thread.id, turn.id, sessionId, index));
+    for (let index = 0; index < turn2.items.length; index += 1) {
+      const item2 = turn2.items[index];
+      output2.push(projectCodexItem(item2, thread.id, turn2.id, sessionId, index));
     }
   }
   return output2;
@@ -82954,13 +82954,13 @@ var RemoteClientCore = class {
     this.notifyClose(error62);
   }
   handleMessage(data2) {
-    const message = decodeMessage(data2);
-    if (message.type === "rpc.response")
-      this.handleResponse(message);
-    if (message.type === "rpc.error")
-      this.handleError(message);
-    if (message.type === "event") {
-      const event2 = message.payload;
+    const message2 = decodeMessage(data2);
+    if (message2.type === "rpc.response")
+      this.handleResponse(message2);
+    if (message2.type === "rpc.error")
+      this.handleError(message2);
+    if (message2.type === "event") {
+      const event2 = message2.payload;
       for (const handler of [...this.eventHandlers]) {
         if (!this.eventHandlers.has(handler))
           continue;
@@ -82972,11 +82972,11 @@ var RemoteClientCore = class {
       }
     }
   }
-  handleResponse(message) {
-    const pending = this.takePending(message.payload.requestId);
+  handleResponse(message2) {
+    const pending = this.takePending(message2.payload.requestId);
     if (pending === void 0)
       return;
-    const result = message.payload.result;
+    const result = message2.payload.result;
     if (pending.method === "remote.secure.negotiate" && typeof result === "object" && result !== null && "maxMessageBytes" in result && result.maxMessageBytes === NEGOTIATED_SECURE_MESSAGE_BYTES) {
       this.transport.enableLargeSecureMessages?.("incoming");
       this.transport.enableLargeSecureMessages?.("outgoing");
@@ -82984,11 +82984,11 @@ var RemoteClientCore = class {
     }
     pending.resolve(result);
   }
-  handleError(message) {
-    const pending = this.takePending(message.payload.requestId);
+  handleError(message2) {
+    const pending = this.takePending(message2.payload.requestId);
     if (pending === void 0)
       return;
-    pending.reject(Object.assign(new Error(message.payload.message), { code: message.payload.code }, message.payload.details === void 0 ? void 0 : { details: message.payload.details }, message.payload.retryable === void 0 ? void 0 : { retryable: message.payload.retryable }));
+    pending.reject(Object.assign(new Error(message2.payload.message), { code: message2.payload.code }, message2.payload.details === void 0 ? void 0 : { details: message2.payload.details }, message2.payload.retryable === void 0 ? void 0 : { retryable: message2.payload.retryable }));
   }
   takePending(requestId2) {
     const pending = this.pending.get(requestId2);
@@ -84292,8 +84292,8 @@ function projectSessionUpstreamFailure(raw, maxBytes3 = MAX_SESSION_UPSTREAM_FAI
   }
   if (typeof raw === "string") {
     const cap = Math.min(Math.max(0, maxBytes3 - 16), MAX_PRIMARY_MESSAGE_BYTES);
-    const message = sanitizeDiagnosticString(raw, cap);
-    return message !== void 0 ? { message } : void 0;
+    const message2 = sanitizeDiagnosticString(raw, cap);
+    return message2 !== void 0 ? { message: message2 } : void 0;
   }
   if (!isPlainRecord(raw)) return void 0;
   const budget = { remaining: Math.max(0, maxBytes3 - 2) };
@@ -84494,8 +84494,8 @@ function requestArg(args) {
 function success2(value) {
   return { ok: true, value };
 }
-function failure2(code, message, details2 = {}) {
-  return { ok: false, error: { code, message, details: details2 } };
+function failure2(code, message2, details2 = {}) {
+  return { ok: false, error: { code, message: message2, details: details2 } };
 }
 function business(value, defaultErrorMessage = "The virtual Harness request failed.") {
   if (isRecord6(value) && value.ok === false) {
@@ -84514,8 +84514,8 @@ function business(value, defaultErrorMessage = "The virtual Harness request fail
   }
   return value === void 0 ? { ok: true } : { ok: true, value };
 }
-function fail2(code, message, details2 = {}) {
-  return { ok: false, error: { code, message, details: details2 } };
+function fail2(code, message2, details2 = {}) {
+  return { ok: false, error: { code, message: message2, details: details2 } };
 }
 var AsyncValueQueue = class {
   constructor(signal) {
@@ -84621,13 +84621,13 @@ function piPromptOutcome(kind, update) {
     const projectedCode = projected ? typeof projected.code === "string" ? projected.code.trim() : typeof projected.code === "number" && Number.isFinite(projected.code) ? String(projected.code) : void 0 : void 0;
     const code = (updateCode && updateCode.length > 0 ? updateCode : void 0) ?? (projectedCode && projectedCode.length > 0 ? projectedCode : void 0) ?? "PI_PROMPT_FAILED";
     const projectedMessage = projected ? string4(projected.message)?.trim() || string4(projected.reason)?.trim() : void 0;
-    const message = (projectedMessage && projectedMessage.length > 0 ? projectedMessage : void 0) ?? "Pi reply failed.";
+    const message2 = (projectedMessage && projectedMessage.length > 0 ? projectedMessage : void 0) ?? "Pi reply failed.";
     return {
       kind: "error",
       error: {
         ...projected ?? {},
         code,
-        message
+        message: message2
       }
     };
   }
@@ -84830,8 +84830,8 @@ var SCALAR_IDENTITY_KEYS = [
   "phase"
 ];
 var VirtualHistoryResponseTooLargeError = class extends Error {
-  constructor(actualBytes, maxBytes3, message = `Virtual history response (${actualBytes} bytes) exceeds transport limit (${maxBytes3} bytes).`) {
-    super(message);
+  constructor(actualBytes, maxBytes3, message2 = `Virtual history response (${actualBytes} bytes) exceeds transport limit (${maxBytes3} bytes).`) {
+    super(message2);
     this.actualBytes = actualBytes;
     this.maxBytes = maxBytes3;
     this.name = "VirtualHistoryResponseTooLargeError";
@@ -85038,7 +85038,7 @@ function buildMinimalTransportableStub(entry3, attachmentStubs) {
     const hadError = containsErrorFlag(origData);
     if (isPlainRecord2(origData.message)) {
       const msgBase = pickSafeScalarIdentity(origData.message);
-      const message = {
+      const message2 = {
         ...msgBase,
         ...Array.isArray(origData.message.content) ? {
           content: [
@@ -85049,7 +85049,7 @@ function buildMinimalTransportableStub(entry3, attachmentStubs) {
       };
       stubData = {
         ...base,
-        message,
+        message: message2,
         ...Array.isArray(origData.stream) ? { stream: [] } : {},
         ...hadError && base.isError === void 0 ? { isError: true } : {},
         truncated: true
@@ -85454,11 +85454,11 @@ var AcpHistoryAccumulator = class {
    * Consume one inbound ACP message during `session/load` replay.
    * Returns `false` if a hard single-turn safety limit was exceeded.
    */
-  push(message) {
+  push(message2) {
     if (this.overflowed) return false;
     if (this.reachedPageEnd) return true;
-    const params = message.params;
-    if (message.kind !== "notification" || message.method !== "session/update" || params?.sessionId !== this.sessionId) {
+    const params = message2.params;
+    if (message2.kind !== "notification" || message2.method !== "session/update" || params?.sessionId !== this.sessionId) {
       return true;
     }
     const update = params.update;
@@ -85634,13 +85634,13 @@ var AcpHistoryAccumulator = class {
   }
   flushMessage() {
     if (!this.pending) return;
-    const message = { id: this.nextId(), role: this.pending.role, content: this.pending.content };
-    if (this.pending.role === "user") this.pushEvent("user/message", { ...message, source: { kind: "user" } }, true);
+    const message2 = { id: this.nextId(), role: this.pending.role, content: this.pending.content };
+    if (this.pending.role === "user") this.pushEvent("user/message", { ...message2, source: { kind: "user" } }, true);
     else this.pushEvent("assistant/message", {
       turn: this.turn,
       step: this.step,
       ...this.pending.messageId !== void 0 ? { acpMessageId: this.pending.messageId } : {},
-      message: { ...message, source: { kind: "model", provider: this.provider, model: "" } },
+      message: { ...message2, source: { kind: "model", provider: this.provider, model: "" } },
       stream: []
     }, true);
     this.pending = void 0;
@@ -86993,8 +86993,8 @@ var AcpPromptCommands = class {
       session3.running = false;
       if (follow !== void 0 && !follow.closed && (follow.stepOpen || follow.streamActive)) {
         const code = error62 instanceof Error && "code" in error62 && typeof error62.code === "string" ? error62.code : "ACP_PROMPT_FAILED";
-        const message = error62 instanceof Error ? error62.message : String(error62);
-        this.ctx.live.closeFollowAfterRemoteStreamClosed(follow, { kind: "error", error: { code, message } });
+        const message2 = error62 instanceof Error ? error62.message : String(error62);
+        this.ctx.live.closeFollowAfterRemoteStreamClosed(follow, { kind: "error", error: { code, message: message2 } });
       }
     }
     this.ctx.events.emitRemoteEvent("api-session/status", [session3.sessionId, false]);
@@ -88471,8 +88471,8 @@ var ClientSecureTransport = class {
       const noise = this.noise;
       if (noise === void 0 || !noise.complete || this.closed) return;
       try {
-        const message = this.incoming.decode(noise.decrypt(data2));
-        if (message !== void 0) handler(message);
+        const message2 = this.incoming.decode(noise.decrypt(data2));
+        if (message2 !== void 0) handler(message2);
       } catch {
         this.closeError = Object.assign(new Error("The authenticated Remote channel rejected a frame."), { code: "SECURE_CHANNEL_FAILED" });
         void this.close();
@@ -89225,9 +89225,9 @@ var LoopbackHost = class {
           let bytes = 0;
           const messages = [];
           while (handle.messages.length > 0 && bytes < LOOPBACK_MAX_WS_BYTES) {
-            const message = handle.messages.shift();
-            bytes += message.data.length;
-            messages.push(message);
+            const message2 = handle.messages.shift();
+            bytes += message2.data.length;
+            messages.push(message2);
           }
           handle.bytes -= bytes;
           const closed = handle.closed && handle.messages.length === 0;
@@ -89314,13 +89314,13 @@ var LoopbackHost = class {
       socket.once("open", () => resolve13({ protocol: socket.protocol }));
       socket.on("message", (data2, binary) => {
         if (handle.closed) return;
-        const message = { data: Buffer.from(data2).toString("base64"), binary };
-        if (handle.bytes + message.data.length > 1024 * 1024 || handle.messages.length >= 256) {
+        const message2 = { data: Buffer.from(data2).toString("base64"), binary };
+        if (handle.bytes + message2.data.length > 1024 * 1024 || handle.messages.length >= 256) {
           this.close(value.id, handle);
           return;
         }
-        handle.messages.push(message);
-        handle.bytes += message.data.length;
+        handle.messages.push(message2);
+        handle.bytes += message2.data.length;
         handle.wake?.();
       });
       socket.on("close", () => {
@@ -89599,9 +89599,9 @@ var LoopbackPreview = class {
       try {
         while (!signal.aborted) {
           const result = await this.client.rpc("loopback.call", { op: "ws.read", id: id8 }, signal);
-          for (const message of result.messages) {
+          for (const message2 of result.messages) {
             if (socket.bufferedAmount > 1024 * 1024) throw new Error("slow preview");
-            await new Promise((resolve13, reject) => socket.send(Buffer.from(message.data, "base64"), { binary: message.binary }, (error62) => error62 ? reject(error62) : resolve13()));
+            await new Promise((resolve13, reject) => socket.send(Buffer.from(message2.data, "base64"), { binary: message2.binary }, (error62) => error62 ? reject(error62) : resolve13()));
           }
           if (result.closed) break;
         }
@@ -91196,24 +91196,24 @@ var CodexEventCarrier = class {
 };
 
 // packages/plugin/src/codex/turn-end-reason.ts
-function turnEndReason(turn) {
-  if (turn.status === "failed" || turn.error !== void 0 && turn.error !== null) {
-    return { kind: "error", error: projectTurnError(turn.error) };
+function turnEndReason(turn2) {
+  if (turn2.status === "failed" || turn2.error !== void 0 && turn2.error !== null) {
+    return { kind: "error", error: projectTurnError(turn2.error) };
   }
-  if (turn.status === "interrupted" || turn.status === "cancelled" || turn.status === "canceled" || turn.status === "aborted") {
+  if (turn2.status === "interrupted" || turn2.status === "cancelled" || turn2.status === "canceled" || turn2.status === "aborted") {
     return { kind: "interrupted" };
   }
   return { kind: "completed" };
 }
 function projectTurnError(error62) {
   const value = projectSessionUpstreamFailure(error62) ?? {};
-  const message = string4(value.message)?.trim() || string4(value.rawText)?.trim();
+  const message2 = string4(value.message)?.trim() || string4(value.rawText)?.trim();
   const codexInfo = string4(value.codex_error_info)?.trim() || string4(value.codexErrorInfo)?.trim();
   const rawCode = typeof value.code === "number" && Number.isFinite(value.code) ? value.code : string4(value.code)?.trim() || void 0;
   const code = codexInfo !== void 0 && codexInfo !== "" ? codexInfo : rawCode !== void 0 ? rawCode : "codex-turn-failed";
   return {
     ...value,
-    message: message || "CodeX turn failed.",
+    message: message2 || "CodeX turn failed.",
     code
   };
 }
@@ -91249,20 +91249,20 @@ function projectCodexNativeHistory(thread, sessionId, sessionGeneration = "legac
     return eventSeq;
   };
   for (const rawTurn of array2(thread.turns)) {
-    const turn = record5(rawTurn);
-    const turnItems = array2(turn.items).map(record5);
+    const turn2 = record5(rawTurn);
+    const turnItems = array2(turn2.items).map(record5);
     const toolImages = [];
     let finalReply;
     turnNumber += 1;
-    const turnActive = isActiveCodexTurn(turn);
-    const nativeTurnId = typeof turn.id === "string" && turn.id.length > 0 ? turn.id : void 0;
-    const time3 = normalizeTime(turn.createdAt) || normalizeTime(turn.startedAt) || normalizeTime(thread.createdAt) || Date.now();
+    const turnActive = isActiveCodexTurn(turn2);
+    const nativeTurnId = typeof turn2.id === "string" && turn2.id.length > 0 ? turn2.id : void 0;
+    const time3 = normalizeTime(turn2.createdAt) || normalizeTime(turn2.startedAt) || normalizeTime(thread.createdAt) || Date.now();
     append("turn/start", { turn: turnNumber, ...nativeTurnId === void 0 ? {} : { nativeTurnId } }, time3);
     append("step/start", { turn: turnNumber, step: 1 }, time3);
     for (let itemIndex = 0; itemIndex < turnItems.length; itemIndex += 1) {
       const item2 = turnItems[itemIndex];
       let toolCallSeq;
-      const turnModel = projectCodexModel(turn);
+      const turnModel = projectCodexModel(turn2);
       const selection2 = turnModel.model === void 0 ? fallbackSelection : {
         provider: "codex",
         model: turnModel.model,
@@ -91287,7 +91287,7 @@ function projectCodexNativeHistory(thread, sessionId, sessionGeneration = "legac
         }
         const eventSeq = append(
           event2.type,
-          event2.type === "assistant/message" && typeof turn.id === "string" ? { ...record5(event2.data), codexTurnId: turn.id } : event2.data,
+          event2.type === "assistant/message" && typeof turn2.id === "string" ? { ...record5(event2.data), codexTurnId: turn2.id } : event2.data,
           normalizeTime(item2.createdAt) || time3,
           event2.view,
           event2.type === "tool/result" && toolCallSeq !== void 0 ? [toolCallSeq] : void 0
@@ -91297,12 +91297,12 @@ function projectCodexNativeHistory(thread, sessionId, sessionGeneration = "legac
     }
     finalReply?.push(...toolImages);
     if (turnActive) continue;
-    append("step/end", { turn: turnNumber, step: 1 }, normalizeTime(turn.updatedAt) || normalizeTime(turn.completedAt) || time3);
+    append("step/end", { turn: turnNumber, step: 1 }, normalizeTime(turn2.updatedAt) || normalizeTime(turn2.completedAt) || time3);
     append("turn/end", {
       turn: turnNumber,
       ...nativeTurnId === void 0 ? {} : { nativeTurnId },
-      reason: turnEndReason(turn)
-    }, normalizeTime(turn.updatedAt) || normalizeTime(turn.completedAt) || time3);
+      reason: turnEndReason(turn2)
+    }, normalizeTime(turn2.updatedAt) || normalizeTime(turn2.completedAt) || time3);
   }
   const projected = projectCodexThread(thread);
   return {
@@ -91411,9 +91411,9 @@ function adaptCodexHistoryPage(value, sessionGeneration) {
     records
   };
 }
-function itemEvents(item2, turn, step, requestId2, selection2 = modelSelection(), sessionId = CODEX_SESSION_PREFIX, supplementalImages = [], cacheToolImages) {
+function itemEvents(item2, turn2, step, requestId2, selection2 = modelSelection(), sessionId = CODEX_SESSION_PREFIX, supplementalImages = [], cacheToolImages) {
   const type = string4(item2.type);
-  const id8 = string4(item2.id) ?? `${turn}:${step}:${hashString(JSON.stringify(item2))}`;
+  const id8 = string4(item2.id) ?? `${turn2}:${step}:${hashString(JSON.stringify(item2))}`;
   const text = itemText2(item2);
   const itemModel = projectCodexModel(item2);
   const effectiveSelection = itemModel.model === void 0 ? selection2 : {
@@ -91433,7 +91433,7 @@ function itemEvents(item2, turn, step, requestId2, selection2 = modelSelection()
   if (type === "agentMessage" || type === "reasoning" || type === "plan") return [{
     type: "assistant/message",
     data: {
-      turn,
+      turn: turn2,
       step,
       message: {
         id: id8,
@@ -91449,10 +91449,10 @@ function itemEvents(item2, turn, step, requestId2, selection2 = modelSelection()
     return [
       {
         type: "tool/call",
-        data: { turn, step, callId: id8, name: name2, arguments: JSON.stringify(args) },
+        data: { turn: turn2, step, callId: id8, name: name2, arguments: JSON.stringify(args) },
         view: { for: "call", view: toolCallView(item2, type, args) }
       },
-      toolResultEvent(item2, turn, step, id8, toolResultText(item2, type, text), sessionId, cacheToolImages)
+      toolResultEvent(item2, turn2, step, id8, toolResultText(item2, type, text), sessionId, cacheToolImages)
     ];
   }
   if (type === "error") {
@@ -91460,7 +91460,7 @@ function itemEvents(item2, turn, step, requestId2, selection2 = modelSelection()
     return [{
       type: "assistant/message",
       data: {
-        turn,
+        turn: turn2,
         step,
         message: {
           id: id8,
@@ -91479,7 +91479,7 @@ function messageContent(item2, attachmentSeed, fallbackText, supplementalImages 
   if (!blocks.length) blocks.push({ type: "text", text: fallbackText ?? "" });
   return [...blocks, ...supplementalImages];
 }
-function toolResultEvent(item2, turn, step, id8, resultText, sessionId, cacheToolImages) {
+function toolResultEvent(item2, turn2, step, id8, resultText, sessionId, cacheToolImages) {
   const images = sessionId === void 0 ? [] : toolOutputImageBlocks(item2, `${sessionId}:${id8}:result`);
   if (images.length > 0) cacheToolImages?.(images);
   const workspacePath = images.length ? void 0 : codexImagePath(item2);
@@ -91488,7 +91488,7 @@ function toolResultEvent(item2, turn, step, id8, resultText, sessionId, cacheToo
   return {
     type: "tool/result",
     data: {
-      turn,
+      turn: turn2,
       step,
       message: {
         id: `${id8}:result`,
@@ -91507,8 +91507,8 @@ function toolResultEvent(item2, turn, step, id8, resultText, sessionId, cacheToo
 }
 function toolResultContentReplacement(event2) {
   const data2 = record5(event2.data);
-  const message = record5(data2.message);
-  const content = array2(message.content);
+  const message2 = record5(data2.message);
+  const content = array2(message2.content);
   const result = record5(content[0]);
   if (result.isError === void 0) return event2;
   const { isError: _isError, ...stableResult } = result;
@@ -91516,7 +91516,7 @@ function toolResultContentReplacement(event2) {
     ...event2,
     data: {
       ...data2,
-      message: { ...message, content: [stableResult] }
+      message: { ...message2, content: [stableResult] }
     }
   };
 }
@@ -91730,13 +91730,13 @@ function commandText(value) {
 function activeTurnId(value) {
   if (!Array.isArray(value)) return void 0;
   for (let index = value.length - 1; index >= 0; index -= 1) {
-    const turn = record5(value[index]);
-    if (isActiveCodexTurn(turn) && typeof turn.id === "string" && turn.id.length > 0) return turn.id;
+    const turn2 = record5(value[index]);
+    if (isActiveCodexTurn(turn2) && typeof turn2.id === "string" && turn2.id.length > 0) return turn2.id;
   }
   return void 0;
 }
-function isActiveCodexTurn(turn) {
-  return turn.status === "inProgress" || turn.status === "running";
+function isActiveCodexTurn(turn2) {
+  return turn2.status === "inProgress" || turn2.status === "running";
 }
 function isCodexNativeHistoryPage(value, sessionId) {
   const page = record5(value);
@@ -91894,8 +91894,8 @@ var CodexLiveProjection = class {
       return;
     }
     if (frame.method === "turn/started") {
-      const turn = record5(params.turn);
-      const turnModel = projectCodexModel(turn);
+      const turn2 = record5(params.turn);
+      const turnModel = projectCodexModel(turn2);
       if (turnModel.model !== void 0) {
         const selected = {
           provider: CODEX_PROVIDER,
@@ -91913,13 +91913,13 @@ var CodexLiveProjection = class {
       this.endAssistantAttempt(follow, { kind: "abandoned" });
       this.resetLiveTurn(follow);
       follow.turn += 1;
-      follow.activeTurnId = string4(turn.id);
+      follow.activeTurnId = string4(turn2.id);
       follow.requestId = this.context.pendingRequestIds.get(follow.sessionId);
       follow.stepOpen = true;
       this.pushEvent(follow, "turn/start", { turn: follow.turn });
       this.pushEvent(follow, "step/start", { turn: follow.turn, step: 1 });
       this.context.emitRemoteEvent("api-session/status", [follow.sessionId, true]);
-      for (const item2 of array2(turn.items)) this.acceptCompletedItem(follow, record5(item2), false);
+      for (const item2 of array2(turn2.items)) this.acceptCompletedItem(follow, record5(item2), false);
       return;
     }
     if (frame.method === "item/started" || frame.method === "item/completed") {
@@ -92047,9 +92047,9 @@ var CodexLiveProjection = class {
       }, AbortSignal.timeout(5e3)));
       const thread = record5(response.thread);
       if (thread.id !== follow.threadId || !this.context.follows.has(follow) || follow.activeTurnId !== activeTurnId2) return;
-      const turn = array2(thread.turns).map(record5).find((item2) => item2.id === activeTurnId2);
-      if (turn && ["completed", "failed", "interrupted", "cancelled", "canceled", "aborted"].includes(string4(turn.status) ?? "")) {
-        this.finishTurn(follow, turn);
+      const turn2 = array2(thread.turns).map(record5).find((item2) => item2.id === activeTurnId2);
+      if (turn2 && ["completed", "failed", "interrupted", "cancelled", "canceled", "aborted"].includes(string4(turn2.status) ?? "")) {
+        this.finishTurn(follow, turn2);
       }
     } catch {
     } finally {
@@ -92059,10 +92059,10 @@ var CodexLiveProjection = class {
       }
     }
   }
-  finishTurn(follow, turn) {
-    const id8 = string4(turn.id);
+  finishTurn(follow, turn2) {
+    const id8 = string4(turn2.id);
     if (id8 !== void 0 && (id8 === follow.completedTurnId || follow.activeTurnId !== void 0 && id8 !== follow.activeTurnId)) return;
-    for (const item2 of array2(turn.items)) this.acceptCompletedItem(follow, record5(item2), true);
+    for (const item2 of array2(turn2.items)) this.acceptCompletedItem(follow, record5(item2), true);
     if (follow.stepOpen) {
       this.closeAllStreamBlocks(follow);
       if (follow.streamActive) this.finishStream(follow);
@@ -92070,7 +92070,7 @@ var CodexLiveProjection = class {
       this.pushEvent(follow, "step/end", { turn: follow.turn, step: 1 });
       follow.stepOpen = false;
     }
-    this.pushEvent(follow, "turn/end", { turn: follow.turn, reason: turnEndReason(turn) });
+    this.pushEvent(follow, "turn/end", { turn: follow.turn, reason: turnEndReason(turn2) });
     this.context.emitRemoteEvent("api-session/status", [follow.sessionId, follow.goalActive === true]);
     this.context.emitRemoteEvent("api-session/activity", [follow.sessionId, Date.now()]);
     follow.completedTurnId = id8 ?? follow.activeTurnId;
@@ -92984,6 +92984,8 @@ var CodexVirtualHarness = class _CodexVirtualHarness {
     let selectedPermission = this.permissionSelection(sessionId);
     let queued;
     let activeDesktop = false;
+    let liveSteer = false;
+    const requestedTurn = request2.mode === "steer" ? this.activeTurnId(threadId) : void 0;
     const isFreshBlankThread = this.blankThreads.has(threadId) || this.pendingThreads.has(threadId);
     if (!isFreshBlankThread) {
       const resumeResult = await this.client.request("thread/resume", {
@@ -92991,6 +92993,7 @@ var CodexVirtualHarness = class _CodexVirtualHarness {
         model: selection2.model
       }, signal);
       activeDesktop = isRecord6(resumeResult) && resumeResult.delivery === "desktopQueue" && resumeResult.activeDesktop === true;
+      liveSteer = activeDesktop && isRecord6(resumeResult) && resumeResult.liveSteer === true && request2.mode === "steer";
       const serverPreset = codexPermissionPresetFromResponse(resumeResult);
       if (selectedPermission === void 0 && serverPreset !== void 0) {
         selectedPermission = serverPreset;
@@ -93002,7 +93005,16 @@ var CodexVirtualHarness = class _CodexVirtualHarness {
       return failure2("attachment-error", "A CodeX upload was already submitted. Select the attachment again.");
     }
     let result;
-    if (activeDesktop) {
+    if (liveSteer) {
+      if (!requestedTurn || requestedTurn !== this.activeTurnId(threadId)) {
+        return fail2("CODEX_TURN_CHANGED", "The running task changed. No message was sent.");
+      }
+      for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId);
+      result = await this.client.request("dsh/desktopSteer", { threadId, expectedTurnId: requestedTurn, input: input4 }, signal);
+      if (!isRecord6(result) || result.turnId !== requestedTurn || result.queued === true) {
+        return fail2("CODEX_STEER_UNCONFIRMED", "Check the running conversation before sending again.");
+      }
+    } else if (activeDesktop) {
       for (const receiptId of receipts) this.desktopFileReceipts.delete(receiptId);
       result = await this.client.request("dsh/desktopQueue", { threadId, input: input4, clientUserMessageId: randomUUID6() }, signal);
     } else if (mode2 === "turn/steer") {
@@ -93024,7 +93036,7 @@ var CodexVirtualHarness = class _CodexVirtualHarness {
     if (isRecord6(result) && result.queued === true && typeof result.queueId === "string") {
       queued = { queued: true, queueId: result.queueId };
       if (!activeDesktop) this.pendingRequestIds.delete(sessionId);
-    } else if (activeDesktop) {
+    } else if (activeDesktop && !liveSteer) {
       return fail2("CODEX_QUEUE_UNCONFIRMED", "Check the Codex queue before sending again.");
     }
     this.blankThreads.delete(threadId);
@@ -93374,8 +93386,8 @@ async function handleControlRequest(connection, handler, req, res, statusStream,
     writeText(res, 400, "body is not JSON");
     return;
   }
-  const message = clientRequest(body);
-  if (message === void 0) {
+  const message2 = clientRequest(body);
+  if (message2 === void 0) {
     writeJson(res, 200, errorResponse(rpcId(body), {
       code: "gateway/bad-request",
       message: "invalid client-request message",
@@ -93383,17 +93395,17 @@ async function handleControlRequest(connection, handler, req, res, statusStream,
     }));
     return;
   }
-  if (message.method !== endpoint) {
-    writeJson(res, 200, errorResponse(message.rpcId, {
+  if (message2.method !== endpoint) {
+    writeJson(res, 200, errorResponse(message2.rpcId, {
       code: "gateway/bad-request",
-      message: `method ${JSON.stringify(message.method)} does not match endpoint ${JSON.stringify(endpoint)}`,
+      message: `method ${JSON.stringify(message2.method)} does not match endpoint ${JSON.stringify(endpoint)}`,
       details: { issues: [] }
     }));
     return;
   }
   try {
-    const result = await handler(endpoint, message.payload, requestSignal(req));
-    writeJson(res, 200, fullResponse(message.rpcId, result));
+    const result = await handler(endpoint, message2.payload, requestSignal(req));
+    writeJson(res, 200, fullResponse(message2.rpcId, result));
   } catch (error62) {
     writeText(res, 500, `handler failure: ${String(error62)}`);
   }
@@ -96402,9 +96414,9 @@ var ExternalNativePeerConnection = class {
     if (this.closed && method !== "close") return;
     this.write({ method, payload });
   }
-  write(message) {
+  write(message2) {
     try {
-      this.child.stdin.write(`${JSON.stringify(message)}
+      this.child.stdin.write(`${JSON.stringify(message2)}
 `);
     } catch {
       this.handleExit({ error: new Error("native rtc helper stdin is closed") });
@@ -96425,48 +96437,48 @@ var ExternalNativePeerConnection = class {
       }
     }
   }
-  handleMessage(message) {
-    if ("id" in message) {
-      const pending = this.pending.get(message.id);
+  handleMessage(message2) {
+    if ("id" in message2) {
+      const pending = this.pending.get(message2.id);
       if (pending === void 0) return;
-      this.pending.delete(message.id);
-      if (message.ok) pending.resolve(message.value);
-      else pending.reject(new Error(message.error ?? "native rtc helper command failed"));
+      this.pending.delete(message2.id);
+      if (message2.ok) pending.resolve(message2.value);
+      else pending.reject(new Error(message2.error ?? "native rtc helper command failed"));
       return;
     }
-    if (message.event === "state") {
-      this.connectionState = message.connectionState;
-      this.iceConnectionState = message.iceConnectionState;
-      this.iceGatheringState = message.iceGatheringState;
-      this.signalingState = message.signalingState;
+    if (message2.event === "state") {
+      this.connectionState = message2.connectionState;
+      this.iceConnectionState = message2.iceConnectionState;
+      this.iceGatheringState = message2.iceGatheringState;
+      this.signalingState = message2.signalingState;
       this.onconnectionstatechange?.();
       this.oniceconnectionstatechange?.();
       this.onicegatheringstatechange?.();
       return;
     }
-    if (message.event === "icecandidate") {
-      this.onicecandidate?.({ candidate: message.candidate });
+    if (message2.event === "icecandidate") {
+      this.onicecandidate?.({ candidate: message2.candidate });
       return;
     }
-    if (message.event === "datachannel") {
-      const channel = this.channelFor(message.channelId, message.label, message.ordered);
+    if (message2.event === "datachannel") {
+      const channel = this.channelFor(message2.channelId, message2.label, message2.ordered);
       this.ondatachannel?.({ channel });
-      channel.updateState(message.readyState, message.bufferedAmount);
+      channel.updateState(message2.readyState, message2.bufferedAmount);
       return;
     }
-    if (message.event === "channel-state") {
-      this.channels.get(message.channelId)?.updateState(message.readyState, message.bufferedAmount);
+    if (message2.event === "channel-state") {
+      this.channels.get(message2.channelId)?.updateState(message2.readyState, message2.bufferedAmount);
       return;
     }
-    if (message.event === "channel-message") {
-      const channel = this.channels.get(message.channelId);
+    if (message2.event === "channel-message") {
+      const channel = this.channels.get(message2.channelId);
       if (channel === void 0) return;
-      if (message.text !== void 0) channel.emitMessage(message.text);
-      else if (message.base64 !== void 0) channel.emitMessage(bufferToArrayBuffer(Buffer.from(message.base64, "base64")));
+      if (message2.text !== void 0) channel.emitMessage(message2.text);
+      else if (message2.base64 !== void 0) channel.emitMessage(bufferToArrayBuffer(Buffer.from(message2.base64, "base64")));
       return;
     }
-    if (message.event === "channel-error") {
-      this.channels.get(message.channelId)?.emitError();
+    if (message2.event === "channel-error") {
+      this.channels.get(message2.channelId)?.emitError();
     }
   }
   channelFor(channelId, label2, ordered) {
@@ -97837,8 +97849,8 @@ var LEGACY_IDENTITY_RECORD_NAMES = /* @__PURE__ */ new Set([
   "pairing-host-only.json"
 ]);
 var IdentityInvalidError = class extends SafeCodedError {
-  constructor(message, code = "IDENTITY_INVALID") {
-    super(code, message);
+  constructor(message2, code = "IDENTITY_INVALID") {
+    super(code, message2);
   }
 };
 function harnessHome(options) {
@@ -99375,8 +99387,8 @@ var CordisError = class CordisError2 extends Error {
   * @param code — the stable error code; also the default message.
   * @param message — optional human-readable override.
   */
-  constructor(code, message) {
-    super(message ?? CordisError2.Code[code]);
+  constructor(code, message2) {
+    super(message2 ?? CordisError2.Code[code]);
     this.code = code;
   }
 };
@@ -100104,9 +100116,9 @@ function enhanceAccessError(placeholder) {
   error62.stack = lines.join("\n");
   return error62;
 }
-function createAccessError(message) {
+function createAccessError(message2) {
   const error62 = Object.create(Error.prototype);
-  error62.message = message;
+  error62.message = message2;
   return error62;
 }
 var RESERVED_WORDS = ["prototype", "then"];
@@ -100495,8 +100507,8 @@ var defaultFormatters = {
   o: (value) => JSON.stringify(value),
   O: (value) => JSON.stringify(value),
   c: () => "",
-  C: (value, exporter, message) => {
-    return Logger.color(exporter, Logger.code(message.name, exporter.colors), value);
+  C: (value, exporter, message2) => {
+    return Logger.color(exporter, Logger.code(message2.name, exporter.colors), value);
   }
 };
 function isAggregateError(error62) {
@@ -100517,8 +100529,8 @@ var Logger = class {
     const colors2 = !level ? [] : level >= 2 ? c256 : c16;
     return colors2[Math.abs(hash3) % colors2.length];
   }
-  static format(exporter, message) {
-    const args = message.args.slice();
+  static format(exporter, message2) {
+    const args = message2.args.slice();
     if (args[0] instanceof Error) {
       args[0] = args[0].stack || args[0].message;
       args.unshift("%s");
@@ -100527,12 +100539,12 @@ var Logger = class {
     format = format.replace(/%([a-zA-Z%])/g, (match, char) => {
       if (match === "%%") return "%";
       const formatter = exporter.formatters?.[char] ?? defaultFormatters[char];
-      if (typeof formatter === "function") return formatter(args.shift(), exporter, message);
+      if (typeof formatter === "function") return formatter(args.shift(), exporter, message2);
       return match;
     });
     const oFormatter = exporter.formatters?.o ?? defaultFormatters.o;
     for (let arg of args) {
-      if (typeof arg === "object" && arg) arg = oFormatter(arg, exporter, message);
+      if (typeof arg === "object" && arg) arg = oFormatter(arg, exporter, message2);
       format += " " + arg;
     }
     const { maxLength = 10240 } = exporter;
@@ -100561,7 +100573,7 @@ var Logger = class {
       const ts = Date.now();
       for (const exporter of this.service.exporters.values()) {
         if ((exporter.levels?.[this.name] ?? exporter.levels?.default ?? this.level ?? 2) < level) continue;
-        const message = {
+        const message2 = {
           sn,
           ts,
           type,
@@ -100570,7 +100582,7 @@ var Logger = class {
           ...this.meta,
           args
         };
-        exporter.export(message);
+        exporter.export(message2);
       }
     };
   }
@@ -100678,8 +100690,8 @@ var LoggerService = class LoggerService2 {
     defineProperty(self, symbols.tracker, tracker);
     self.exporter({
       colors: 3,
-      export: (message) => {
-        self.buffer.push(message);
+      export: (message2) => {
+        self.buffer.push(message2);
         const overflow = self.buffer.length - self.bufferSize;
         if (overflow === 1) self.buffer.shift();
         else if (overflow > 1) self.buffer.splice(0, overflow);
@@ -100988,8 +101000,8 @@ var Context2 = class Context3 {
 var HarnessError = class extends Error {
   /** Stable machine-routable failure class (e.g. `RATE_LIMIT`); route on this, never by parsing `message`. */
   code;
-  constructor(message, code, options) {
-    super(message, options);
+  constructor(message2, code, options) {
+    super(message2, options);
     this.code = code;
     this.name = new.target.name;
   }
@@ -101664,8 +101676,8 @@ var RemoteError = class extends HarnessError {
   * @param details - structured payload typed by the code.
   * @param options - standard Error options (`cause` survives in-process only).
   */
-  constructor(code, message, details2, options) {
-    super(message, code, options);
+  constructor(code, message2, details2, options) {
+    super(message2, code, options);
     this.code = code;
     this.details = details2;
     this.name = "RemoteError";
@@ -101867,8 +101879,8 @@ var EMPTY_RESPONSE_CODE = "EMPTY_RESPONSE";
 var STRUCTURED_CONTEXT_OVERFLOW = new RegExp(String.raw`(?:^|[^a-z0-9])context[\s_-](?:length|window)[\s_-]` + String.raw`(?:exceed(?:ed|s)?|overflow(?:ed)?|limit[\s_-]exceeded)(?:$|[^a-z0-9])`, "i");
 var TOO_LARGE_FOR_CONTEXT = new RegExp(String.raw`\b(?:request|prompt|input|messages?)\s+(?:is\s+|are\s+)?` + String.raw`too\s+(?:large|long)\s+for\s+(?:(?:this|the)\s+)?` + String.raw`(?:model(?:'s)?\s+)?context(?:\s+window)?\b`, "i");
 var EXCEEDS_MODEL_CONTEXT = new RegExp(String.raw`\b(?:input|prompt|request|messages?)\b.{0,40}` + String.raw`\b(?:exceed(?:s|ed)?|overflows?|is\s+larger\s+than)\b.{0,40}` + String.raw`\b(?:the\s+)?(?:model(?:'s)?\s+)?context(?:\s+(?:length|window))?\b`, "i");
-function freezeMessage(message) {
-  return deepFreeze(structuredClone(message));
+function freezeMessage(message2) {
+  return deepFreeze(structuredClone(message2));
 }
 var DEFAULT_MAX_RETRIES = 5;
 var DEFAULT_INITIAL_DELAY_MS = 500;
@@ -101982,8 +101994,8 @@ function normalizeLlmFailure(value) {
 }
 function thrownMessage(value) {
   try {
-    const message = String(value);
-    return message.length > 0 ? message : "LLM adapter failed";
+    const message2 = String(value);
+    return message2.length > 0 ? message2 : "LLM adapter failed";
   } catch (_hostileThrownValue) {
     return "LLM adapter failed";
   }
@@ -102008,15 +102020,15 @@ function failureSnapshot(value) {
   if (typeof value !== "object" || value === null) return void 0;
   try {
     const candidate = value;
-    const message = candidate.message;
+    const message2 = candidate.message;
     const code = candidate.code;
     const status2 = candidate.status;
     const providerRetryAfterMs = candidate.providerRetryAfterMs;
     const requestId2 = candidate.requestId;
     const offloadImages = candidate.offloadImages;
-    if (typeof message !== "string" || message.length === 0 || typeof code !== "string" || code.length === 0 || status2 !== void 0 && (!Number.isInteger(status2) || status2 < 100 || status2 > 599) || providerRetryAfterMs !== void 0 && (!Number.isFinite(providerRetryAfterMs) || providerRetryAfterMs <= 0) || requestId2 !== void 0 && (typeof requestId2 !== "string" || requestId2.length === 0) || offloadImages !== void 0 && (!Number.isSafeInteger(offloadImages) || offloadImages <= 0)) return void 0;
+    if (typeof message2 !== "string" || message2.length === 0 || typeof code !== "string" || code.length === 0 || status2 !== void 0 && (!Number.isInteger(status2) || status2 < 100 || status2 > 599) || providerRetryAfterMs !== void 0 && (!Number.isFinite(providerRetryAfterMs) || providerRetryAfterMs <= 0) || requestId2 !== void 0 && (typeof requestId2 !== "string" || requestId2.length === 0) || offloadImages !== void 0 && (!Number.isSafeInteger(offloadImages) || offloadImages <= 0)) return void 0;
     return Object.freeze({
-      message,
+      message: message2,
       code,
       ...status2 === void 0 ? {} : { status: status2 },
       ...providerRetryAfterMs === void 0 ? {} : { providerRetryAfterMs },
@@ -102028,12 +102040,12 @@ function failureSnapshot(value) {
   }
 }
 function errorMessage(error62) {
-  let message;
+  let message2;
   try {
-    message = error62.message;
+    message2 = error62.message;
   } catch (_sdkMessageGetter) {
   }
-  if (typeof message === "string" && message.length > 0) return message;
+  if (typeof message2 === "string" && message2.length > 0) return message2;
   return "LLM adapter failed";
 }
 function harnessErrorCode(error62) {
@@ -102059,16 +102071,16 @@ function extension2(mediaType) {
       return assertNever2(mediaType, "image extension");
   }
 }
-function normalizedAccessText(ref, access6) {
-  return ` Normalized copy (read-only; may be resized or re-encoded): ${quoted(access6.readonlyPath)} (${ref.width}x${ref.height}px, ${ref.mediaType}). Source dimensions, format, and byte size may differ. Copy to a writable path ending in ${extension2(ref.mediaType)} before editing.`;
+function normalizedAccessText(ref, access7) {
+  return ` Normalized copy (read-only; may be resized or re-encoded): ${quoted(access7.readonlyPath)} (${ref.width}x${ref.height}px, ${ref.mediaType}). Source dimensions, format, and byte size may differ. Copy to a writable path ending in ${extension2(ref.mediaType)} before editing.`;
 }
 function textOnlyImageText(ref) {
   return `[image omitted because this model accepts text only; attachment sha256:${String(ref.attachmentId).slice(7, 15)}]`;
 }
-function offloadedImageText(ref, access6) {
+function offloadedImageText(ref, access7) {
   const identity3 = `image omitted to fit request image limits; ${imageIdentity(ref)}.`;
-  if (access6 === void 0) return `[${identity3} No local normalized image path is available; ask the user to attach it again if needed.]`;
-  return `[${identity3}${normalizedAccessText(ref, access6)}]`;
+  if (access7 === void 0) return `[${identity3} No local normalized image path is available; ask the user to attach it again if needed.]`;
+  return `[${identity3}${normalizedAccessText(ref, access7)}]`;
 }
 function contentHasImage(content) {
   return content.some((block2) => block2.type === "image");
@@ -102099,11 +102111,11 @@ function replaceFilesWithHandles(blocks, resolvePath) {
   return next ?? blocks;
 }
 function projectFilesToText(messages, resolvePath) {
-  if (!messages.some((message) => contentHasFile(message.content))) return messages;
-  return messages.map((message) => {
-    const content = replaceFilesWithHandles(message.content, resolvePath);
-    return content === message.content ? message : {
-      ...message,
+  if (!messages.some((message2) => contentHasFile(message2.content))) return messages;
+  return messages.map((message2) => {
+    const content = replaceFilesWithHandles(message2.content, resolvePath);
+    return content === message2.content ? message2 : {
+      ...message2,
       content
     };
   });
@@ -102124,17 +102136,17 @@ function replaceImagesForTextModel(blocks) {
   return next ?? blocks;
 }
 function projectImagesForTextModel(messages) {
-  if (!messages.some((message) => contentHasImage(message.content))) return messages;
-  return messages.map((message) => {
-    const content = replaceImagesForTextModel(message.content);
-    return content === message.content ? message : {
-      ...message,
+  if (!messages.some((message2) => contentHasImage(message2.content))) return messages;
+  return messages.map((message2) => {
+    const content = replaceImagesForTextModel(message2.content);
+    return content === message2.content ? message2 : {
+      ...message2,
       content
     };
   });
 }
 function withoutDeveloperMessages(messages) {
-  const retained = messages.filter((message) => message.role !== "developer");
+  const retained = messages.filter((message2) => message2.role !== "developer");
   return retained.length === messages.length ? messages : retained;
 }
 function toolDeclarations(history2) {
@@ -102182,7 +102194,7 @@ function projectToolUpdates(messages, tools, toolUpdate, history2) {
     messages: withoutDeveloperMessages(messages),
     tools
   };
-  const updates = new Map(messages.flatMap((message) => message.role === "developer" ? [[message.id, message.content]] : []));
+  const updates = new Map(messages.flatMap((message2) => message2.role === "developer" ? [[message2.id, message2.content]] : []));
   if (history2.updates.some((update) => !updates.has(update.messageId))) return {
     messages: withoutDeveloperMessages(messages),
     tools
@@ -102193,16 +102205,16 @@ function projectToolUpdates(messages, tools, toolUpdate, history2) {
   const retainedUpdateIds = new Set(projectedHistory.updates.map((update) => update.messageId));
   const offered = new Set(projectedHistory.tools.filter((tool) => !tool.deferLoading).map((tool) => tool.name));
   const projectedMessages = [];
-  for (const message of messages) {
-    if (message.role !== "developer") {
-      projectedMessages.push(message);
+  for (const message2 of messages) {
+    if (message2.role !== "developer") {
+      projectedMessages.push(message2);
       continue;
     }
-    if (!updateIds.has(message.id)) continue;
-    const content = message.content.filter((block2) => {
+    if (!updateIds.has(message2.id)) continue;
+    const content = message2.content.filter((block2) => {
       switch (block2.type) {
         case "tool-addition":
-          if (!retainedUpdateIds.has(message.id)) return false;
+          if (!retainedUpdateIds.has(message2.id)) return false;
           if (!declarations.has(block2.toolName) || offered.has(block2.toolName)) return false;
           offered.add(block2.toolName);
           return true;
@@ -102214,14 +102226,14 @@ function projectToolUpdates(messages, tools, toolUpdate, history2) {
       }
     });
     if (content.length === 0) continue;
-    if (content.length === message.content.length) projectedMessages.push(message);
+    if (content.length === message2.content.length) projectedMessages.push(message2);
     else projectedMessages.push({
-      ...message,
+      ...message2,
       content
     });
   }
   return {
-    messages: projectedMessages.length === messages.length && projectedMessages.every((message, index) => message === messages[index]) ? messages : projectedMessages,
+    messages: projectedMessages.length === messages.length && projectedMessages.every((message2, index) => message2 === messages[index]) ? messages : projectedMessages,
     tools: [...declarations.values()]
   };
 }
@@ -102275,16 +102287,16 @@ var LlmError = class LlmError2 extends HarnessError {
   * @param code - built-in stable provider-neutral machine code.
   * @param options - optional cause and validated serializable provider facts.
   */
-  constructor(message, code, options) {
-    if (typeof message !== "string" || message.length === 0) throw new Error("LlmError message must be a non-empty string");
+  constructor(message2, code, options) {
+    if (typeof message2 !== "string" || message2.length === 0) throw new Error("LlmError message must be a non-empty string");
     if (typeof code !== "string" || code.length === 0) throw new Error("LlmError code must be a non-empty string");
     if (options?.status !== void 0 && (!Number.isInteger(options.status) || options.status < 100 || options.status > 599)) throw new Error("LlmError status must be an integer from 100 through 599");
     if (options?.providerRetryAfterMs !== void 0 && (!Number.isFinite(options.providerRetryAfterMs) || options.providerRetryAfterMs <= 0)) throw new Error("LlmError providerRetryAfterMs must be a positive finite number");
     if (options?.requestId !== void 0 && (typeof options.requestId !== "string" || options.requestId.length === 0)) throw new Error("LlmError requestId must be a non-empty string");
-    super(message, code, options);
+    super(message2, code, options);
     this.name = "LlmError";
     this.failure = Object.freeze({
-      message,
+      message: message2,
       code,
       ...options?.status === void 0 ? {} : { status: options.status },
       ...options?.providerRetryAfterMs === void 0 ? {} : { providerRetryAfterMs: options.providerRetryAfterMs },
@@ -102913,13 +102925,13 @@ var LlmRuntime = (() => {
     }
     /** Remove replay state whose historical route is owned by another adapter. */
     forAdapter(options, adapter) {
-      const messages = options.messages.map((message) => {
-        if (message.role !== "assistant") return message;
-        const source = message.source;
-        if (source.replayState === void 0) return message;
-        if (this.adapters.get(source.provider)?.adapter === adapter) return message;
+      const messages = options.messages.map((message2) => {
+        if (message2.role !== "assistant") return message2;
+        const source = message2.source;
+        if (source.replayState === void 0) return message2;
+        if (this.adapters.get(source.provider)?.adapter === adapter) return message2;
         return freezeMessage({
-          ...message,
+          ...message2,
           source: {
             kind: "model",
             provider: source.provider,
@@ -102927,7 +102939,7 @@ var LlmRuntime = (() => {
           }
         });
       });
-      if (messages.every((message, index) => message === options.messages[index])) return options;
+      if (messages.every((message2, index) => message2 === options.messages[index])) return options;
       const filtered = {
         ...options,
         messages
@@ -102980,8 +102992,8 @@ var LlmRuntime = (() => {
           ...resolvedConfig
         };
         let projectedMessages = resolvedOptions.messages;
-        if (projectedMessages.some((message) => contentHasFile(message.content))) projectedMessages = projectFilesToText(projectedMessages, (ref) => this.fileReadPath(ref));
-        if (modelInfo.inputModalities !== void 0 && !modelInfo.inputModalities.includes("image") && projectedMessages.some((message) => contentHasImage(message.content))) projectedMessages = projectImagesForTextModel(projectedMessages);
+        if (projectedMessages.some((message2) => contentHasFile(message2.content))) projectedMessages = projectFilesToText(projectedMessages, (ref) => this.fileReadPath(ref));
+        if (modelInfo.inputModalities !== void 0 && !modelInfo.inputModalities.includes("image") && projectedMessages.some((message2) => contentHasImage(message2.content))) projectedMessages = projectImagesForTextModel(projectedMessages);
         const projectedTools = projectToolUpdates(projectedMessages, resolvedOptions.tools, modelInfo.toolUpdate, resolvedOptions.toolHistory);
         projectedMessages = projectedTools.messages;
         let projectedOptions = resolvedOptions;
@@ -103105,8 +103117,8 @@ var AttachmentError = class extends HarnessError {
   * @param code - stable machine-routing code.
   * @param options - optional chained cause.
   */
-  constructor(message, code, options) {
-    super(message, code, options);
+  constructor(message2, code, options) {
+    super(message2, code, options);
     this.name = "AttachmentError";
     this.code = code;
   }
@@ -103129,9 +103141,9 @@ function parseRouteKey(key) {
 function qualifiedModelId(hostId, routeId) {
   return `${hostId}${ROUTE_SEPARATOR}${routeId}`;
 }
-function asAssistantModelSource(message) {
-  if (message === null || typeof message !== "object") return void 0;
-  const record15 = message;
+function asAssistantModelSource(message2) {
+  if (message2 === null || typeof message2 !== "object") return void 0;
+  const record15 = message2;
   if (record15.role !== "assistant") return void 0;
   const source = record15.source;
   if (source === null || typeof source !== "object") return void 0;
@@ -103153,10 +103165,10 @@ function unwrapHostPrefixedRoute(modelId, hostId) {
 }
 function projectBorrowerMessagesForHost(messages, targetHostId) {
   let rewritten;
-  for (const [index, message] of messages.entries()) {
-    const hit = asAssistantModelSource(message);
+  for (const [index, message2] of messages.entries()) {
+    const hit = asAssistantModelSource(message2);
     if (hit === void 0) {
-      rewritten?.push(message);
+      rewritten?.push(message2);
       continue;
     }
     const { message: record15, source } = hit;
@@ -103165,7 +103177,7 @@ function projectBorrowerMessagesForHost(messages, targetHostId) {
         rewritten ??= messages.slice(0, index);
         rewritten.push({ ...record15, source: stripReplayState(source) });
       } else {
-        rewritten?.push(message);
+        rewritten?.push(message2);
       }
       continue;
     }
@@ -103187,17 +103199,17 @@ function projectBorrowerMessagesForHost(messages, targetHostId) {
       rewritten.push({ ...record15, source: stripReplayState(source) });
       continue;
     }
-    rewritten?.push(message);
+    rewritten?.push(message2);
   }
   return rewritten ?? messages;
 }
 function restoreLegacyBorrowedSources(messages, localHostId) {
   if (localHostId === void 0 || localHostId === "") return messages;
   let rewritten;
-  for (const [index, message] of messages.entries()) {
-    const hit = asAssistantModelSource(message);
+  for (const [index, message2] of messages.entries()) {
+    const hit = asAssistantModelSource(message2);
     if (hit === void 0 || hit.source.provider !== REMOTE_HOST_PROVIDER_ID) {
-      rewritten?.push(message);
+      rewritten?.push(message2);
       continue;
     }
     const { message: record15, source } = hit;
@@ -103213,7 +103225,7 @@ function restoreLegacyBorrowedSources(messages, localHostId) {
         }
       });
     } else {
-      rewritten?.push(message);
+      rewritten?.push(message2);
     }
   }
   return rewritten ?? messages;
@@ -103242,14 +103254,14 @@ function providerFailure(value) {
     return candidate === void 0 ? void 0 : candidate.slice(0, limit);
   };
   const code = text("code", MODEL_SHARE_FAILURE_LIMITS.code) ?? MODEL_SHARE_FAILURE_CODES.FAILED;
-  const message = text("message", MODEL_SHARE_FAILURE_LIMITS.message) ?? code;
+  const message2 = text("message", MODEL_SHARE_FAILURE_LIMITS.message) ?? code;
   const status2 = pick3("status", isStatus);
   const providerRetryAfterMs = pick3("providerRetryAfterMs", isPositive);
   const requestId2 = text("requestId", MODEL_SHARE_FAILURE_LIMITS.requestId);
   const offloadImages = pick3("offloadImages", isCount);
   return {
     code,
-    message,
+    message: message2,
     ...status2 === void 0 ? {} : { status: status2 },
     ...providerRetryAfterMs === void 0 ? {} : { providerRetryAfterMs },
     ...requestId2 === void 0 ? {} : { requestId: requestId2 },
@@ -103271,9 +103283,9 @@ function allowedRoutes(policy) {
 function inspectAndProjectImages(messages) {
   const retainedAttachmentIds = [];
   let rewritten;
-  for (const [messageIndex, message] of messages.entries()) {
-    if (message === null || typeof message !== "object") continue;
-    const content = message.content;
+  for (const [messageIndex, message2] of messages.entries()) {
+    if (message2 === null || typeof message2 !== "object") continue;
+    const content = message2.content;
     if (!Array.isArray(content)) continue;
     let nextContent;
     for (const [blockIndex, block2] of content.entries()) {
@@ -103302,9 +103314,9 @@ function inspectAndProjectImages(messages) {
     }
     if (nextContent !== void 0) {
       rewritten ??= messages.slice(0, messageIndex);
-      rewritten.push({ ...message, content: nextContent });
+      rewritten.push({ ...message2, content: nextContent });
     } else {
-      rewritten?.push(message);
+      rewritten?.push(message2);
     }
   }
   return {
@@ -103987,17 +103999,17 @@ function explainModelGone(hostName, hostId, modelId) {
 
 // packages/plugin/src/model-share/adapter.ts
 var REMOTE_HOST_PROVIDER_NAME = "Remote Host";
-function hasRetainedImage(message) {
-  if (message === null || typeof message !== "object") return false;
-  const content = message.content;
+function hasRetainedImage(message2) {
+  if (message2 === null || typeof message2 !== "object") return false;
+  const content = message2.content;
   if (!Array.isArray(content)) return false;
   return content.some((block2) => block2 !== null && typeof block2 === "object" && block2.type === "image" && block2.offloaded !== true);
 }
 function nextStreamId() {
   return `ms-${randomUUID13()}`;
 }
-function failureChunk(code, message) {
-  return { type: "finish", reason: { kind: "error", failure: { code, message } } };
+function failureChunk(code, message2) {
+  return { type: "finish", reason: { kind: "error", failure: { code, message: message2 } } };
 }
 function forwardedFailureChunk(failure5) {
   const code = failure5?.code ?? MODEL_SHARE_FAILURE_CODES.FAILED;
@@ -104170,10 +104182,10 @@ var RemoteModelAdapter = class extends LlmAdapter {
     const sent = /* @__PURE__ */ new Map();
     let transferredBytes = 0;
     let rewritten;
-    for (const [messageIndex, message] of messages.entries()) {
+    for (const [messageIndex, message2] of messages.entries()) {
       signal?.throwIfAborted();
-      if (message === null || typeof message !== "object") continue;
-      const content = message.content;
+      if (message2 === null || typeof message2 !== "object") continue;
+      const content = message2.content;
       if (!Array.isArray(content)) continue;
       let nextContent;
       for (const [blockIndex, block2] of content.entries()) {
@@ -104208,7 +104220,7 @@ var RemoteModelAdapter = class extends LlmAdapter {
       }
       if (nextContent !== void 0) {
         rewritten ??= [...messages];
-        rewritten[messageIndex] = { ...message, content: nextContent };
+        rewritten[messageIndex] = { ...message2, content: nextContent };
       }
     }
     return rewritten ?? messages;
@@ -104255,9 +104267,9 @@ var RemoteModelAdapter = class extends LlmAdapter {
     signal?.addEventListener("abort", onAbort, { once: true });
     const classifyStartFailure = (error62, duringOpen) => {
       const code = error62?.code;
-      const message = error62 instanceof Error ? error62.message : String(error62);
+      const message2 = error62 instanceof Error ? error62.message : String(error62);
       if (code === "INVALID_MESSAGE" || code === "UNSUPPORTED_CONTENT") {
-        return failureChunk(code, message);
+        return failureChunk(code, message2);
       }
       const failure5 = explainHostRejection(error62, transport.hostName, transport.hostId, route2);
       if (failure5.code === "BORROW_NOT_CONNECTED") {
@@ -105618,8 +105630,8 @@ var ClientModeRuntime = class {
     const status2 = this.host?.hostStatus();
     if (status2?.pairingHostOnly) throw new ClientModeError("DEVICE_SCOPE_REQUIRED", "This Host only accepts incoming Remote connections.");
     if (status2 === void 0 || status2.error === void 0 || !HOST_AUTHORIZATION_ERRORS.has(status2.error)) return;
-    const message = status2.error === "DEVICE_REVOKED" ? "The local Host was revoked on the Server. Sign out and authorize this Host again." : "The local Host authorization is no longer valid. Sign out and authorize this Host again.";
-    throw new ClientModeError(status2.error, message);
+    const message2 = status2.error === "DEVICE_REVOKED" ? "The local Host was revoked on the Server. Sign out and authorize this Host again." : "The local Host authorization is no longer valid. Sign out and authorize this Host again.";
+    throw new ClientModeError(status2.error, message2);
   }
   async authorizeClientWithAccount(email3, password, verification) {
     const authorization = await this.server.authorizeWithAccount(await this.ensureIdentity(), email3, password, async (authorizationReset) => {
@@ -108117,8 +108129,8 @@ var APP_SERVER_START_TIMEOUT_MS = 15e3;
 var MAX_APP_SERVER_LINE_BYTES = 288 * 1024 * 1024;
 var MAX_STDERR_CAPTURE_BYTES = 4 * 1024;
 var CodexAppServerError = class extends Error {
-  constructor(code, message, options) {
-    super(message, options);
+  constructor(code, message2, options) {
+    super(message2, options);
     this.code = code;
     this.name = "CodexAppServerError";
   }
@@ -108170,8 +108182,8 @@ var CodexAppServerClient = class {
   async respond(id8, result) {
     this.write({ id: id8, result });
   }
-  async respondError(id8, code, message) {
-    this.write({ id: id8, error: { code, message } });
+  async respondError(id8, code, message2) {
+    this.write({ id: id8, error: { code, message: message2 } });
   }
   onInbound(handler) {
     this.inboundHandlers.add(handler);
@@ -108324,12 +108336,12 @@ var CodexAppServerClient = class {
     }
     return result;
   }
-  write(message) {
+  write(message2) {
     const child2 = this.process;
     if (child2 === void 0 || child2.stdin.destroyed || !child2.stdin.writable) {
       throw new CodexAppServerError("CODEX_UNAVAILABLE", "Codex App Server is not available.");
     }
-    const json2 = JSON.stringify(message);
+    const json2 = JSON.stringify(message2);
     if (this.frames) this.frames.send(json2);
     else child2.stdin.write(`${json2}
 `);
@@ -108477,17 +108489,25 @@ function safeUpstreamError(value, method) {
       value
     );
   }
-  const message = value.message.toLowerCase();
-  if (method === "thread/goal/get" && (value.code === -32601 || message === "goals feature is disabled" || message.startsWith("unknown variant `thread/goal/get`") || message.startsWith("ephemeral thread does not support goals:"))) {
+  const message2 = value.message.toLowerCase();
+  if (method === "turn/steer" && value.code === -32600) {
+    if (message2 === "no active turn to steer" || /^expected active turn id `[0-9a-f-]{36}` but found `[0-9a-f-]{36}`$/.test(message2)) {
+      return new CodexAppServerError("CODEX_TURN_CHANGED", "The selected Codex turn has ended or changed.");
+    }
+    if (/^thread not found: [0-9a-f-]{36}$/.test(message2)) {
+      return new CodexAppServerError("CODEX_STEER_UNAVAILABLE", "The selected Codex thread is not loaded.");
+    }
+  }
+  if (method === "thread/goal/get" && (value.code === -32601 || message2 === "goals feature is disabled" || message2.startsWith("unknown variant `thread/goal/get`") || message2.startsWith("ephemeral thread does not support goals:"))) {
     return new CodexAppServerError("CODEX_GOALS_UNAVAILABLE", "Codex Goals are not available for this thread.");
   }
-  if (message.includes("active writer")) {
+  if (message2.includes("active writer")) {
     return new CodexAppServerError("CODEX_UPSTREAM_ERROR", "Codex thread already has an active writer.");
   }
-  if (message.includes("not materialized yet") || message.includes("before first user message")) {
+  if (message2.includes("not materialized yet") || message2.includes("before first user message")) {
     return new CodexAppServerError(CODEX_THREAD_UNMATERIALIZED, CODEX_UNMATERIALIZED_THREAD_MESSAGE);
   }
-  if (message.includes("no rollout found")) {
+  if (message2.includes("no rollout found")) {
     return attachSessionUpstreamFailure(
       new CodexAppServerError("CODEX_UPSTREAM_ERROR", "Codex thread state is not persisted yet."),
       value
@@ -108496,7 +108516,7 @@ function safeUpstreamError(value, method) {
   return attachSessionUpstreamFailure(
     new CodexAppServerError(
       "CODEX_UPSTREAM_ERROR",
-      message.includes("not initialized") ? "Codex App Server is not initialized." : "Codex App Server rejected the request."
+      message2.includes("not initialized") ? "Codex App Server is not initialized." : "Codex App Server rejected the request."
     ),
     value
   );
@@ -109950,14 +109970,14 @@ var HarnessObserver = class {
   }
   handleHarnessSessionErrorEmit(sessionId, rawMessage) {
     if (typeof sessionId !== "string" || sessionId.length === 0) return;
-    const message = typeof rawMessage === "string" ? rawMessage : void 0;
+    const message2 = typeof rawMessage === "string" ? rawMessage : void 0;
     this.harnessTurnFailed.add(sessionId);
     this.host.onSessionCompleted({
       backend: "harness",
       mode: "agent",
       sessionId,
       failed: true,
-      ...message === void 0 ? {} : { summary: message }
+      ...message2 === void 0 ? {} : { summary: message2 }
     });
   }
   handleHarnessWaterfall(event2, eventId, sessionId, request2) {
@@ -111011,8 +111031,8 @@ function isRecord16(value) {
 function maskId(value) {
   return value.length <= 12 ? value : `${value.slice(0, 8)}\u2026${value.slice(-4)}`;
 }
-function isActiveWriterMessage(message) {
-  return message.toLowerCase().includes("active writer");
+function isActiveWriterMessage(message2) {
+  return message2.toLowerCase().includes("active writer");
 }
 function extractFrameTurnId(params) {
   if (!isRecord16(params)) return void 0;
@@ -111221,17 +111241,17 @@ var CodexApprovalTurnCoordinator = class {
     }
     return { resolved: true };
   }
-  async handleServerRequest(message) {
+  async handleServerRequest(message2) {
     const appServer = this.deps.requireAppServer();
     await this.expireApprovals();
     if (this.deps.getAppServer() !== appServer || !this.deps.isAvailable()) return;
     const shared = this.deps.isShared?.() === true;
-    if (message.method !== "item/commandExecution/requestApproval" && message.method !== "item/fileChange/requestApproval") {
+    if (message2.method !== "item/commandExecution/requestApproval" && message2.method !== "item/fileChange/requestApproval") {
       if (shared) return;
-      await appServer.respondError(message.id, -32601, "This Remote client does not support the server request.");
+      await appServer.respondError(message2.id, -32601, "This Remote client does not support the server request.");
       return;
     }
-    const threadId = extractThreadId(message.params);
+    const threadId = extractThreadId(message2.params);
     const owner = threadId === void 0 ? void 0 : this.turnOwners.get(threadId);
     const peer = owner === void 0 ? void 0 : this.deps.getPeer(owner.connectionId);
     const hasLiveOwner = threadId !== void 0 && owner !== void 0 && peer !== void 0 && peer.hasThreadSubscription(threadId);
@@ -111240,16 +111260,16 @@ var CodexApprovalTurnCoordinator = class {
       const requestHandle2 = randomUUID15();
       const canDetach = threadId !== void 0 && this.deps.isThreadActive(threadId) && this.deps.detachedApprovalGraceMs > 0 && this.deps.detachedApprovalBudget.tryAcquire(codexDetachedBudgetKey(requestHandle2));
       if (!canDetach) {
-        await appServer.respond(message.id, { decision: "decline" });
+        await appServer.respond(message2.id, { decision: "decline" });
         return;
       }
-      const sanitizedParams2 = sanitizeApprovalParams(message.params, requestHandle2);
+      const sanitizedParams2 = sanitizeApprovalParams(message2.params, requestHandle2);
       const detachedExpiresAt = Date.now() + this.deps.detachedApprovalGraceMs;
       this.approvals.set(requestHandle2, {
-        upstreamId: message.id,
+        upstreamId: message2.id,
         ownerConnectionId: null,
         threadId,
-        method: message.method,
+        method: message2.method,
         params: sanitizedParams2,
         expiresAt: detachedExpiresAt,
         detachedExpiresAt
@@ -111261,20 +111281,20 @@ var CodexApprovalTurnCoordinator = class {
         id: codexApprovalItemId(requestHandle2),
         status: "waiting_approval",
         detachedExpiresAt,
-        ...codexApprovalSummary(message.method, message.params) === void 0 ? {} : { summary: codexApprovalSummary(message.method, message.params) }
+        ...codexApprovalSummary(message2.method, message2.params) === void 0 ? {} : { summary: codexApprovalSummary(message2.method, message2.params) }
       });
       return;
     }
-    const turnId = extractTurnId(message.params);
+    const turnId = extractTurnId(message2.params);
     if (shared && (!this.deps.isThreadActive(threadId) || turnId !== void 0 && owner.turnId !== void 0 && owner.turnId !== turnId)) return;
     const requestHandle = randomUUID15();
-    const sanitizedParams = sanitizeApprovalParams(message.params, requestHandle);
+    const sanitizedParams = sanitizeApprovalParams(message2.params, requestHandle);
     this.approvals.set(requestHandle, {
-      upstreamId: message.id,
+      upstreamId: message2.id,
       ...shared ? { shared: true } : {},
       ownerConnectionId: owner.connectionId,
       threadId,
-      method: message.method,
+      method: message2.method,
       params: sanitizedParams,
       expiresAt: Date.now() + APPROVAL_TTL_MS
     });
@@ -111284,11 +111304,11 @@ var CodexApprovalTurnCoordinator = class {
       ...this.deps.attentionSessionInfo(threadId),
       id: codexApprovalItemId(requestHandle),
       status: "waiting_approval",
-      ...codexApprovalSummary(message.method, message.params) === void 0 ? {} : { summary: codexApprovalSummary(message.method, message.params) }
+      ...codexApprovalSummary(message2.method, message2.params) === void 0 ? {} : { summary: codexApprovalSummary(message2.method, message2.params) }
     });
     try {
       await peer.publishInbound(threadId, {
-        method: message.method,
+        method: message2.method,
         params: sanitizedParams
       });
     } catch (error62) {
@@ -111412,8 +111432,8 @@ var CodexApprovalTurnCoordinator = class {
   handleTurnCompleted(threadId, sanitizedParams, turnId) {
     this.clearTurnOwner(threadId);
     if (this.deps.isShared?.()) this.declineApprovalsForThreadSync(threadId);
-    const turn = isRecord16(sanitizedParams) && isRecord16(sanitizedParams.turn) ? sanitizedParams.turn : void 0;
-    const turnStatus = typeof turn?.status === "string" ? turn.status : void 0;
+    const turn2 = isRecord16(sanitizedParams) && isRecord16(sanitizedParams.turn) ? sanitizedParams.turn : void 0;
+    const turnStatus = typeof turn2?.status === "string" ? turn2.status : void 0;
     if (turnStatus === "interrupted" || turnStatus === "cancelled" || turnStatus === "canceled" || turnStatus === "aborted") {
       this.deps.turnDiff?.onTurnEnded(`codex:${threadId}`, "stopped", turnId);
       this.deps.attention?.onSessionCancelled("codex", `codex:${threadId}`);
@@ -111421,7 +111441,7 @@ var CodexApprovalTurnCoordinator = class {
     }
     const failed = turnStatus === "failed";
     this.deps.turnDiff?.onTurnEnded(`codex:${threadId}`, failed ? "failed" : "completed", turnId);
-    const errorMessage2 = failed && isRecord16(turn?.error) && typeof turn.error.message === "string" ? turn.error.message : void 0;
+    const errorMessage2 = failed && isRecord16(turn2?.error) && typeof turn2.error.message === "string" ? turn2.error.message : void 0;
     this.deps.attention?.onSessionCompleted({
       ...this.deps.attentionSessionInfo(threadId),
       failed,
@@ -111525,7 +111545,7 @@ var CodexApprovalTurnCoordinator = class {
       failed: true,
       summary: TURN_SILENCE_MESSAGE
     });
-    const turn = {
+    const turn2 = {
       id: owner.turnId ?? `silence:${threadId}`,
       status: "failed",
       error: {
@@ -111537,7 +111557,7 @@ var CodexApprovalTurnCoordinator = class {
     this.deps.logger.warn("Codex turn silence watchdog fired", { code: "remote_turn_silence" });
     await this.deps.publishToThread(threadId, {
       method: "turn/completed",
-      params: { threadId, turn }
+      params: { threadId, turn: turn2 }
     });
   }
 };
@@ -111670,8 +111690,8 @@ async function hostAuthRevision() {
 }
 function isRejectedLogin(value) {
   if (isRecord16(value) && (value.code === "refresh_token_expired" || value.code === "refresh_token_reused" || value.code === "refresh_token_invalidated" || value.code === "token_invalidated")) return true;
-  const message = isRecord16(value) ? value.message : value;
-  return typeof message === "string" && /^(?:Your access token could not be refreshed because\b|Encountered invalidated oauth token for user\b)/i.test(message.trim());
+  const message2 = isRecord16(value) ? value.message : value;
+  return typeof message2 === "string" && /^(?:Your access token could not be refreshed because\b|Encountered invalidated oauth token for user\b)/i.test(message2.trim());
 }
 function isCodexAuthFailure(error62) {
   return isRejectedLogin(error62) || isRejectedLogin(readSessionUpstreamFailure(error62));
@@ -113641,18 +113661,18 @@ var WorkspaceTurnDiffStore = class {
     if (session3 === void 0 || session3.turns.length === 0) {
       return { isGitRepo: true, turns: [] };
     }
-    const turns = session3.turns.map((turn) => ({
-      turnId: turn.turnId,
-      ...turn.nativeTurnId === void 0 ? {} : { nativeTurnId: turn.nativeTurnId },
-      turnIndex: turn.turnIndex,
-      startedAt: turn.startedAt,
-      endedAt: turn.endedAt,
-      outcome: turn.outcome,
-      files: turn.files.map((file2) => ({ ...file2.entry })),
-      totalFiles: turn.totalFiles,
-      truncated: turn.truncated,
-      totalAdditions: turn.totalAdditions,
-      totalDeletions: turn.totalDeletions
+    const turns = session3.turns.map((turn2) => ({
+      turnId: turn2.turnId,
+      ...turn2.nativeTurnId === void 0 ? {} : { nativeTurnId: turn2.nativeTurnId },
+      turnIndex: turn2.turnIndex,
+      startedAt: turn2.startedAt,
+      endedAt: turn2.endedAt,
+      outcome: turn2.outcome,
+      files: turn2.files.map((file2) => ({ ...file2.entry })),
+      totalFiles: turn2.totalFiles,
+      truncated: turn2.truncated,
+      totalAdditions: turn2.totalAdditions,
+      totalDeletions: turn2.totalDeletions
     }));
     return { isGitRepo: true, turns };
   }
@@ -113660,27 +113680,27 @@ var WorkspaceTurnDiffStore = class {
     this.assertLive();
     await this.flushSession(sessionId);
     this.assertLive();
-    const turn = this.findAndTouchTurn(sessionId, turnId);
-    const scopedFiles = turn.files.filter((file2) => matchesScope(file2.entry, scope3)).map((file2) => ({ ...file2.entry }));
+    const turn2 = this.findAndTouchTurn(sessionId, turnId);
+    const scopedFiles = turn2.files.filter((file2) => matchesScope(file2.entry, scope3)).map((file2) => ({ ...file2.entry }));
     let totalAdditions = 0;
     let totalDeletions = 0;
     for (const file2 of scopedFiles) {
       if (file2.additions !== null) totalAdditions += file2.additions;
       if (file2.deletions !== null) totalDeletions += file2.deletions;
     }
-    const branch = turn.branch ?? fallbackRepoMeta?.branch;
-    const headShortSha = turn.headShortSha ?? fallbackRepoMeta?.headShortSha;
-    const hasHead = turn.hasHead || fallbackRepoMeta?.hasHead === true;
+    const branch = turn2.branch ?? fallbackRepoMeta?.branch;
+    const headShortSha = turn2.headShortSha ?? fallbackRepoMeta?.headShortSha;
+    const hasHead = turn2.hasHead || fallbackRepoMeta?.hasHead === true;
     return {
       isGitRepo: true,
       ...branch === void 0 ? {} : { branch },
       ...headShortSha === void 0 ? {} : { headShortSha },
       hasHead,
       scope: scope3,
-      turnId: turn.turnId,
+      turnId: turn2.turnId,
       files: scopedFiles,
-      totalFiles: scope3 === "all" ? turn.totalFiles : scopedFiles.length,
-      truncated: turn.baselineIncomplete === true || scope3 === "all" && turn.truncated,
+      totalFiles: scope3 === "all" ? turn2.totalFiles : scopedFiles.length,
+      truncated: turn2.baselineIncomplete === true || scope3 === "all" && turn2.truncated,
       totalAdditions,
       totalDeletions
     };
@@ -113689,22 +113709,22 @@ var WorkspaceTurnDiffStore = class {
     this.assertLive();
     await this.flushSession(sessionId);
     this.assertLive();
-    const turn = this.findAndTouchTurn(sessionId, turnId);
-    const scopedFiles = turn.files.filter((file2) => matchesScope(file2.entry, scope3));
-    if (turn.baselineIncomplete) {
-      return { ...emptyTurnDiffResult(scope3, turn.turnId, path), truncated: true };
+    const turn2 = this.findAndTouchTurn(sessionId, turnId);
+    const scopedFiles = turn2.files.filter((file2) => matchesScope(file2.entry, scope3));
+    if (turn2.baselineIncomplete) {
+      return { ...emptyTurnDiffResult(scope3, turn2.turnId, path), truncated: true };
     }
     if (path !== void 0) {
       const target5 = scopedFiles.find((file2) => file2.entry.path === path);
       if (target5 === void 0) {
-        return emptyTurnDiffResult(scope3, turn.turnId, path);
+        return emptyTurnDiffResult(scope3, turn2.turnId, path);
       }
       if (target5.entry.isBinary) {
         return {
           isGitRepo: true,
           path,
           scope: scope3,
-          turnId: turn.turnId,
+          turnId: turn2.turnId,
           diff: "",
           bytes: 0,
           lines: 0,
@@ -113719,7 +113739,7 @@ var WorkspaceTurnDiffStore = class {
           isGitRepo: true,
           path,
           scope: scope3,
-          turnId: turn.turnId,
+          turnId: turn2.turnId,
           diff: "",
           bytes: 0,
           lines: 0,
@@ -113740,7 +113760,7 @@ var WorkspaceTurnDiffStore = class {
         isGitRepo: true,
         path,
         scope: scope3,
-        turnId: turn.turnId,
+        turnId: turn2.turnId,
         diff: computed.diff,
         bytes: computed.bytes,
         lines: computed.lines,
@@ -113757,8 +113777,8 @@ var WorkspaceTurnDiffStore = class {
     let totalAdditions = 0;
     let totalDeletions = 0;
     let anyBinary = false;
-    let truncated = turn.truncated;
-    let truncatedReason = turn.truncated ? "max-bytes" : void 0;
+    let truncated = turn2.truncated;
+    let truncatedReason = turn2.truncated ? "max-bytes" : void 0;
     for (const file2 of scopedFiles) {
       if (totalLines >= WORKSPACE_GIT_MAX_DIFF_LINES) {
         truncated = true;
@@ -113824,7 +113844,7 @@ var WorkspaceTurnDiffStore = class {
     return {
       isGitRepo: true,
       scope: scope3,
-      turnId: turn.turnId,
+      turnId: turn2.turnId,
       diff: combinedDiff,
       bytes: Buffer.byteLength(combinedDiff, "utf8"),
       lines: totalLines,
@@ -113859,8 +113879,8 @@ var WorkspaceTurnDiffStore = class {
       let evicted = false;
       for (const [candidateId, candidateState] of this.sessions) {
         if (candidateState.activeTurn !== void 0) continue;
-        for (const turn of candidateState.turns) {
-          this.removeFromGlobalOrder(candidateId, turn.turnId, turn.storedBytes);
+        for (const turn2 of candidateState.turns) {
+          this.removeFromGlobalOrder(candidateId, turn2.turnId, turn2.storedBytes);
         }
         candidateState.turns.length = 0;
         candidateState.lastEndSnapshots = void 0;
@@ -113902,8 +113922,8 @@ var WorkspaceTurnDiffStore = class {
   }
   findAndTouchTurn(sessionId, turnId) {
     const session3 = this.sessions.get(sessionId);
-    const turn = session3?.turns.find((entry3) => entry3.turnId === turnId);
-    if (turn === void 0) {
+    const turn2 = session3?.turns.find((entry3) => entry3.turnId === turnId);
+    if (turn2 === void 0) {
       throw new RpcError("NOT_FOUND", "The requested turn diff is unavailable.");
     }
     const lruKey = globalTurnKey(sessionId, turnId);
@@ -113912,7 +113932,7 @@ var WorkspaceTurnDiffStore = class {
       this.globalOrder.delete(lruKey);
       this.globalOrder.set(lruKey, existing);
     }
-    return turn;
+    return turn2;
   }
   async handleTurnStart(sessionId, nativeTurnId, dispatchSignal) {
     const session3 = this.getOrCreateSession(sessionId);
@@ -114177,7 +114197,7 @@ var WorkspaceTurnDiffStore = class {
   evictTurn(sessionId, turnId) {
     const session3 = this.sessions.get(sessionId);
     if (session3 !== void 0) {
-      const index = session3.turns.findIndex((turn) => turn.turnId === turnId);
+      const index = session3.turns.findIndex((turn2) => turn2.turnId === turnId);
       if (index >= 0) {
         const [removed] = session3.turns.splice(index, 1);
         this.removeFromGlobalOrder(sessionId, turnId, removed?.storedBytes ?? 0);
@@ -114731,13 +114751,96 @@ function formatCandidateDiffLines(candidateLines, maxBytes3, maxLines) {
 }
 
 // packages/plugin/src/codex/desktop-writer.ts
+import { access as access4 } from "node:fs/promises";
 import { homedir as homedir6 } from "node:os";
 import { isAbsolute as isAbsolute7, join as join13 } from "node:path";
+
+// packages/plugin/src/codex/desktop-steer.ts
+function unconfirmedSteer() {
+  return new RpcError("CODEX_STEER_UNCONFIRMED", "Codex may have received this message. Check the conversation before sending again.");
+}
+function steerUnavailable() {
+  return new RpcError("CODEX_STEER_UNAVAILABLE", "The running Codex turn is not accessible here. No message was sent.");
+}
+function turnChanged() {
+  return new RpcError("CODEX_TURN_CHANGED", "The selected Codex turn has ended or changed. No message was sent.");
+}
+async function requireLoaded(ctx, threadId, assertCurrent) {
+  const seen = /* @__PURE__ */ new Set();
+  let cursor4;
+  for (let page = 0; page < 16; page++) {
+    const result = await ctx.callUpstream("thread/loaded/list", {
+      limit: 100,
+      ...cursor4 === void 0 ? {} : { cursor: cursor4 }
+    }, 3e3).catch(() => void 0);
+    assertCurrent();
+    if (!isRecord16(result) || !Array.isArray(result.data)) break;
+    if (result.data.includes(threadId)) return;
+    const next = result.nextCursor;
+    if (typeof next !== "string" || !next || next.length > 4096 || seen.has(next)) break;
+    seen.add(next);
+    cursor4 = next;
+  }
+  throw steerUnavailable();
+}
+async function steerLoadedTurn(ctx, connectionId, params, assertCurrent) {
+  const { threadId, expectedTurnId, input: input4 } = params;
+  if (typeof threadId !== "string" || !threadId || typeof expectedTurnId !== "string" || !expectedTurnId) {
+    throw steerUnavailable();
+  }
+  const checkOwner = () => {
+    assertCurrent();
+    const owner = ctx.approvalsAndTurns.getTurnOwner(threadId);
+    if (owner && owner.connectionId !== connectionId && owner.peerDeviceId !== ctx.getPeerDeviceId(connectionId)) {
+      throw new RpcError("CODEX_TURN_OWNED", "Another Remote connection owns the active Codex turn.");
+    }
+    if (owner?.turnId !== void 0 && owner.turnId !== expectedTurnId) throw turnChanged();
+  };
+  checkOwner();
+  await requireLoaded(ctx, threadId, assertCurrent);
+  checkOwner();
+  const latest = await ctx.callUpstream("thread/turns/list", {
+    threadId,
+    limit: 1,
+    sortDirection: "desc",
+    itemsView: "summary"
+  }, 3e3).catch(() => void 0);
+  checkOwner();
+  if (!isRecord16(latest) || !Array.isArray(latest.data) || latest.data.length > 1) throw steerUnavailable();
+  if (!latest.data.length) throw turnChanged();
+  const turn2 = latest.data[0];
+  if (!isRecord16(turn2) || typeof turn2.id !== "string" || typeof turn2.status !== "string") throw steerUnavailable();
+  if (turn2.id !== expectedTurnId || turn2.status !== "inProgress") throw turnChanged();
+  const submission = mapCodexImageInputs({ threadId, expectedTurnId, input: input4 });
+  let result;
+  try {
+    result = await ctx.callUpstream("turn/steer", submission, 1e4);
+  } catch (error62) {
+    if (errorCode2(error62) === "CODEX_TURN_CHANGED") throw turnChanged();
+    if (errorCode2(error62) === "CODEX_STEER_UNAVAILABLE") throw steerUnavailable();
+    throw unconfirmedSteer();
+  }
+  try {
+    assertCurrent();
+  } catch {
+    throw unconfirmedSteer();
+  }
+  if (!isRecord16(result) || result.turnId !== expectedTurnId || result.queued === true) throw unconfirmedSteer();
+  return { turnId: expectedTurnId };
+}
+
+// packages/plugin/src/codex/desktop-writer.ts
 var restartManager = String.raw`
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
 public static class DshWriterCheck {
+  [DllImport("kernel32.dll", SetLastError=true)]
+  static extern bool GetNamedPipeServerProcessId(IntPtr pipe, out uint pid);
+  public static bool Matches(System.IO.Pipes.NamedPipeClientStream pipe, uint expected) {
+    uint pid;
+    return GetNamedPipeServerProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out pid) && pid==expected;
+  }
   [StructLayout(LayoutKind.Sequential)]
   public struct ProcessKey {
     public uint pid;
@@ -114791,39 +114894,156 @@ $key = Get-Writer
 $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($key.pid)"
 if ($process.ExecutablePath -ne $worker -or $process.CommandLine -notmatch '(?:^|\s)app-server(?:\s|$)') { exit 1 }
 $parent = Get-Process -Id $process.ParentProcessId
-if ($parent.SessionId -ne $session -or $parent.Path -notin @((Join-Path $dir 'ChatGPT.exe'), (Join-Path $dir 'Codex.exe'))) { exit 1 }
+$desktop = $parent
+$adapter = Join-Path $env:USERPROFILE '.dsh\codex-desktop\DshCodexAdapter.exe'
+if ($parent.Path -eq $adapter) {
+  $pin = (Get-Content -Raw -LiteralPath ($adapter + '.sha256')).Trim()
+  if (!$pin -or $pin -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $adapter).Hash) { exit 1 }
+  $bridge = Get-CimInstance Win32_Process -Filter "ProcessId=$($parent.Id)"
+  $desktop = Get-Process -Id $bridge.ParentProcessId
+  if ($desktop.StartTime -gt $parent.StartTime -or $desktop.SessionId -ne $session) { exit 1 }
+}
+if ($parent.SessionId -ne $session -or $desktop.Path -notin @((Join-Path $dir 'ChatGPT.exe'), (Join-Path $dir 'Codex.exe'))) { exit 1 }
+$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+if ((Invoke-CimMethod -InputObject $process -MethodName GetOwnerSid).Sid -ne $sid) { exit 1 }
 $child = Get-Process -Id $key.pid
 $start = ([int64]$key.started.dwHighDateTime -shl 32) -bor ([int64]$key.started.dwLowDateTime -band 0xffffffffL)
 if ($parent.StartTime -gt $child.StartTime -or $child.StartTime.ToFileTimeUtc() -ne $start) { exit 1 }
 $last = Get-Writer
 if ($last.pid -ne $key.pid -or !$last.started.Equals($key.started) -or $parent.HasExited -or $child.HasExited) { exit 1 }
-Write-Output 'desktop'
+if ($env:DSH_WRITER_MODE -eq 'check') { Write-Output 'desktop'; exit 0 }
+if ($parent.Path -ne $adapter -or $desktop.HasExited) { exit 1 }
+$pipe = [IO.Pipes.NamedPipeClientStream]::new('.', ('dsh-codex-steer-v1-' + $parent.Id), [IO.Pipes.PipeDirection]::InOut, [IO.Pipes.PipeOptions]::None, [Security.Principal.TokenImpersonationLevel]::Identification)
+$pipe.Connect(1000)
+if (![DshWriterCheck]::Matches($pipe, $parent.Id) -or $parent.HasExited -or $child.HasExited) { exit 1 }
+[Console]::Out.WriteLine('ready')
+[Console]::Out.Flush()
+[Console]::OpenStandardInput().CopyTo($pipe)
+$pipe.Flush()
+$reader = [IO.StreamReader]::new($pipe)
+$result = $reader.ReadLine()
+$pipe.Dispose()
+[Console]::Out.WriteLine($result)
 `.trim().replace(/\r?\n/g, "; ");
 var inFlight = 0;
-async function requireActiveDesktop(threadId) {
-  const missing = () => new RpcError(
+var uuid3 = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+async function contactWriter(threadId, mode2, payload = "", assertCurrent) {
+  const missing = () => mode2 === "check" ? new RpcError(
     "CODEX_DESKTOP_REQUIRED",
     "Open the saved conversation in Codex Desktop on Windows. No message was sent."
-  );
+  ) : steerUnavailable();
   const root4 = process.env.SystemRoot;
   const home = process.env.CODEX_HOME?.trim() || join13(homedir6(), ".codex");
-  if (process.platform !== "win32" || !root4 || !isAbsolute7(root4) || !isAbsolute7(home) || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(threadId)) throw missing();
+  if (process.platform !== "win32" || !root4 || !isAbsolute7(root4) || !isAbsolute7(home) || !uuid3.test(threadId)) throw missing();
   if (inFlight >= 3) throw new RpcError("CODEX_DESKTOP_CHECK_BUSY", "Too many simultaneous desktop checks. No message was sent.");
   inFlight++;
+  let submitted = false;
   try {
     const exe = join13(root4, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-    const { stdout } = await execFileCommand(exe, ["-NoProfile", "-NonInteractive", "-Command", inspect], {
+    const child2 = await spawnCommandAsync(exe, ["-NoProfile", "-NonInteractive", "-Command", inspect], {
       windowsHide: true,
-      timeout: 7e3,
-      maxBuffer: 16384,
-      env: { ...process.env, DSH_WRITER_FILE: join13(home, "thread-writer-locks", threadId + ".lock") }
+      stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, DSH_WRITER_FILE: join13(home, "thread-writer-locks", threadId + ".lock"), DSH_WRITER_MODE: mode2 }
     });
-    if (stdout.trim() !== "desktop") throw missing();
-  } catch {
+    return await new Promise((resolve13, reject) => {
+      let buffer3 = "";
+      let ready = false;
+      let stopped = false;
+      const failed = () => {
+        if (stopped) return;
+        stopped = true;
+        clearTimeout(timer2);
+        reject(submitted ? unconfirmedSteer() : missing());
+        if (child2.exitCode === null) child2.kill();
+      };
+      const timer2 = setTimeout(failed, mode2 === "steer" ? 15e3 : 7e3);
+      child2.stderr.resume();
+      child2.stdin.on("error", failed);
+      child2.stdout.on("error", failed);
+      child2.on("error", failed);
+      child2.stdout.setEncoding("utf8");
+      child2.stdout.on("data", (data2) => {
+        if (stopped) return;
+        buffer3 += data2;
+        if (buffer3.length > 256) return failed();
+        if (mode2 === "check" || ready || !buffer3.includes("\n")) return;
+        if (buffer3.trim() !== "ready") return failed();
+        ready = true;
+        buffer3 = "";
+        try {
+          assertCurrent?.();
+        } catch (error62) {
+          reject(error62);
+          return failed();
+        }
+        submitted = mode2 === "steer";
+        child2.stdin.end(payload + "\n", "utf8");
+      });
+      child2.on("close", (code) => {
+        clearTimeout(timer2);
+        if (code !== 0 || !ready && mode2 !== "check") failed();
+        else {
+          stopped = true;
+          resolve13(buffer3.trim());
+        }
+      });
+    });
+  } catch (error62) {
+    if (submitted) throw unconfirmedSteer();
+    if (error62 instanceof RpcError) throw error62;
     throw missing();
   } finally {
     inFlight--;
   }
+}
+async function requireActiveDesktop(threadId) {
+  if (await contactWriter(threadId, "check") !== "desktop") {
+    throw new RpcError("CODEX_DESKTOP_REQUIRED", "Open the original Codex desktop conversation.");
+  }
+}
+var probes = /* @__PURE__ */ new Map();
+async function liveDesktopTurn(threadId, candidate) {
+  if (process.platform !== "win32" || !uuid3.test(threadId) || !uuid3.test(candidate)) return void 0;
+  const current2 = probes.get(threadId);
+  if (current2) return current2;
+  const read3 = async () => {
+    try {
+      await access4(join13(homedir6(), ".dsh", "codex-desktop", "DshCodexAdapter.exe.sha256"));
+    } catch {
+      return void 0;
+    }
+    try {
+      const result = await contactWriter(threadId, "status", JSON.stringify({ threadId }));
+      if (result.startsWith("active ") && uuid3.test(result.slice(7))) return result.slice(7);
+      return result === "idle" ? void 0 : null;
+    } catch {
+      return null;
+    }
+  };
+  const task2 = read3().finally(() => {
+    probes.delete(threadId);
+  });
+  probes.set(threadId, task2);
+  return task2;
+}
+async function steerWindowsDesktop(params, assertCurrent) {
+  const threadId = params.threadId;
+  const expectedTurnId = params.expectedTurnId;
+  if (!uuid3.test(expectedTurnId)) throw turnChanged();
+  const payload = JSON.stringify(mapCodexImageInputs({ threadId, expectedTurnId, input: params.input }));
+  if (Buffer.byteLength(payload) >= 32 * 1024 * 1024) {
+    throw new RpcError("INVALID_MESSAGE", "This message exceeds the Windows desktop insertion limit.");
+  }
+  const response = await contactWriter(threadId, "steer", payload, assertCurrent);
+  if (response === "changed") throw turnChanged();
+  if (response === "busy" || response === "invalid") throw steerUnavailable();
+  try {
+    assertCurrent();
+  } catch {
+    throw unconfirmedSteer();
+  }
+  if (response !== "ok") throw unconfirmedSteer();
+  return { turnId: expectedTurnId };
 }
 
 // packages/plugin/src/codex/desktop-queue.ts
@@ -114836,8 +115056,7 @@ function unconfirmedQueueWrite() {
 function allowsQueue(thread, threadId) {
   return thread.id === threadId && thread.ephemeral !== true && thread.archived !== true && thread.archivedAt == null && thread.parentThreadId == null && thread.attachedToThreadId == null && thread.canAcceptDirectInput !== false && (thread.source === void 0 || typeof thread.source === "string" && ["cli", "vscode", "appServer", "exec", "unknown"].includes(thread.source));
 }
-async function enqueueDesktopMessage(ctx, thread, params, assertCurrent) {
-  const threadId = params.threadId;
+async function requireSavedRoot(ctx, thread, threadId, assertCurrent) {
   const unavailable4 = () => new RpcError("CODEX_THREAD_NOT_ALLOWED", "Select a saved, unarchived Codex root thread.");
   if (!allowsQueue(thread, threadId) || ctx.threadLifecycle.isDraft(threadId)) throw unavailable4();
   const page = await ctx.callUpstream("thread/list", {
@@ -114853,6 +115072,11 @@ async function enqueueDesktopMessage(ctx, thread, params, assertCurrent) {
     await ctx.workspaceAuthority.assertResultThreadAllowed({ thread: saved });
     assertCurrent();
   }
+}
+async function enqueueDesktopMessage(ctx, thread, params, assertCurrent) {
+  const threadId = params.threadId;
+  await requireSavedRoot(ctx, thread, threadId, assertCurrent);
+  assertCurrent();
   const { clientUserMessageId, input: input4 } = params;
   const submission = mapCodexImageInputs({ threadId, input: input4, clientUserMessageId });
   if (ctx.requiresActiveDesktop()) {
@@ -114903,7 +115127,7 @@ var CodexHistoryReader = class {
       if (legacyThread === void 0 || legacyThread.id !== threadId || !Array.isArray(legacyThread.turns)) {
         throw new RpcError("CODEX_INVALID_RESPONSE", "Codex App Server returned an invalid Thread history.");
       }
-      if (legacyThread.turns.some((turn) => !isRecord16(turn) || typeof turn.id !== "string" || !Array.isArray(turn.items) || turn.items.some((item2) => !isRecord16(item2)))) {
+      if (legacyThread.turns.some((turn2) => !isRecord16(turn2) || typeof turn2.id !== "string" || !Array.isArray(turn2.items) || turn2.items.some((item2) => !isRecord16(item2)))) {
         throw new RpcError("CODEX_INVALID_RESPONSE", "Codex App Server returned invalid Thread history content.");
       }
       return legacyThread;
@@ -115115,6 +115339,7 @@ var schemas2 = {
     input: input3,
     clientUserMessageId: external_exports.string().uuid()
   }).strict(),
+  "dsh/desktopSteer": external_exports.object({ threadId: id4, input: input3, expectedTurnId: id4 }).strict(),
   "dsh/directoryList": external_exports.object({
     path: external_exports.string().min(1).max(4096)
   }).strict(),
@@ -115878,9 +116103,11 @@ async function handleSessionHistory(ctx, connectionId, params, assertCurrent, di
   const threadId = params.threadId;
   const latestHistory = params.beforeSeq === void 0 && params.throughSeq === void 0;
   const watermark = latestHistory ? ctx.frameBuffer.currentSeq() : void 0;
-  const thread = await ctx.historyReader.readThreadForHistory(connectionId, threadId, () => {
+  const read3 = await ctx.historyReader.readThreadForHistory(connectionId, threadId, () => {
     diagnosticScope.authorized = true;
   });
+  assertCurrent();
+  const thread = await projectDesktopState(ctx, threadId, read3);
   assertCurrent();
   if (isRecord16(thread.status) && thread.status.type === "notLoaded") ctx.rememberPermission(threadId, void 0);
   if (watermark !== void 0) ctx.frameBuffer.pruneAgainstHistory(threadId, thread, watermark);
@@ -115971,6 +116198,14 @@ async function handleThreadStart(ctx, connectionId, params, assertCurrent, diagn
   ctx.rememberPermission(createdId, result);
   return result;
 }
+async function projectDesktopState(ctx, threadId, thread) {
+  if (!ctx.requiresActiveDesktop?.() || !Array.isArray(thread.turns)) return thread;
+  const last = thread.turns.at(-1);
+  if (!isRecord16(last) || last.status !== "interrupted" || typeof last.id !== "string") return thread;
+  const live2 = await liveDesktopTurn(threadId, last.id);
+  if (live2 !== last.id) return thread;
+  return { ...thread, turns: [...thread.turns.slice(0, -1), { ...last, status: "inProgress" }] };
+}
 async function handleThreadRead(ctx, connectionId, params, assertCurrent, diagnosticScope) {
   const threadId = params.threadId;
   await authorizeThread(ctx, connectionId, threadId, assertCurrent, diagnosticScope);
@@ -115978,7 +116213,9 @@ async function handleThreadRead(ctx, connectionId, params, assertCurrent, diagno
   const watermark = params.includeTurns === true ? ctx.frameBuffer.currentSeq() : void 0;
   const result = await ctx.callUpstream("thread/read", params);
   assertCurrent();
-  const thread = extractThread(result);
+  const raw = extractThread(result);
+  const thread = raw?.id === threadId && params.includeTurns === true ? await projectDesktopState(ctx, threadId, raw) : raw;
+  assertCurrent();
   if (thread?.id === threadId && isRecord16(thread.status) && thread.status.type === "notLoaded") {
     ctx.rememberPermission(threadId, void 0);
   }
@@ -115987,7 +116224,7 @@ async function handleThreadRead(ctx, connectionId, params, assertCurrent, diagno
       ctx.frameBuffer.pruneAgainstHistory(threadId, thread, watermark);
     }
   }
-  return sanitizeCodexThreadReadResult(result);
+  return sanitizeCodexThreadReadResult(thread !== raw && isRecord16(result) ? { ...result, thread } : result);
 }
 async function handleThreadGoal(method, ctx, connectionId, params, assertCurrent, diagnosticScope) {
   const threadId = params.threadId;
@@ -116066,9 +116303,9 @@ async function canReuseLoadedThread(ctx, threadId, error62, assertCurrent) {
   if (error62.code === CODEX_THREAD_UNMATERIALIZED) return ctx.threadLifecycle.isDraft(threadId);
   if (error62.code !== "CODEX_UPSTREAM_ERROR") return false;
   const upstream = readSessionUpstreamFailure(error62);
-  const message = upstream === void 0 ? error62.message : upstream.message;
-  if (typeof message !== "string") return false;
-  const alreadyLoaded = /^(?:codex )?thread(?: ([0-9a-f-]{36}))? (?:is )?already loaded\.?$/i.exec(message.trim());
+  const message2 = upstream === void 0 ? error62.message : upstream.message;
+  if (typeof message2 !== "string") return false;
+  const alreadyLoaded = /^(?:codex )?thread(?: ([0-9a-f-]{36}))? (?:is )?already loaded\.?$/i.exec(message2.trim());
   if (!alreadyLoaded || alreadyLoaded[1] !== void 0 && alreadyLoaded[1] !== threadId) return false;
   const loaded = await ctx.callUpstream("thread/loaded/list", {}).catch(() => void 0);
   assertCurrent();
@@ -116168,6 +116405,15 @@ var handleDesktopQueue = async (ctx, connectionId, params, assertCurrent, diagno
   const { thread } = await authorizeThread(ctx, connectionId, params.threadId, assertCurrent, diagnosticScope);
   assertCurrent();
   return enqueueDesktopMessage(ctx, thread, params, assertCurrent);
+};
+var handleDesktopSteer = async (ctx, connectionId, params, assertCurrent, diagnosticScope) => {
+  const threadId = params.threadId;
+  const { thread } = await authorizeThread(ctx, connectionId, threadId, assertCurrent, diagnosticScope);
+  assertCurrent();
+  await requireSavedRoot(ctx, thread, threadId, assertCurrent);
+  assertCurrent();
+  if (ctx.requiresActiveDesktop()) return steerWindowsDesktop(params, assertCurrent);
+  return steerLoadedTurn(ctx, connectionId, params, assertCurrent);
 };
 async function handleTurnStart(ctx, connectionId, params, assertCurrent, diagnosticScope) {
   const threadId = params.threadId;
@@ -116287,6 +116533,7 @@ var CODEX_RPC_HANDLERS = {
   "thread/unsubscribe": handleThreadUnsubscribe,
   // Turn Mutation
   "dsh/desktopQueue": handleDesktopQueue,
+  "dsh/desktopSteer": handleDesktopSteer,
   "turn/start": handleTurnStart,
   "turn/steer": handleTurnSteer,
   "turn/interrupt": handleTurnInterrupt
@@ -116297,6 +116544,9 @@ async function dispatchCodexRpcCall(ctx, connectionId, call2, assertCurrent, dia
 }
 
 // packages/plugin/src/codex/continuity.ts
+function requiresDesktop(mode2) {
+  return mode2 === "desktop-active" || mode2 === "desktop-live";
+}
 function assertActiveDesktopAction({ method, params }) {
   switch (method) {
     case "account/read":
@@ -116310,6 +116560,7 @@ function assertActiveDesktopAction({ method, params }) {
     case "dsh/sessionAttachment":
     case "dsh/directoryList":
     case "dsh/desktopQueue":
+    case "dsh/desktopSteer":
     case "turn/start":
     case "turn/steer":
       return;
@@ -116387,7 +116638,7 @@ var CodexContinuity = class {
   async dispatch(ctx, connectionId, call2, assertCurrent, scope3) {
     const run3 = (next) => dispatchCodexRpcCall(ctx, connectionId, next, assertCurrent, scope3);
     const { method, params } = call2;
-    const activeDesktop = this.mode() === "desktop-active";
+    const activeDesktop = requiresDesktop(this.mode());
     if (activeDesktop) assertActiveDesktopAction(call2);
     const threadId = params.threadId;
     if (typeof threadId !== "string") return run3(call2);
@@ -116412,7 +116663,12 @@ var CodexContinuity = class {
       assertCurrent();
       scope3.authorized = true;
       ctx.rememberThread(connectionId, threadId);
-      if (activeDesktop) return sanitizeCodexThreadReadResult({ thread, delivery: "desktopQueue", activeDesktop: true });
+      if (activeDesktop) return sanitizeCodexThreadReadResult({
+        thread,
+        delivery: "desktopQueue",
+        activeDesktop: true,
+        ...this.mode() === "desktop-live" ? { liveSteer: true } : {}
+      });
       const pending2 = this.desktopTargets.get(connectionId) ?? /* @__PURE__ */ new Set();
       if (pending2.size >= 128) throw new RpcError("RATE_LIMITED", "Too many pending Codex thread selections.");
       pending2.add(threadId);
@@ -116424,6 +116680,9 @@ var CodexContinuity = class {
       assertCurrent();
     }
     const pending = this.desktopTargets.get(connectionId);
+    if (method === "turn/steer" && this.mode() === "desktop-live") {
+      return run3({ method: "dsh/desktopSteer", params });
+    }
     if (method === "dsh/desktopQueue" || activeDesktop && method === "turn/steer" || method === "turn/start" && (desktopOnly || pending?.has(threadId))) {
       pending?.delete(threadId);
       if (ctx.hasSubscriber(threadId)) await this.observer.watch(threadId).catch(() => void 0);
@@ -116486,13 +116745,13 @@ var TERMINAL = /* @__PURE__ */ new Set(["completed", "failed", "interrupted", "c
 function recentTurns(page) {
   if (!isRecord16(page) || !Array.isArray(page.data) || page.data.length > TURN_LIMIT) return void 0;
   const turns = [];
-  for (const turn of page.data) {
-    if (!isRecord16(turn) || typeof turn.id !== "string" || !turn.id || typeof turn.status !== "string" || turn.status !== "inProgress" && !TERMINAL.has(turn.status) || turn.itemsView !== void 0 && turn.itemsView !== "full" || !Array.isArray(turn.items) || turns.some((previous) => previous.id === turn.id)) return void 0;
+  for (const turn2 of page.data) {
+    if (!isRecord16(turn2) || typeof turn2.id !== "string" || !turn2.id || typeof turn2.status !== "string" || turn2.status !== "inProgress" && !TERMINAL.has(turn2.status) || turn2.itemsView !== void 0 && turn2.itemsView !== "full" || !Array.isArray(turn2.items) || turns.some((previous) => previous.id === turn2.id)) return void 0;
     turns.push({
-      id: turn.id,
-      status: turn.status,
-      items: turn.items,
-      ...typeof turn.startedAt === "number" && Number.isSafeInteger(turn.startedAt) ? { startedAt: turn.startedAt } : {}
+      id: turn2.id,
+      status: turn2.status,
+      items: turn2.items,
+      ...typeof turn2.startedAt === "number" && Number.isSafeInteger(turn2.startedAt) ? { startedAt: turn2.startedAt } : {}
     });
   }
   return turns;
@@ -116563,6 +116822,15 @@ var CodexDesktopObserver = class {
       if (!this.current(threadId, watch3)) return;
       const turns = recentTurns(page);
       if (!turns) return this.stop(threadId);
+      const last = turns[0];
+      if (last?.status === "interrupted" && this.deps.liveTurn) {
+        const live2 = await this.deps.liveTurn(threadId, last.id);
+        if (!this.current(threadId, watch3)) return;
+        watch3.missed = live2 === null ? (watch3.missed ?? 0) + 1 : 0;
+        if (live2 === last.id || live2 === null && watch3.missed <= 2 && watch3.head?.id === last.id && !watch3.head.finished) {
+          last.status = "inProgress";
+        }
+      }
       for (const frame of this.changes(threadId, watch3, turns)) {
         if (!this.current(threadId, watch3)) return;
         await this.deps.publish(threadId, frame);
@@ -116586,29 +116854,32 @@ var CodexDesktopObserver = class {
       if (baseline2) watch3.head = null;
       return;
     }
-    let start = baseline2 ? 0 : watch3.head === null ? turns.length - 1 : turns.findIndex((turn) => turn.id === watch3.head?.id);
+    let start = baseline2 ? 0 : watch3.head === null ? turns.length - 1 : turns.findIndex((turn2) => turn2.id === watch3.head?.id);
     const previousStart = watch3.head?.startedAt;
-    if (start < 0 && previousStart !== void 0 && turns.every((turn) => turn.startedAt !== void 0 && turn.startedAt > previousStart)) {
+    if (start < 0 && previousStart !== void 0 && turns.every((turn2) => turn2.startedAt !== void 0 && turn2.startedAt > previousStart)) {
       start = turns.length - 1;
     }
     for (let index = start; index >= 0; index--) {
-      const turn = turns[index];
-      const existing = watch3.head?.id === turn.id ? watch3.head : void 0;
+      const turn2 = turns[index];
+      const existing = watch3.head?.id === turn2.id ? watch3.head : void 0;
       const head = existing ?? {
-        id: turn.id,
+        id: turn2.id,
         seen: /* @__PURE__ */ new Set(),
         finished: false,
-        ...turn.startedAt === void 0 ? {} : { startedAt: turn.startedAt }
+        ...turn2.startedAt === void 0 ? {} : { startedAt: turn2.startedAt }
       };
-      const params = { threadId, turn: { id: turn.id, status: turn.status, items: [] } };
-      if (!baseline2 && !existing) yield { method: "turn/started", params };
-      for (const raw of turn.items) {
+      const params = { threadId, turn: { id: turn2.id, status: turn2.status, items: [] } };
+      if (!baseline2 && !existing || existing?.finished && turn2.status === "inProgress") {
+        head.finished = false;
+        yield { method: "turn/started", params };
+      }
+      for (const raw of turn2.items) {
         const item2 = visibleMessage(raw);
         if (!item2 || head.seen.has(item2.id)) continue;
         head.seen.add(item2.id);
-        if (!baseline2) yield { method: "item/completed", params: { threadId, turnId: turn.id, item: item2 } };
+        if (!baseline2) yield { method: "item/completed", params: { threadId, turnId: turn2.id, item: item2 } };
       }
-      if (!head.finished && TERMINAL.has(turn.status)) {
+      if (!head.finished && TERMINAL.has(turn2.status)) {
         head.finished = true;
         if (!baseline2) yield { method: "turn/completed", params };
       }
@@ -116807,9 +117078,9 @@ var CodexFrameBuffer = class {
     if (turns.length === 0) return;
     let activeTurn;
     for (let index = turns.length - 1; index >= 0; index -= 1) {
-      const turn = turns[index];
-      if (turn.status === "inProgress" || turn.status === "running") {
-        activeTurn = turn;
+      const turn2 = turns[index];
+      if (turn2.status === "inProgress" || turn2.status === "running") {
+        activeTurn = turn2;
         break;
       }
     }
@@ -116828,12 +117099,12 @@ var CodexFrameBuffer = class {
     const activeTurnId2 = typeof activeTurn.id === "string" && activeTurn.id.length > 0 ? activeTurn.id : void 0;
     const completedTurnIds = /* @__PURE__ */ new Set();
     const persistedItemIds = /* @__PURE__ */ new Set();
-    for (const turn of turns) {
-      if (turn !== activeTurn && typeof turn.id === "string" && turn.id.length > 0) {
-        completedTurnIds.add(turn.id);
+    for (const turn2 of turns) {
+      if (turn2 !== activeTurn && typeof turn2.id === "string" && turn2.id.length > 0) {
+        completedTurnIds.add(turn2.id);
       }
-      if (Array.isArray(turn.items)) {
-        for (const item2 of turn.items) {
+      if (Array.isArray(turn2.items)) {
+        for (const item2 of turn2.items) {
           if (isRecord16(item2) && typeof item2.id === "string" && item2.id.length > 0) {
             persistedItemIds.add(item2.id);
           }
@@ -117006,10 +117277,10 @@ function encodeImageFrameParts(event2, data2, limit) {
       imageFragment: { ...meta3, index, count },
       frame: { method: "dsh/imageFragment", params: json2.slice(index * size2, (index + 1) * size2) }
     };
-    const message = createEvent(event2, part);
-    const bytes = encodeMessage(message);
+    const message2 = createEvent(event2, part);
+    const bytes = encodeMessage(message2);
     if (bytes.byteLength > limit) return;
-    parts.push({ data: part, encoded: { message, bytes } });
+    parts.push({ data: part, encoded: { message: message2, bytes } });
   }
   return parts;
 }
@@ -117334,8 +117605,8 @@ async function previewCall(peer, input4, invoke) {
     const id8 = randomUUID19();
     pending.set(id8, { threadId: params.threadId, record: raw, bytes, until: Date.now() + 10 * 6e4 });
     pendingBytes += bytes;
-    const message = object4(data2.message);
-    const images = Array.isArray(message.content) ? message.content.flatMap((value) => {
+    const message2 = object4(data2.message);
+    const images = Array.isArray(message2.content) ? message2.content.flatMap((value) => {
       const block2 = object4(value);
       return block2.type === "tool-result" && Array.isArray(block2.content) ? block2.content.filter((part) => object4(part).type === "image") : [];
     }) : [];
@@ -117346,7 +117617,7 @@ async function previewCall(peer, input4, invoke) {
       toolName: data2.toolName,
       turn: data2.turn,
       step: data2.step,
-      message: { source: message.source, isError: message.isError === true || Array.isArray(message.content) && message.content.some((v) => object4(v).isError === true), content: [{ type: "text", text: "Expand to load tool output" }, ...images] },
+      message: { source: message2.source, isError: message2.isError === true || Array.isArray(message2.content) && message2.content.some((v) => object4(v).isError === true), content: [{ type: "text", text: "Expand to load tool output" }, ...images] },
       isError: data2.isError === true,
       failed: data2.failed,
       error: data2.error ? { message: "Tool execution failed" } : void 0,
@@ -118059,6 +118330,7 @@ var CodexRemoteDomain = class {
     this.continuity = new CodexContinuity(() => this.config.connection ?? "auto", new CodexDesktopObserver({
       hasSubscriber: (id8) => this.isAvailable() && this.hasSubscriber(id8),
       authorize: (id8) => this.workspaceAuthority.readKnownThread(id8),
+      liveTurn: (id8, candidate) => requiresDesktop(this.config.connection) ? liveDesktopTurn(id8, candidate) : Promise.resolve(void 0),
       call: (method, params) => callUpstream(method, params, 5e3),
       publish: (id8, frame) => this.publishToThread(id8, frame)
     }));
@@ -118071,7 +118343,7 @@ var CodexRemoteDomain = class {
     this.threadLifecycle = new CodexThreadLifecycle(
       (threadId) => this.hasSubscriber(threadId) && this.continuity.retainsSubscriber(threadId) || this.threadGoals.get(threadId)?.active === true || this.approvalsAndTurns.hasPendingApprovalForThread(threadId),
       async (threadId) => {
-        if (this.config.connection === "desktop-active") return { status: "notLoaded" };
+        if (requiresDesktop(this.config.connection)) return { status: "notLoaded" };
         const result = await this.callUpstream("thread/unsubscribe", { threadId });
         return this.config.connection === "daemon" ? { status: "notLoaded" } : result;
       },
@@ -118107,7 +118379,7 @@ var CodexRemoteDomain = class {
     });
     this.rpcContext = {
       isShared: () => this.config.connection === "daemon",
-      requiresActiveDesktop: () => this.config.connection === "desktop-active",
+      requiresActiveDesktop: () => requiresDesktop(this.config.connection),
       hasPeer: (connectionId) => this.peers.has(connectionId),
       getPeer: (connectionId) => this.peers.get(connectionId),
       getPeerDeviceId: (connectionId) => this.peerDeviceIds.get(connectionId) ?? connectionId,
@@ -118250,7 +118522,7 @@ var CodexRemoteDomain = class {
     const call2 = parseCodexCall(envelope.method, envelope.params);
     const peer = this.peers.get(connectionId);
     if (this.authRotation) await this.authRotation;
-    const desktopDelivery = this.config.connection === "desktop-active" && (call2.method === "turn/steer" || call2.method === "dsh/desktopQueue");
+    const desktopDelivery = requiresDesktop(this.config.connection) && (call2.method === "turn/steer" || call2.method === "dsh/desktopQueue" || call2.method === "dsh/desktopSteer");
     if (this.authDrift && (desktopDelivery || ["thread/start", "thread/fork", "thread/resume", "turn/start", "model/list", "account/read"].includes(call2.method))) {
       await this.followHostLogin(call2.method);
     }
@@ -118265,6 +118537,9 @@ var CodexRemoteDomain = class {
           assertCurrent();
         } catch (error62) {
           if (isRecord16(result) && result.queued === true && typeof result.queueId === "string") throw unconfirmedQueueWrite();
+          if (call2.method === "dsh/desktopSteer" || call2.method === "turn/steer" && this.config.connection === "desktop-live") {
+            throw unconfirmedSteer();
+          }
           throw error62;
         }
         return result;
@@ -118298,7 +118573,7 @@ var CodexRemoteDomain = class {
     const state2 = await drift.check();
     if (this.authRotation) return this.authRotation;
     if (state2 === "stable" || drift !== this.authDrift || !this.isAvailable()) return;
-    const viewer = this.config.connection === "desktop-active";
+    const viewer = requiresDesktop(this.config.connection);
     if (this.activeCalls || this.threadLifecycle.hasUnfinishedWork() || this.approvalsAndTurns.hasUnfinishedWork() || this.pendingRequestThreads.size || !viewer && [...this.threadGoals.values()].some((goal) => goal.active)) {
       if (viewer) return;
       if (method === "account/read" || method === "model/list") return;
@@ -118339,7 +118614,7 @@ var CodexRemoteDomain = class {
   releaseThread(threadId) {
     if (!this.isAvailable() || this.closed) return Promise.resolve();
     if (this.continuity.detachedWriter(threadId, this.hasSubscriber(threadId))) return Promise.resolve();
-    if (this.config.connection === "desktop-active") {
+    if (requiresDesktop(this.config.connection)) {
       if (!this.hasSubscriber(threadId)) this.threadGoals.delete(threadId);
       return this.threadLifecycle.release(threadId);
     }
@@ -118500,8 +118775,8 @@ var CodexRemoteDomain = class {
     const appServer = this.createAppServer(binary, this.logger);
     this.authDrift = drift;
     this.appServer = appServer;
-    this.unsubscribeInbound = appServer.onInbound((message) => {
-      this.enqueueInbound(appServer, message);
+    this.unsubscribeInbound = appServer.onInbound((message2) => {
+      this.enqueueInbound(appServer, message2);
     });
     this.unsubscribeUnavailable = appServer.onUnavailable((code) => {
       if (this.available && this.appServer === appServer) {
@@ -118699,21 +118974,21 @@ var CodexRemoteDomain = class {
       }
     };
   }
-  enqueueInbound(appServer, message) {
+  enqueueInbound(appServer, message2) {
     if (this.closed || this.appServer !== appServer) return;
     const receivedAt = Date.now();
-    const explicitThreadId = extractThreadId(message.params);
-    const pendingToken = message.kind === "request" && explicitThreadId !== void 0 ? { id: message.id, threadId: explicitThreadId } : void 0;
+    const explicitThreadId = extractThreadId(message2.params);
+    const pendingToken = message2.kind === "request" && explicitThreadId !== void 0 ? { id: message2.id, threadId: explicitThreadId } : void 0;
     if (pendingToken !== void 0) {
       this.pendingRequestThreads.set(pendingToken.id, pendingToken);
     }
-    const chainThreadId = explicitThreadId ?? (message.kind === "notification" && message.method === "serverRequest/resolved" ? this.findInboundThreadForResolved(message.params) : void 0);
+    const chainThreadId = explicitThreadId ?? (message2.kind === "notification" && message2.method === "serverRequest/resolved" ? this.findInboundThreadForResolved(message2.params) : void 0);
     const key = chainThreadId === void 0 ? "__global__" : `thread:${chainThreadId}`;
     const prev = this.inboundChains.get(key) ?? Promise.resolve();
     const next = prev.then(async () => {
       try {
         if (this.closed || this.appServer !== appServer) return;
-        await this.handleInbound(message, receivedAt);
+        await this.handleInbound(message2, receivedAt);
       } catch (error62) {
         this.logger.warn("Codex inbound handling failed", { code: errorCode2(error62) });
       } finally {
@@ -118731,14 +119006,14 @@ var CodexRemoteDomain = class {
     if (!isRecord16(params) || typeof params.requestId !== "string" && typeof params.requestId !== "number") return void 0;
     return this.pendingRequestThreads.get(params.requestId)?.threadId ?? this.approvalsAndTurns.findMatchingApprovals(params)[0]?.threadId;
   }
-  async handleInbound(message, receivedAt = Date.now()) {
+  async handleInbound(message2, receivedAt = Date.now()) {
     if (!this.available) return;
-    if (message.kind === "request") {
-      await this.approvalsAndTurns.handleServerRequest(message);
+    if (message2.kind === "request") {
+      await this.approvalsAndTurns.handleServerRequest(message2);
       return;
     }
-    const threadId = extractThreadId(message.params);
-    this.authDrift?.observe(message.method, message.params);
+    const threadId = extractThreadId(message2.params);
+    this.authDrift?.observe(message2.method, message2.params);
     if (this.config.connection === "daemon" && (threadId === void 0 || !(this.hasSubscriber(threadId) || this.approvalsAndTurns.hasTurnOwner(threadId) || this.approvalsAndTurns.hasPendingApprovalForThread(threadId)))) {
       const tracked = threadId !== void 0 && (this.threadLifecycle.isActive(threadId) || this.threadLifecycle.isReleasing(threadId) || this.threadGoals.has(threadId));
       const lifecycle = tracked && [
@@ -118747,31 +119022,31 @@ var CodexRemoteDomain = class {
         "thread/closed",
         "thread/goal/cleared",
         "thread/goal/updated"
-      ].includes(message.method);
-      if (!lifecycle && message.method !== "serverRequest/resolved") return;
+      ].includes(message2.method);
+      if (!lifecycle && message2.method !== "serverRequest/resolved") return;
     }
-    if (threadId !== void 0 && (message.method === "thread/goal/updated" || message.method === "thread/goal/cleared")) {
-      await this.handleGoalNotification(threadId, message.method, message.params, receivedAt);
+    if (threadId !== void 0 && (message2.method === "thread/goal/updated" || message2.method === "thread/goal/cleared")) {
+      await this.handleGoalNotification(threadId, message2.method, message2.params, receivedAt);
       return;
     }
-    if (message.method === "thread/name/updated" && threadId !== void 0 && isRecord16(message.params)) {
-      const name2 = message.params.threadName ?? message.params.name;
+    if (message2.method === "thread/name/updated" && threadId !== void 0 && isRecord16(message2.params)) {
+      const name2 = message2.params.threadName ?? message2.params.name;
       if (typeof name2 === "string" && name2.trim()) this.rememberThreadMeta(threadId, { name: name2.trim(), renamed: true });
     }
-    if ((message.method === "item/started" || message.method === "item/completed") && threadId !== void 0 && isRecord16(message.params) && isRecord16(message.params.item)) {
-      const item2 = message.params.item;
+    if ((message2.method === "item/started" || message2.method === "item/completed") && threadId !== void 0 && isRecord16(message2.params) && isRecord16(message2.params.item)) {
+      const item2 = message2.params.item;
       if (item2.type === "subAgentActivity" && typeof item2.agentThreadId === "string" && item2.agentThreadId.length > 0 && item2.agentThreadId !== threadId) {
         const taskName = codexTaskName(item2.agentPath);
         if (taskName !== void 0) this.rememberThreadMeta(item2.agentThreadId, { taskName });
       }
     }
-    if (message.method === "thread/settings/updated" && threadId !== void 0) {
-      this.rememberPermission(threadId, message.params);
+    if (message2.method === "thread/settings/updated" && threadId !== void 0) {
+      this.rememberPermission(threadId, message2.params);
     }
-    if (message.method === "thread/status/changed" && threadId !== void 0 && isRecord16(message.params) && isRecord16(message.params.status) && message.params.status.type === "notLoaded") {
+    if (message2.method === "thread/status/changed" && threadId !== void 0 && isRecord16(message2.params) && isRecord16(message2.params.status) && message2.params.status.type === "notLoaded") {
       this.permissionPresets.delete(threadId);
     }
-    if (message.method === "thread/closed" && threadId !== void 0) {
+    if (message2.method === "thread/closed" && threadId !== void 0) {
       this.pendingTaskNames.delete(threadId);
       this.threadMeta.delete(threadId);
       const releasing = this.threadLifecycle.isReleasing(threadId);
@@ -118782,35 +119057,35 @@ var CodexRemoteDomain = class {
       if (!releasing) this.frameBuffer.deleteThread(threadId);
       if (releasing && this.hasSubscriber(threadId)) return;
     }
-    const sanitizedParams = sanitizeCodexInboundParams(message.method, message.params);
-    let ended = message.method === "turn/completed";
-    if (message.method === "turn/completed" && threadId !== void 0) {
+    const sanitizedParams = sanitizeCodexInboundParams(message2.method, message2.params);
+    let ended = message2.method === "turn/completed";
+    if (message2.method === "turn/completed" && threadId !== void 0) {
       this.threadLifecycle.active(threadId, false);
       this.approvalsAndTurns.handleTurnCompleted(threadId, sanitizedParams, extractTurnId(sanitizedParams));
     }
-    if (message.method === "thread/status/changed" && threadId !== void 0 && isTerminalThreadStatus(message.params)) {
+    if (message2.method === "thread/status/changed" && threadId !== void 0 && isTerminalThreadStatus(message2.params)) {
       const wasThreadActive = this.threadLifecycle.isActive(threadId);
       ended = wasThreadActive || this.approvalsAndTurns.hasTurnOwner(threadId);
-      this.approvalsAndTurns.handleTerminalThreadStatus(threadId, message.params, wasThreadActive);
+      this.approvalsAndTurns.handleTerminalThreadStatus(threadId, message2.params, wasThreadActive);
       this.threadLifecycle.active(threadId, false);
     }
-    if (message.method === "turn/started" && threadId !== void 0) {
+    if (message2.method === "turn/started" && threadId !== void 0) {
       this.continuity.localWriter(threadId);
       this.threadLifecycle.endDraft(threadId);
       this.threadLifecycle.active(threadId, true);
-      this.approvalsAndTurns.handleTurnStarted(threadId, extractTurnId(message.params));
+      this.approvalsAndTurns.handleTurnStarted(threadId, extractTurnId(message2.params));
       void this.recoverTaskName(threadId);
     }
-    if (message.method === "thread/status/changed" && threadId !== void 0 && isRecord16(message.params) && isRecord16(message.params.status) && message.params.status.type === "active") {
+    if (message2.method === "thread/status/changed" && threadId !== void 0 && isRecord16(message2.params) && isRecord16(message2.params.status) && message2.params.status.type === "active") {
       this.threadLifecycle.active(threadId, true);
     }
-    if (message.method === "serverRequest/resolved") {
-      if (await this.approvalsAndTurns.handleServerRequestResolved(threadId, message.params, receivedAt)) return;
+    if (message2.method === "serverRequest/resolved") {
+      if (await this.approvalsAndTurns.handleServerRequestResolved(threadId, message2.params, receivedAt)) return;
       if (this.config.connection === "daemon") return;
     }
     if (threadId === void 0) return;
     if (this.approvalsAndTurns.hasTurnOwner(threadId)) this.approvalsAndTurns.armTurnWatchdog(threadId);
-    await this.publishToThread(threadId, { method: message.method, params: sanitizedParams }, receivedAt);
+    await this.publishToThread(threadId, { method: message2.method, params: sanitizedParams }, receivedAt);
     if (ended && this.hasSubscriber(threadId)) {
       this.continuity.yieldAfterTurn(this.rpcContext, threadId);
     }
@@ -119480,7 +119755,7 @@ var AcpStdioJsonRpcChannel = class {
     }
     return result;
   }
-  write(message) {
+  write(message2) {
     const child2 = this.options.getProcess();
     if (child2 === void 0 || child2.stdin.destroyed || !child2.stdin.writable) {
       throw this.options.createError(
@@ -119488,7 +119763,7 @@ var AcpStdioJsonRpcChannel = class {
         `${this.options.getLabel()} ACP is not available.`
       );
     }
-    child2.stdin.write(`${JSON.stringify(message)}
+    child2.stdin.write(`${JSON.stringify(message2)}
 `);
   }
   consumeStdout(chunk) {
@@ -119563,11 +119838,11 @@ var AcpStdioJsonRpcChannel = class {
 };
 function safeUpstreamError2(value, label2) {
   if (!isRecord19(value) || typeof value.message !== "string") return `${label2} ACP rejected the request.`;
-  const message = value.message.toLowerCase();
-  if (message.includes("auth") || message.includes("login") || message.includes("api key")) {
+  const message2 = value.message.toLowerCase();
+  if (message2.includes("auth") || message2.includes("login") || message2.includes("api key")) {
     return `${label2} ACP authentication failed.`;
   }
-  if (message.includes("not initialized")) return `${label2} ACP is not initialized.`;
+  if (message2.includes("not initialized")) return `${label2} ACP is not initialized.`;
   return `${label2} ACP rejected the request.`;
 }
 function isRecord19(value) {
@@ -119590,8 +119865,8 @@ var ADAPTER_LABELS = Object.freeze({
   antigravity: "Antigravity"
 });
 var CursorAcpError = class extends Error {
-  constructor(code, message, options) {
-    super(message, options);
+  constructor(code, message2, options) {
+    super(message2, options);
     this.code = code;
     this.name = "CursorAcpError";
     this.authDiagnostic = options?.authDiagnostic;
@@ -119689,7 +119964,7 @@ var CursorAcpClient = class {
   rpc = new AcpStdioJsonRpcChannel({
     getBackend: () => this.backend,
     getLabel: () => this.adapterLabel,
-    createError: (code, message, options) => new CursorAcpError(code, message, options),
+    createError: (code, message2, options) => new CursorAcpError(code, message2, options),
     errorCode: (suffix) => this.code(suffix),
     getProcess: () => this.process,
     getAuthMethods: () => this.initMetadata?.authMethods,
@@ -119867,8 +120142,8 @@ var CursorAcpClient = class {
   async respond(id8, result) {
     this.rpc.write({ jsonrpc: "2.0", id: id8, result });
   }
-  async respondError(id8, code, message) {
-    this.rpc.write({ jsonrpc: "2.0", id: id8, error: { code, message } });
+  async respondError(id8, code, message2) {
+    this.rpc.write({ jsonrpc: "2.0", id: id8, error: { code, message: message2 } });
   }
   onInbound(handler) {
     this.inboundHandlers.add(handler);
@@ -120033,8 +120308,8 @@ var CursorAcpClient = class {
   request(method, params, timeoutMs) {
     return this.rpc.request(method, params, timeoutMs);
   }
-  write(message) {
-    this.rpc.write(message);
+  write(message2) {
+    this.rpc.write(message2);
   }
   handleInbound(inbound) {
     const params = inbound.params;
@@ -120338,29 +120613,29 @@ var IsolatedAcpClient = class {
       const queued = [];
       let replaying = method === "session/load";
       const replayConfiguration = {};
-      const receive = (message) => {
+      const receive = (message2) => {
         if (replaying) {
-          if (message.kind === "request") {
-            void client2.respondError(message.id, -32600, `${this.label} session is not loaded.`).catch(() => void 0);
-          } else if (message.params?.sessionId === boundId) {
-            this.updateConfiguration(boundId, message, replayConfiguration);
+          if (message2.kind === "request") {
+            void client2.respondError(message2.id, -32600, `${this.label} session is not loaded.`).catch(() => void 0);
+          } else if (message2.params?.sessionId === boundId) {
+            this.updateConfiguration(boundId, message2, replayConfiguration);
           }
           return;
         }
-        const incomingId = message.params?.sessionId;
+        const incomingId = message2.params?.sessionId;
         if (!boundId) {
-          if (queued.length < 200) queued.push(message);
+          if (queued.length < 200) queued.push(message2);
           return;
         }
         if (incomingId !== boundId || this.clients.get(boundId) !== client2) return;
-        if (message.method === "session/update") this.touchSession(boundId, client2);
-        this.updateConfiguration(boundId, message);
-        if (message.kind === "request") {
+        if (message2.method === "session/update") this.touchSession(boundId, client2);
+        this.updateConfiguration(boundId, message2);
+        if (message2.kind === "request") {
           const id9 = `${this.backend}-callback:${++this.nextCallback}`;
-          this.callbacks.set(id9, { client: client2, id: message.id });
-          message = { ...message, id: id9 };
+          this.callbacks.set(id9, { client: client2, id: message2.id });
+          message2 = { ...message2, id: id9 };
         }
-        for (const handler of this.inbound) handler(message);
+        for (const handler of this.inbound) handler(message2);
       };
       client2.onInbound(receive);
       client2.onUnavailable(() => {
@@ -120379,7 +120654,7 @@ var IsolatedAcpClient = class {
         this.configurations.set(id9, this.sessionConfiguration(id9, result, replayConfiguration));
         boundId = id9;
         replaying = false;
-        for (const message of queued) receive(message);
+        for (const message2 of queued) receive(message2);
         return { ...result, sessionId: id9 };
       } catch (error62) {
         await this.dispose(client2);
@@ -120473,9 +120748,9 @@ var IsolatedAcpClient = class {
     }
     return config2;
   }
-  updateConfiguration(id8, message, initial) {
-    if (message.method !== "session/update") return;
-    const update = message.params.update;
+  updateConfiguration(id8, message2, initial) {
+    if (message2.method !== "session/update") return;
+    const update = message2.params.update;
     const config2 = initial ?? this.configurations.get(id8);
     if (!update || !config2) return;
     if (update.sessionUpdate === "current_mode_update" && typeof update.currentModeId === "string") {
@@ -120626,19 +120901,19 @@ var IsolatedAcpClient = class {
       const reader = client;
       const stopReader = currentStop;
       const replayConfiguration = {};
-      unsubscribe = reader.onInbound((message) => {
-        if (message.kind === "request") {
-          void reader.respondError(message.id, -32601, "History reader does not support requests.").catch(() => void 0);
+      unsubscribe = reader.onInbound((message2) => {
+        if (message2.kind === "request") {
+          void reader.respondError(message2.id, -32601, "History reader does not support requests.").catch(() => void 0);
           return;
         }
-        if (message.method !== "session/update" || message.params?.sessionId !== sessionId || overflow) return;
+        if (message2.method !== "session/update" || message2.params?.sessionId !== sessionId || overflow) return;
         rawCount++;
-        rawBytes += Buffer9.byteLength(JSON.stringify(message));
-        if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES || !accumulator.push(message)) {
+        rawBytes += Buffer9.byteLength(JSON.stringify(message2));
+        if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES || !accumulator.push(message2)) {
           overflow = true;
           void stopReader().catch(() => void 0);
         } else if (this.backend === "pi") {
-          this.updateConfiguration(sessionId, message, replayConfiguration);
+          this.updateConfiguration(sessionId, message2, replayConfiguration);
         }
       });
       const result = await reader.call("session/load", { sessionId, cwd: cwd2, mcpServers: [] }, ACP_HISTORY_LOAD_TIMEOUT_MS);
@@ -120700,11 +120975,11 @@ var IsolatedAcpClient = class {
     this.callbacks.delete(String(id8));
     await pending.client.respond(pending.id, result);
   }
-  async respondError(id8, code, message) {
+  async respondError(id8, code, message2) {
     const pending = this.callbacks.get(String(id8));
     if (!pending) return;
     this.callbacks.delete(String(id8));
-    await pending.client.respondError(pending.id, code, message);
+    await pending.client.respondError(pending.id, code, message2);
   }
   onInbound(handler) {
     this.inbound.add(handler);
@@ -120791,7 +121066,7 @@ var import_addon_serialize = __toESM(require_addon_serialize(), 1);
 
 // packages/plugin/src/remote-terminal-provider.ts
 import { execFile as execFile4, spawn as spawn4 } from "node:child_process";
-import { access as access4 } from "node:fs/promises";
+import { access as access5 } from "node:fs/promises";
 import { constants as constants6 } from "node:fs";
 import { userInfo } from "node:os";
 import { delimiter as delimiter2, isAbsolute as isAbsolute11, join as join14 } from "node:path";
@@ -120807,7 +121082,7 @@ async function localExecutable(file2, _env, signal) {
   const paths = isAbsolute11(file2) ? [file2] : (process.env.PATH ?? "").split(delimiter2).filter(Boolean).map((dir) => join14(dir, file2));
   for (const path of paths) for (const extension3 of extensions) {
     try {
-      await access4(path + extension3, process.platform === "win32" ? constants6.F_OK : constants6.X_OK);
+      await access5(path + extension3, process.platform === "win32" ? constants6.F_OK : constants6.X_OK);
       signal?.throwIfAborted();
       return path + extension3;
     } catch (error62) {
@@ -121873,7 +122148,7 @@ var WorkspaceBridge = class {
     this.state = state2;
     this.scope = scope3;
     this.listOptions = listOptions;
-    this.terminal = new RemoteTerminalController(state2, spawnTerminal, terminalEnabled, (code, message) => this.scopeError(code, message));
+    this.terminal = new RemoteTerminalController(state2, spawnTerminal, terminalEnabled, (code, message2) => this.scopeError(code, message2));
   }
   terminal;
   ownedSubscribers = /* @__PURE__ */ new Set();
@@ -122052,8 +122327,8 @@ var WorkspaceBridge = class {
       });
     }
   }
-  scopeError(code, message, details2) {
-    return new RpcError(`${this.scope.domain}_${code}`, message.replaceAll("CodeX", this.scope.domain === "CODEX" ? "CodeX" : this.scope.domain), details2);
+  scopeError(code, message2, details2) {
+    return new RpcError(`${this.scope.domain}_${code}`, message2.replaceAll("CodeX", this.scope.domain === "CODEX" ? "CodeX" : this.scope.domain), details2);
   }
   async rootFor(sessionId, signal) {
     const parsed = this.scope.parse(sessionId);
@@ -122344,18 +122619,18 @@ var ClaudeAcpClient = class extends CursorAcpClient {
       this.liveHistoryCollectors.clear();
       this.discardPrewarmedHistory();
     });
-    super.onInbound((message) => {
-      const id8 = isRecord22(message.params) && typeof message.params.sessionId === "string" ? message.params.sessionId : void 0;
+    super.onInbound((message2) => {
+      const id8 = isRecord22(message2.params) && typeof message2.params.sessionId === "string" ? message2.params.sessionId : void 0;
       if (id8 && (this.loadSuppressions.has(id8) || this.closingSessions.has(id8))) {
-        if (message.kind === "request") {
-          void (message.method === "session/request_permission" ? this.respond(message.id, { outcome: { outcome: "cancelled" } }) : this.respondError(message.id, -32600, `${this.label} session is not loaded.`)).catch(() => void 0);
-        } else if (message.kind === "notification" && message.method === "session/update") {
-          this.liveHistoryCollectors.get(id8)?.(message);
+        if (message2.kind === "request") {
+          void (message2.method === "session/request_permission" ? this.respond(message2.id, { outcome: { outcome: "cancelled" } }) : this.respondError(message2.id, -32600, `${this.label} session is not loaded.`)).catch(() => void 0);
+        } else if (message2.kind === "notification" && message2.method === "session/update") {
+          this.liveHistoryCollectors.get(id8)?.(message2);
         }
         return;
       }
-      if (id8 && message.method === "session/update") this.touchLive(id8);
-      for (const handler of this.claudeInboundHandlers) handler(message);
+      if (id8 && message2.method === "session/update") this.touchLive(id8);
+      for (const handler of this.claudeInboundHandlers) handler(message2);
     });
   }
   live = /* @__PURE__ */ new Map();
@@ -122596,16 +122871,16 @@ var ClaudeAcpClient = class extends CursorAcpClient {
     let overflow = false;
     let responded = false;
     const gen = this.beginLoadSuppression(sessionId);
-    this.liveHistoryCollectors.set(sessionId, (message) => {
+    this.liveHistoryCollectors.set(sessionId, (message2) => {
       if (overflow) return;
       rawCount++;
-      rawBytes += Buffer10.byteLength(JSON.stringify(message));
+      rawBytes += Buffer10.byteLength(JSON.stringify(message2));
       if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES) {
         overflow = true;
         return;
       }
-      if (!shouldKeep(message)) return;
-      if (!accumulator.push(message)) overflow = true;
+      if (!shouldKeep(message2)) return;
+      if (!accumulator.push(message2)) overflow = true;
     });
     try {
       const result = await super.call("session/load", { sessionId, cwd: cwd2, mcpServers: [] }, ACP_HISTORY_LOAD_TIMEOUT_MS);
@@ -122770,15 +123045,15 @@ var ClaudeAcpClient = class extends CursorAcpClient {
       }
       const reader = client;
       const stopReader = currentStop;
-      unsubscribe = reader.onInbound((message) => {
-        if (message.kind === "request") {
-          void (message.method === "session/request_permission" ? reader.respond(message.id, { outcome: { outcome: "cancelled" } }) : reader.respondError(message.id, -32601, "History reader does not support requests.")).catch(() => void 0);
+      unsubscribe = reader.onInbound((message2) => {
+        if (message2.kind === "request") {
+          void (message2.method === "session/request_permission" ? reader.respond(message2.id, { outcome: { outcome: "cancelled" } }) : reader.respondError(message2.id, -32601, "History reader does not support requests.")).catch(() => void 0);
           return;
         }
-        if (message.method !== "session/update" || message.params?.sessionId !== sessionId || overflow) return;
+        if (message2.method !== "session/update" || message2.params?.sessionId !== sessionId || overflow) return;
         rawCount++;
-        rawBytes += Buffer10.byteLength(JSON.stringify(message));
-        if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES || shouldKeep(message) && !accumulator.push(message)) {
+        rawBytes += Buffer10.byteLength(JSON.stringify(message2));
+        if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES || shouldKeep(message2) && !accumulator.push(message2)) {
           overflow = true;
           void stopReader().catch(() => void 0);
         }
@@ -122999,11 +123274,11 @@ var KimiAcpClient = class extends ClaudeAcpClient {
    */
   createHistoryFilter() {
     let hasUserChunkInTurn = false;
-    return (message) => {
-      if (message.kind !== "notification" || message.method !== "session/update" || !isRecord23(message.params)) {
+    return (message2) => {
+      if (message2.kind !== "notification" || message2.method !== "session/update" || !isRecord23(message2.params)) {
         return true;
       }
-      const update = isRecord23(message.params.update) ? message.params.update : void 0;
+      const update = isRecord23(message2.params.update) ? message2.params.update : void 0;
       const kind = typeof update?.sessionUpdate === "string" ? update.sessionUpdate : void 0;
       if (kind === "user_message_chunk") {
         const content = isRecord23(update?.content) ? update.content : void 0;
@@ -123289,7 +123564,7 @@ async function readAgyImage(sessionId, path, root4 = AGY_IMAGE_ROOT) {
 
 // packages/plugin/src/acp/adapters/antigravity-process.ts
 import { Buffer as Buffer11 } from "node:buffer";
-import { access as access5 } from "node:fs/promises";
+import { access as access6 } from "node:fs/promises";
 
 // packages/plugin/src/acp/adapters/antigravity/transcript-watcher.ts
 import { promises as fs2 } from "node:fs";
@@ -123576,8 +123851,8 @@ var ACP_START_TIMEOUT_MS2 = 2e4;
 var MAX_ACP_LINE_BYTES2 = 288 * 1024 * 1024;
 var MAX_STDERR_CAPTURE_BYTES3 = 4 * 1024;
 var AntigravityAcpError = class extends Error {
-  constructor(code, message, options) {
-    super(message, options);
+  constructor(code, message2, options) {
+    super(message2, options);
     this.code = code;
     this.name = "AntigravityAcpError";
   }
@@ -123588,7 +123863,7 @@ async function resolveAntigravityBinaryAsync(preferred) {
   }
   const defaultLocal = "/var/lib/dsh/.local/bin/agy";
   try {
-    await access5(defaultLocal);
+    await access6(defaultLocal);
     return defaultLocal;
   } catch {
     return "agy";
@@ -124553,8 +124828,8 @@ var ACP_START_TIMEOUT_MS3 = 2e4;
 var MAX_STDERR_CAPTURE_BYTES4 = 4 * 1024;
 var MAX_OPENCODE_SESSION_LIST = 1e3;
 var OpencodeAcpError = class extends Error {
-  constructor(code, message, options) {
-    super(message, options);
+  constructor(code, message2, options) {
+    super(message2, options);
     this.code = code;
     this.name = "OpencodeAcpError";
   }
@@ -124610,9 +124885,9 @@ var OpencodeAcpClient = class _OpencodeAcpClient {
   rpc = new AcpStdioJsonRpcChannel({
     getBackend: () => "opencode",
     getLabel: () => "OpenCode",
-    createError: (code, message, options) => new OpencodeAcpError(
+    createError: (code, message2, options) => new OpencodeAcpError(
       code,
-      message,
+      message2,
       options?.cause !== void 0 ? { cause: options.cause } : void 0
     ),
     errorCode: (suffix) => `OPENCODE_${suffix}`,
@@ -124756,15 +125031,15 @@ var OpencodeAcpClient = class _OpencodeAcpClient {
       }
       const reader = client;
       const stopReader = currentStop;
-      unsubscribe = reader.onInbound((message) => {
-        if (message.kind === "request") {
-          void reader.respondError(message.id, -32601, "History reader does not support requests.").catch(() => void 0);
+      unsubscribe = reader.onInbound((message2) => {
+        if (message2.kind === "request") {
+          void reader.respondError(message2.id, -32601, "History reader does not support requests.").catch(() => void 0);
           return;
         }
-        if (message.method !== "session/update" || message.params?.sessionId !== sessionId || overflow) return;
+        if (message2.method !== "session/update" || message2.params?.sessionId !== sessionId || overflow) return;
         rawCount++;
-        rawBytes += Buffer12.byteLength(JSON.stringify(message));
-        if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES || !accumulator.push(message)) {
+        rawBytes += Buffer12.byteLength(JSON.stringify(message2));
+        if (rawBytes > ACP_HISTORY_MAX_RAW_BYTES || rawCount > ACP_HISTORY_MAX_RAW_UPDATES || !accumulator.push(message2)) {
           overflow = true;
           void stopReader().catch(() => void 0);
         }
@@ -124956,14 +125231,14 @@ var OpencodeAcpClient = class _OpencodeAcpClient {
     this.models.set(id8, models);
     return result;
   }
-  publish(message) {
-    for (const handler of this.inboundHandlers) handler(message);
+  publish(message2) {
+    for (const handler of this.inboundHandlers) handler(message2);
   }
   async respond(id8, result) {
     this.rpc.write({ jsonrpc: "2.0", id: id8, result });
   }
-  async respondError(id8, code, message) {
-    this.rpc.write({ jsonrpc: "2.0", id: id8, error: { code, message } });
+  async respondError(id8, code, message2) {
+    this.rpc.write({ jsonrpc: "2.0", id: id8, error: { code, message: message2 } });
   }
   onInbound(handler) {
     this.inboundHandlers.add(handler);
@@ -125130,8 +125405,8 @@ var OpencodeAcpClient = class _OpencodeAcpClient {
   request(method, params, timeoutMs) {
     return this.rpc.request(method, params, timeoutMs);
   }
-  write(message) {
-    this.rpc.write(message);
+  write(message2) {
+    this.rpc.write(message2);
   }
   handleInbound(inbound) {
     const params = inbound.params;
@@ -125251,8 +125526,8 @@ function acpHistoryEventSeq(row) {
 }
 function extractToolCallId(data2) {
   if (!isRecord25(data2)) return void 0;
-  const message = isRecord25(data2.message) ? data2.message : void 0;
-  const source = message && isRecord25(message.source) ? message.source : void 0;
+  const message2 = isRecord25(data2.message) ? data2.message : void 0;
+  const source = message2 && isRecord25(message2.source) ? message2.source : void 0;
   if (typeof source?.callId === "string" && source.callId.length > 0) return source.callId;
   if (typeof data2.callId === "string" && data2.callId.length > 0) return data2.callId;
   if (typeof data2.id === "string" && data2.id.length > 0) return data2.id;
@@ -126175,8 +126450,8 @@ var AcpPeerBridge = class {
       hostTurnActive: this.domain.hasTurnInFlight(sessionId),
       ...replayed ? { replayed: true } : {}
     };
-    const message = createEvent("agent.acp.frame", data2);
-    return { data: data2, encoded: { message, bytes: encodeMessage(message) } };
+    const message2 = createEvent("agent.acp.frame", data2);
+    return { data: data2, encoded: { message: message2, bytes: encodeMessage(message2) } };
   }
   async publishInbound(sessionId, frame, replayed = false, prepared) {
     if (this.closed) throw new RpcError("ACP_CONNECTION_CLOSED", "The ACP connection is closed.");
@@ -128398,8 +128673,8 @@ var AcpRemoteGateway = class {
     } finally {
       this.startingClients.delete(acp);
     }
-    const unsubscribeInbound = acp.onInbound((message) => {
-      this.inboundChain = this.inboundChain.then(() => this.backendInstances.get(id8)?.client === acp ? this.handleInbound(id8, message) : void 0).catch((error62) => {
+    const unsubscribeInbound = acp.onInbound((message2) => {
+      this.inboundChain = this.inboundChain.then(() => this.backendInstances.get(id8)?.client === acp ? this.handleInbound(id8, message2) : void 0).catch((error62) => {
         this.logger.warn("ACP inbound fanout failed", { id: id8, code: errorCode3(error62) });
       });
     });
@@ -128426,26 +128701,26 @@ var AcpRemoteGateway = class {
     });
     startupLogger.release();
   }
-  async handleInbound(backend, message) {
-    const incomingId = readSessionId(message.params) ?? readNestedSessionId(message.params);
+  async handleInbound(backend, message2) {
+    const incomingId = readSessionId(message2.params) ?? readNestedSessionId(message2.params);
     const boundBackend = incomingId === void 0 ? void 0 : this.sessionBackends.get(incomingId);
     if (boundBackend !== void 0 && boundBackend !== backend) {
-      if (message.kind === "request") await this.requireAcp(backend).respondError(message.id, -32602, "The ACP session backend does not match.");
+      if (message2.kind === "request") await this.requireAcp(backend).respondError(message2.id, -32602, "The ACP session backend does not match.");
       return;
     }
-    if (message.kind === "notification" || message.method === "session/update") {
-      const sessionId2 = readSessionId(message.params) ?? readNestedSessionId(message.params);
+    if (message2.kind === "notification" || message2.method === "session/update") {
+      const sessionId2 = readSessionId(message2.params) ?? readNestedSessionId(message2.params);
       if (sessionId2 === void 0) return;
       if (!this.sessionBackends.has(sessionId2)) {
         this.sessionBackends.set(sessionId2, backend);
       }
-      if (message.method === "session/update" && isRecord28(message.params) && isRecord28(message.params.update)) {
-        const update = message.params.update;
+      if (message2.method === "session/update" && isRecord28(message2.params) && isRecord28(message2.params.update)) {
+        const update = message2.params.update;
         if ((update.sessionUpdate === "session_info_update" || update.type === "session_info_update") && typeof update.title === "string") {
           this.rememberSessionTitle(sessionId2, update.title, { backend });
         }
       }
-      await this.publishToSession(sessionId2, { method: message.method, params: message.params });
+      await this.publishToSession(sessionId2, { method: message2.method, params: message2.params });
       return;
     }
     const sessionId = incomingId;
@@ -128456,42 +128731,42 @@ var AcpRemoteGateway = class {
     }
     const owner = peer === void 0 ? void 0 : rawOwner;
     const client = this.requireAcp(backend);
-    const supportedMethod = ["session/request_permission", "cursor/create_plan", "cursor/ask_question"].includes(message.method) && !(message.method.startsWith("cursor/") && backend !== "cursor");
+    const supportedMethod = ["session/request_permission", "cursor/create_plan", "cursor/ask_question"].includes(message2.method) && !(message2.method.startsWith("cursor/") && backend !== "cursor");
     const hasLiveOwner = owner !== void 0 && peer !== void 0;
-    const canHoldDetached = owner === void 0 && sessionId !== void 0 && this.promptsInProgress.has(sessionId) && !this.cancelledSessions.has(sessionId) && this.detachedApprovalGraceMs > 0 && DETACHED_ACP_APPROVAL_METHODS.has(message.method) && this.detachedApprovalBudget.hasCapacity();
+    const canHoldDetached = owner === void 0 && sessionId !== void 0 && this.promptsInProgress.has(sessionId) && !this.cancelledSessions.has(sessionId) && this.detachedApprovalGraceMs > 0 && DETACHED_ACP_APPROVAL_METHODS.has(message2.method) && this.detachedApprovalBudget.hasCapacity();
     if (sessionId === void 0 || this.cancelledSessions.has(sessionId) || boundBackend !== backend || !supportedMethod || !hasLiveOwner && !canHoldDetached) {
-      await client.respondError(message.id, -32602, "The ACP request has no active owner or supported method.");
+      await client.respondError(message2.id, -32602, "The ACP request has no active owner or supported method.");
       return;
     }
     let options = [];
     try {
-      if (message.method === "session/request_permission") {
-        options = permissionOptions(message.params);
+      if (message2.method === "session/request_permission") {
+        options = permissionOptions(message2.params);
         const allowOption = options.find((item2) => item2.kind === "allow_once");
         if (this.sessionPermissions.get(sessionId) === "danger-full-access" && allowOption) {
-          await client.respond(message.id, { outcome: { outcome: "selected", optionId: allowOption.optionId } });
+          await client.respond(message2.id, { outcome: { outcome: "selected", optionId: allowOption.optionId } });
           return;
         }
       }
     } catch {
-      await client.respondError(message.id, -32602, "The ACP permission options are invalid.");
+      await client.respondError(message2.id, -32602, "The ACP permission options are invalid.");
       return;
     }
     const requestHandle = randomUUID21();
-    const interactionStatus = message.method === "cursor/ask_question" ? "waiting_question" : "waiting_approval";
-    const summary3 = acpApprovalSummary(message.method, message.params);
+    const interactionStatus = message2.method === "cursor/ask_question" ? "waiting_question" : "waiting_approval";
+    const summary3 = acpApprovalSummary(message2.method, message2.params);
     if (!hasLiveOwner) {
       if (!this.detachedApprovalBudget.tryAcquire(acpDetachedBudgetKey(backend, requestHandle))) {
-        await client.respondError(message.id, -32602, "The ACP request has no active owner or supported method.");
+        await client.respondError(message2.id, -32602, "The ACP request has no active owner or supported method.");
         return;
       }
       const detachedExpiresAt = Date.now() + this.detachedApprovalGraceMs;
       this.approvals.set(requestHandle, {
-        upstreamId: message.id,
+        upstreamId: message2.id,
         ownerConnectionId: null,
         sessionId,
-        method: message.method,
-        params: message.params,
+        method: message2.method,
+        params: message2.params,
         expiresAt: detachedExpiresAt,
         detachedExpiresAt,
         backend,
@@ -128509,11 +128784,11 @@ var AcpRemoteGateway = class {
       return;
     }
     this.approvals.set(requestHandle, {
-      upstreamId: message.id,
+      upstreamId: message2.id,
       ownerConnectionId: owner,
       sessionId,
-      method: message.method,
-      params: message.params,
+      method: message2.method,
+      params: message2.params,
       expiresAt: Date.now() + APPROVAL_TTL_MS2,
       backend,
       client,
@@ -128528,13 +128803,13 @@ var AcpRemoteGateway = class {
     });
     try {
       await peer.publishInbound(sessionId, {
-        method: message.method,
-        params: buildAcpApprovalFrameParams(message.params, requestHandle, sessionId, message.method)
+        method: message2.method,
+        params: buildAcpApprovalFrameParams(message2.params, requestHandle, sessionId, message2.method)
       });
     } catch (error62) {
       const current2 = this.approvals.get(requestHandle);
       if (current2 === void 0 || current2.ownerConnectionId !== owner) return;
-      if (!this.closed && !this.pendingReconfiguration.has(backend) && this.backendInstances.get(backend)?.client === client && !this.cancelledSessions.has(sessionId) && !isResponseTooLarge(error62) && this.detachedApprovalGraceMs > 0 && DETACHED_ACP_APPROVAL_METHODS.has(message.method) && this.detachedApprovalBudget.tryAcquire(acpDetachedBudgetKey(backend, requestHandle))) {
+      if (!this.closed && !this.pendingReconfiguration.has(backend) && this.backendInstances.get(backend)?.client === client && !this.cancelledSessions.has(sessionId) && !isResponseTooLarge(error62) && this.detachedApprovalGraceMs > 0 && DETACHED_ACP_APPROVAL_METHODS.has(message2.method) && this.detachedApprovalBudget.tryAcquire(acpDetachedBudgetKey(backend, requestHandle))) {
         const detachedExpiresAt = Date.now() + this.detachedApprovalGraceMs;
         current2.ownerConnectionId = null;
         current2.detachedExpiresAt = detachedExpiresAt;
@@ -128546,7 +128821,7 @@ var AcpRemoteGateway = class {
       if (this.deleteApproval(requestHandle)) {
         this.scheduleApprovalExpiry();
         this.attention?.onInteractionResolved(acpApprovalItemId(backend, requestHandle));
-        await client.respondError(message.id, -32800, "Remote approval delivery failed.");
+        await client.respondError(message2.id, -32800, "Remote approval delivery failed.");
       }
     }
   }
@@ -129406,8 +129681,8 @@ function safeAcpRpcMessage(error62) {
   }
   const exact = SAFE_ACP_ERROR_MESSAGES[error62.code];
   if (exact !== void 0) return exact;
-  for (const [suffix, message] of SAFE_ACP_ERROR_SUFFIXES) {
-    if (error62.code.endsWith(suffix)) return message;
+  for (const [suffix, message2] of SAFE_ACP_ERROR_SUFFIXES) {
+    if (error62.code.endsWith(suffix)) return message2;
   }
   return "The ACP backend could not complete the request.";
 }
@@ -129444,8 +129719,8 @@ function isResponseTooLarge(error62) {
     if (isRecord28(current2) && typeof current2.code === "string" && OVERSIZED_FRAME_ERROR_CODES.has(current2.code)) {
       return true;
     }
-    const message = current2 instanceof Error ? current2.message : isRecord28(current2) && typeof current2.message === "string" ? current2.message : void 0;
-    if (message !== void 0 && /secure message exceeds the reassembly limit|exceeds the secure channel limit/i.test(message)) {
+    const message2 = current2 instanceof Error ? current2.message : isRecord28(current2) && typeof current2.message === "string" ? current2.message : void 0;
+    if (message2 !== void 0 && /secure message exceeds the reassembly limit|exceeds the secure channel limit/i.test(message2)) {
       return true;
     }
     current2 = current2 instanceof Error ? current2.cause : isRecord28(current2) ? current2.cause : void 0;
@@ -129532,9 +129807,9 @@ function raceCatalogWithAbort(promise2, signal) {
 var CandidateStartupLogger = class {
   constructor(target5) {
     this.target = target5;
-    const record15 = (level) => (message, fields) => {
-      if (this.settled) this.target[level](message, fields);
-      else this.buffer.push([level, message, fields]);
+    const record15 = (level) => (message2, fields) => {
+      if (this.settled) this.target[level](message2, fields);
+      else this.buffer.push([level, message2, fields]);
     };
     this.logger = {
       debug: record15("debug"),
@@ -129552,9 +129827,9 @@ var CandidateStartupLogger = class {
     this.settled = true;
     const pending = this.buffer;
     this.buffer = [];
-    for (const [level, message, fields] of pending) {
+    for (const [level, message2, fields] of pending) {
       try {
-        this.target[level](message, fields);
+        this.target[level](message2, fields);
       } catch {
       }
     }
@@ -130863,9 +131138,9 @@ var HostLogStore = class {
     this.initPromise = this.loadInitialFile();
     this.writeChain = this.initPromise.catch(() => void 0);
   }
-  record(level, message, now = /* @__PURE__ */ new Date()) {
+  record(level, message2, now = /* @__PURE__ */ new Date()) {
     const timestamp = now.toISOString();
-    const clean4 = sanitizeLogMessage(message);
+    const clean4 = sanitizeLogMessage(message2);
     const line = `${timestamp} [${level.toUpperCase()}] ${clean4}`;
     const entry3 = {
       seq: this.nextSeq++,
@@ -131052,8 +131327,8 @@ var HostLogStore = class {
     }
   }
 };
-function sanitizeLogMessage(message) {
-  const redacted = message.replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]").replace(/([?&](?:token|access_token|refresh_token|secret|password|authorization|cookie|code)=)[^&\s]+/gi, "$1[REDACTED]");
+function sanitizeLogMessage(message2) {
+  const redacted = message2.replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]").replace(/([?&](?:token|access_token|refresh_token|secret|password|authorization|cookie|code)=)[^&\s]+/gi, "$1[REDACTED]");
   const collapsed = redacted.replace(/[\r\n]+/g, " ").trimEnd();
   if (collapsed.length <= MAX_LINE_CHARS) return collapsed;
   return `${collapsed.slice(0, MAX_LINE_CHARS)}...`;
@@ -131107,23 +131382,23 @@ var SafeLogger = class {
     this.sink = sink;
     this.threshold = threshold;
   }
-  debug(message, fields) {
-    this.write("debug", message, fields);
+  debug(message2, fields) {
+    this.write("debug", message2, fields);
   }
-  info(message, fields) {
-    this.write("info", message, fields);
+  info(message2, fields) {
+    this.write("info", message2, fields);
   }
-  warn(message, fields) {
-    this.write("warn", message, fields);
+  warn(message2, fields) {
+    this.write("warn", message2, fields);
   }
-  error(message, fields) {
-    this.write("error", message, fields);
+  error(message2, fields) {
+    this.write("error", message2, fields);
   }
-  write(level, message, fields) {
+  write(level, message2, fields) {
     const threshold = typeof this.threshold === "function" ? this.threshold() : this.threshold;
     if (levels.indexOf(level) < levels.indexOf(threshold)) return;
     const safeFields = fields === void 0 ? "" : ` ${JSON.stringify(redact(fields))}`;
-    this.sink[level](`[ds-harness-remote] ${message}${safeFields}`);
+    this.sink[level](`[ds-harness-remote] ${message2}${safeFields}`);
   }
 };
 function redact(value, key = "") {
@@ -131427,8 +131702,8 @@ var history = external_exports.strictObject({
   inheritedEventCount: external_exports.number().int().nonnegative(),
   events: external_exports.array(event).min(1).max(5e4)
 });
-function fail5(code, message) {
-  throw new RpcError(code, message);
+function fail5(code, message2) {
+  throw new RpcError(code, message2);
 }
 var SessionTransferHost = class {
   constructor(services, onSessionImported) {
@@ -131829,8 +132104,8 @@ var LanUploadHost = class {
     entry3.noise = noise;
     const incoming = new SecureMessageCodec(), outgoing = new SecureMessageCodec();
     let tail = Promise.resolve();
-    const send2 = async (message) => {
-      for (const frame of outgoing.encode(encodeMessage(message))) {
+    const send2 = async (message2) => {
+      for (const frame of outgoing.encode(encodeMessage(message2))) {
         if (!this.live() || entry3.disposed || socket.readyState !== import_websocket.default.OPEN) throw unavailable2();
         await new Promise((resolve13, reject) => socket.send(noise.encrypt(frame), { binary: true }, (error62) => error62 ? reject(error62) : resolve13()));
       }
@@ -131860,10 +132135,10 @@ var LanUploadHost = class {
         const data2 = incoming.decode(noise.decrypt(bytes));
         if (!data2) return;
         if (data2.byteLength > BINARY_UPLOAD_CHUNK_BYTES + 8192 || entry3.queuedBytes + data2.byteLength > 2 * 1024 * 1024 || entry3.requests >= 8) throw unavailable2();
-        const message = decodeMessage(data2);
-        const payload = message.payload;
+        const message2 = decodeMessage(data2);
+        const payload = message2.payload;
         const params = payload?.params;
-        if (message.type !== "rpc.request" || !params || params.sessionId !== entry3.sessionId || params.uploadId !== entry3.uploadId || !["workspace.upload.open", "workspace.upload.chunk.binary", "workspace.upload.commit", "workspace.upload.abort"].includes(String(payload.method))) throw unavailable2();
+        if (message2.type !== "rpc.request" || !params || params.sessionId !== entry3.sessionId || params.uploadId !== entry3.uploadId || !["workspace.upload.open", "workspace.upload.chunk.binary", "workspace.upload.commit", "workspace.upload.abort"].includes(String(payload.method))) throw unavailable2();
         entry3.queuedBytes += data2.byteLength;
         entry3.requests++;
         touch();
@@ -131875,9 +132150,9 @@ var LanUploadHost = class {
             if (method === "workspace.upload.open") entry3.opened = true;
             const result = await this.upload.call(method, params);
             if (method === "workspace.upload.commit") entry3.committed = true;
-            await send2(createRpcResponse(message.id, result));
+            await send2(createRpcResponse(message2.id, result));
           } catch (error62) {
-            await send2(createRpcError(message.id, safeErrorCode(error62), "The LAN upload could not be completed.")).catch(() => void 0);
+            await send2(createRpcError(message2.id, safeErrorCode(error62), "The LAN upload could not be completed.")).catch(() => void 0);
             await this.dispose(entry3);
           } finally {
             entry3.queuedBytes -= data2.byteLength;
@@ -132561,7 +132836,7 @@ var ConnectionController = class {
     }
     const router = this.createRouter(
       { connectionId, peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, memberRelayUpload: () => channel.memberRelayUpload === true, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
-      (message, encoded) => this.sendTo(connectionId, channel, message, encoded)
+      (message2, encoded) => this.sendTo(connectionId, channel, message2, encoded)
     );
     const connection = {
       channel,
@@ -132570,8 +132845,8 @@ var ConnectionController = class {
     };
     this.active.set(connectionId, connection);
     try {
-      connection.unsubscribe = channel.onMessage((message) => {
-        void this.handle(connection, message);
+      connection.unsubscribe = channel.onMessage((message2) => {
+        void this.handle(connection, message2);
       });
     } catch (error62) {
       await this.disconnect(connection);
@@ -132614,10 +132889,10 @@ var ConnectionController = class {
     const connection = this.active.values().next().value;
     return connection?.channel.mode ?? (connection === void 0 ? "Disconnected" : "Relay");
   }
-  async send(message) {
+  async send(message2) {
     if (this.active.size === 0) return;
-    const encoded = encodeMessage(message);
-    await Promise.all([...this.active.values()].map((connection) => this.sendConnection(connection, message, encoded)));
+    const encoded = encodeMessage(message2);
+    await Promise.all([...this.active.values()].map((connection) => this.sendConnection(connection, message2, encoded)));
   }
   revoke(deviceId) {
     const operation = this.acceptQueue.then(async () => {
@@ -132641,24 +132916,24 @@ var ConnectionController = class {
     this.acceptQueue = operation.catch(() => void 0);
     return operation;
   }
-  async handle(connection, message) {
+  async handle(connection, message2) {
     if (!this.isActive(connection)) return;
     try {
-      const response = await connection.router.handle(message);
+      const response = await connection.router.handle(message2);
       if (!this.isActive(connection)) return;
       const encodedResponse = encodeMessage(response);
       const limit = connection.channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES;
       if (encodedResponse.byteLength <= limit) {
         await this.deliverToChannel(connection.channel, response, encodedResponse);
       } else {
-        const endpoint = extractEndpoint(message);
+        const endpoint = extractEndpoint(message2);
         this.logger?.warn("host response exceeds secure channel", {
           endpoint,
           bytes: encodedResponse.byteLength,
           limit
         });
         const outbound = createRpcError(
-          message.id,
+          message2.id,
           "RESPONSE_TOO_LARGE",
           "The Host response is too large for the secure Remote channel. Request a smaller page.",
           { maxBytes: limit },
@@ -132674,30 +132949,30 @@ var ConnectionController = class {
       await this.disconnect(connection);
     }
   }
-  async sendTo(connectionId, channel, message, encoded) {
+  async sendTo(connectionId, channel, message2, encoded) {
     const connection = this.active.get(connectionId);
     if (connection === void 0 || connection.channel !== channel) {
       throw new Error("peer channel is not active");
     }
-    await this.sendConnection(connection, message, encoded);
+    await this.sendConnection(connection, message2, encoded);
   }
-  async deliverToChannel(channel, message, encoded) {
+  async deliverToChannel(channel, message2, encoded) {
     if (encoded !== void 0 && channel.sendEncoded !== void 0) {
-      await channel.sendEncoded(message, encoded);
+      await channel.sendEncoded(message2, encoded);
     } else {
-      await channel.send(message);
+      await channel.send(message2);
     }
   }
-  async sendConnection(connection, message, encoded) {
+  async sendConnection(connection, message2, encoded) {
     if (!this.isActive(connection)) {
       throw new Error("peer channel is not active");
     }
     try {
-      await this.deliverToChannel(connection.channel, message, encoded);
+      await this.deliverToChannel(connection.channel, message2, encoded);
     } catch (error62) {
       this.logger?.warn("peer send failed; disconnecting", {
         peerDeviceId: shortId2(connection.channel.peerDeviceId),
-        messageType: message.type,
+        messageType: message2.type,
         reason: diagnosticReason(error62)
       });
       await this.disconnect(connection);
@@ -132726,18 +133001,18 @@ var ConnectionController = class {
   }
 };
 var ConnectionRejectedError = class extends Error {
-  constructor(code, message) {
-    super(message);
+  constructor(code, message2) {
+    super(message2);
     this.code = code;
   }
 };
 function diagnosticReason(error62) {
-  const message = error62 instanceof Error ? error62.message : String(error62);
-  return message.replace(/\s+/g, " ").slice(0, 160) || "Unknown peer connection failure.";
+  const message2 = error62 instanceof Error ? error62.message : String(error62);
+  return message2.replace(/\s+/g, " ").slice(0, 160) || "Unknown peer connection failure.";
 }
-function extractEndpoint(message) {
-  if (!isRecord30(message) || !isRecord30(message.payload)) return void 0;
-  const payload = message.payload;
+function extractEndpoint(message2) {
+  if (!isRecord30(message2) || !isRecord30(message2.payload)) return void 0;
+  const payload = message2.payload;
   if (isRecord30(payload.params)) {
     if (typeof payload.params.endpoint === "string") return payload.params.endpoint;
     if (typeof payload.params.method === "string") return payload.params.method;
@@ -132780,9 +133055,9 @@ var HOST_CAPABILITIES = [
   "agent.acp.transfer.v1"
 ];
 var emptyParamsSchema = external_exports.object({}).strict();
-function requireFeature(value, message, code = "FEATURE_NOT_SUPPORTED") {
+function requireFeature(value, message2, code = "FEATURE_NOT_SUPPORTED") {
   if (value === void 0) {
-    throw new RpcError(code, message);
+    throw new RpcError(code, message2);
   }
   return value;
 }
@@ -133450,16 +133725,16 @@ var RpcRouter = class {
       this.deps.workspaceGit?.closeAll()
     ]);
   }
-  async handle(message) {
-    if (message.type !== "rpc.request") {
-      return createRpcError(message.id, "INVALID_MESSAGE", "Only RPC requests are accepted on the Host business channel.");
+  async handle(message2) {
+    if (message2.type !== "rpc.request") {
+      return createRpcError(message2.id, "INVALID_MESSAGE", "Only RPC requests are accepted on the Host business channel.");
     }
-    const parsedPayload = wireRequestSchema.safeParse(message.payload);
-    if (!parsedPayload.success) return createRpcError(message.id, "INVALID_MESSAGE", "The RPC request payload is invalid.");
+    const parsedPayload = wireRequestSchema.safeParse(message2.payload);
+    if (!parsedPayload.success) return createRpcError(message2.id, "INVALID_MESSAGE", "The RPC request payload is invalid.");
     if (!this.routes.has(parsedPayload.data.method)) {
-      return createRpcError(message.id, "METHOD_NOT_FOUND", "The requested method does not exist.");
+      return createRpcError(message2.id, "METHOD_NOT_FOUND", "The requested method does not exist.");
     }
-    const request2 = message;
+    const request2 = message2;
     if (this.active >= this.deps.maxPending) {
       return createRpcError(request2.id, "RATE_LIMITED", "Too many Host requests are already pending.", void 0, true);
     }
@@ -135269,13 +135544,13 @@ var ServerNoiseChannel = class {
     this.incoming.enableLargeMessages();
     this.outgoing.enableLargeMessages();
   }
-  async send(message) {
+  async send(message2) {
     if (this.closed) throw new Error("secure channel is closed");
-    await this.sendEncoded(message, encodeMessage(message));
+    await this.sendEncoded(message2, encodeMessage(message2));
   }
-  async sendEncoded(message, encoded) {
+  async sendEncoded(message2, encoded) {
     if (this.closed) throw new Error("secure channel is closed");
-    const priority = this.mode === "Relay" && (message.type !== "rpc.response" || encoded.byteLength <= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES) ? "high" : "normal";
+    const priority = this.mode === "Relay" && (message2.type !== "rpc.response" || encoded.byteLength <= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES) ? "high" : "normal";
     await this.sends.run(encoded.byteLength, async () => {
       try {
         if (this.closed) throw new Error("secure channel is closed");
@@ -135312,8 +135587,8 @@ var ServerNoiseChannel = class {
       }
     }
     if (plaintext === void 0) return;
-    const message = decodeMessage(plaintext);
-    for (const handler of this.handlers) handler(message);
+    const message2 = decodeMessage(plaintext);
+    for (const handler of this.handlers) handler(message2);
   }
   receive(counter2, ciphertext, _source) {
     if (this.tunnel.lease && !this.tunnel.lease.valid()) return;
@@ -135357,8 +135632,8 @@ var ServerNoiseChannel = class {
   }
 };
 var ControlConnectionError = class extends Error {
-  constructor(code, message, meta3 = {}) {
-    super(message);
+  constructor(code, message2, meta3 = {}) {
+    super(message2);
     this.code = code;
     this.phase = meta3.phase;
     this.closeCode = meta3.closeCode;
@@ -135411,9 +135686,9 @@ function classifySocketErrorReason(event2) {
   if (typeof err5 === "object" && err5 !== null) {
     const code = "code" in err5 ? err5.code : void 0;
     if (typeof code === "string" && SAFE_SOCKET_ERROR_CODE_RE.test(code)) return code;
-    const message = "message" in err5 ? err5.message : void 0;
-    if (typeof message === "string") {
-      const status2 = UNEXPECTED_SERVER_RESPONSE_RE.exec(message)?.[1];
+    const message2 = "message" in err5 ? err5.message : void 0;
+    if (typeof message2 === "string") {
+      const status2 = UNEXPECTED_SERVER_RESPONSE_RE.exec(message2)?.[1];
       if (status2 !== void 0) return `http_${status2}`;
     }
   }
@@ -135528,8 +135803,8 @@ function asError2(error62) {
   return error62 instanceof Error ? error62 : new Error("Unknown Server connection error.");
 }
 function diagnosticReason2(error62) {
-  const message = asError2(error62).message.replace(/[\r\n]+/g, " ").slice(0, 160);
-  return message || "Unknown Server connection error.";
+  const message2 = asError2(error62).message.replace(/[\r\n]+/g, " ").slice(0, 160);
+  return message2 || "Unknown Server connection error.";
 }
 function rtcFailureCode2(error62) {
   const code = error62.code;
@@ -137160,10 +137435,10 @@ var HarnessRemoteBridge = class {
     this.warnMissingRemoteEvents("Host Remote events are unavailable. Install @deepseek-ai/dsh-api-remotes and its Host API packages. Event updates are disabled.");
     return true;
   }
-  warnMissingRemoteEvents(message) {
+  warnMissingRemoteEvents(message2) {
     if (this.warnedMissingRemoteEvents) return;
     this.warnedMissingRemoteEvents = true;
-    this.logger?.warn(message);
+    this.logger?.warn(message2);
   }
   closeStream(input4) {
     const params = streamCloseSchema3.parse(input4);
@@ -137869,8 +138144,8 @@ function isJsonRecord(value) {
 function needsDirectoryFallback(result) {
   if (result.ok) return false;
   const code = result.error.code.toLocaleLowerCase();
-  const message = result.error.message.toLocaleLowerCase();
-  return code.includes("capability") || code === "directory-picker/unavailable" || code === "directory-picker-unavailable" || message.includes("browse capability") || message.includes("browser capability") || message.includes("brower capability") || message.includes("directory-picker-unavailable");
+  const message2 = result.error.message.toLocaleLowerCase();
+  return code.includes("capability") || code === "directory-picker/unavailable" || code === "directory-picker-unavailable" || message2.includes("browse capability") || message2.includes("browser capability") || message2.includes("brower capability") || message2.includes("directory-picker-unavailable");
 }
 var botAgentRoutes = /* @__PURE__ */ new Set([
   "local-devin-cli",
@@ -137951,16 +138226,16 @@ function isPlainRecord4(value) {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
-function parseStrictArgsEnvelope(payload, message) {
+function parseStrictArgsEnvelope(payload, message2) {
   if (!isPlainRecord4(payload) || Reflect.ownKeys(payload).length !== 1 || !Object.hasOwn(payload, "args") || !isPlainRecord4(payload.args)) {
-    throw new RpcError("INVALID_MESSAGE", message);
+    throw new RpcError("INVALID_MESSAGE", message2);
   }
   return { ...payload.args };
 }
-function parseStrictRequestEnvelope(payload, message) {
-  const args = parseStrictArgsEnvelope(payload, message);
+function parseStrictRequestEnvelope(payload, message2) {
+  const args = parseStrictArgsEnvelope(payload, message2);
   if (Reflect.ownKeys(args).length !== 1 || !Object.hasOwn(args, "request") || !isPlainRecord4(args.request)) {
-    throw new RpcError("INVALID_MESSAGE", message);
+    throw new RpcError("INVALID_MESSAGE", message2);
   }
   return { ...args.request };
 }
@@ -138306,7 +138581,7 @@ var RemoteCompactionOperations = class {
     });
     return "The Host failed to run the compaction command.";
   }
-  settle(operation, state2, message, settledAt) {
+  settle(operation, state2, message2, settledAt) {
     if (operation.finishedAt !== void 0) return;
     if (operation.timer !== void 0) {
       clearTimeout(operation.timer);
@@ -138318,7 +138593,7 @@ var RemoteCompactionOperations = class {
     }
     operation.state = state2;
     operation.finishedAt = settledAt ?? this.now();
-    if (message !== void 0) operation.message = message;
+    if (message2 !== void 0) operation.message = message2;
     this.logger?.info("remote compaction settled", {
       operationId: operation.operationId,
       state: state2,
@@ -138416,9 +138691,9 @@ function isAbortThrown(thrown, reason2) {
   }
   return false;
 }
-function matchesSignalReason(message, reason2) {
+function matchesSignalReason(message2, reason2) {
   const reasonMessage = reason2 instanceof Error ? reason2.message : typeof reason2 === "string" ? reason2 : void 0;
-  return reasonMessage !== void 0 && reasonMessage !== "" && message.includes(reasonMessage);
+  return reasonMessage !== void 0 && reasonMessage !== "" && message2.includes(reasonMessage);
 }
 function isCommandSuccess(result) {
   if (result.ok !== true || !isRecord33(result.value)) return false;
@@ -138430,8 +138705,8 @@ function commandText2(result) {
   const command2 = isRecord33(result.value.result) ? result.value.result : void 0;
   return typeof command2?.text === "string" && command2.text.trim() !== "" ? command2.text : void 0;
 }
-function sanitizeMessage(message) {
-  return message.length <= 2e3 ? message : `${message.slice(0, 2e3)}\u2026`;
+function sanitizeMessage(message2) {
+  return message2.length <= 2e3 ? message2 : `${message2.slice(0, 2e3)}\u2026`;
 }
 function waitWithTimeout(promise2, ms) {
   return new Promise((resolve13) => {
@@ -138498,8 +138773,8 @@ function latestCompactCommandId(events, acceptedAt) {
 function errorText(error62) {
   if (typeof error62 === "string") return sanitizeMessage(error62);
   if (isRecord33(error62)) {
-    const message = error62.message ?? error62.error ?? error62.reason;
-    if (typeof message === "string" && message.trim() !== "") return sanitizeMessage(message);
+    const message2 = error62.message ?? error62.error ?? error62.reason;
+    if (typeof message2 === "string" && message2.trim() !== "") return sanitizeMessage(message2);
     try {
       return sanitizeMessage(JSON.stringify(error62));
     } catch {
@@ -138559,12 +138834,12 @@ function goAcpHistory(value, cwd2) {
 function projectText(records, hasMore) {
   const events = [];
   let seq2 = 0;
-  let turn = 0;
+  let turn2 = 0;
   for (const { event: event2 } of records) {
     seq2 = Math.max(seq2, event2.seq + 1);
     const data2 = record5(event2.data);
-    if (typeof data2.turn === "number") turn = data2.turn;
-    const base = { seq: event2.seq + 1, time: event2.time, turn };
+    if (typeof data2.turn === "number") turn2 = data2.turn;
+    const base = { seq: event2.seq + 1, time: event2.time, turn: turn2 };
     if (event2.type === "turn/start") {
       events.push({ ...base, type: "turn.start", origin: "user" });
     } else if (event2.type === "turn/end") {
@@ -138573,10 +138848,10 @@ function projectText(records, hasMore) {
       events.push({ ...base, type: "turn.end", reason: { kind } });
     } else if (event2.type === "user/message" || event2.type === "assistant/message") {
       const user = event2.type === "user/message";
-      const message = user ? data2 : record5(data2.message);
-      const text = array2(message.content).map(record5).filter((block2) => block2.type === "text").map((block2) => string4(block2.text) ?? "").join("");
+      const message2 = user ? data2 : record5(data2.message);
+      const text = array2(message2.content).map(record5).filter((block2) => block2.type === "text").map((block2) => string4(block2.text) ?? "").join("");
       if (!text) continue;
-      const id8 = string4(message.id) || "history-" + event2.seq;
+      const id8 = string4(message2.id) || "history-" + event2.seq;
       events.push(user ? { ...base, type: "user.message", id: id8, anchor: id8, source: "user", text, blocks: [] } : { ...base, type: "assistant.message", canonical: true, attemptId: id8, anchor: id8, blocks: [{ type: "text", text }] });
     }
   }
@@ -138590,7 +138865,7 @@ function projectText(records, hasMore) {
   if (start > 0 && !events.slice(start).some((event2) => event2.type === "assistant.message" || event2.type === "user.message")) {
     throw new Error("history-too-large");
   }
-  return { events: events.slice(start), hasEarlier: hasMore || start > 0, turn, seq: seq2 };
+  return { events: events.slice(start), hasEarlier: hasMore || start > 0, turn: turn2, seq: seq2 };
 }
 
 // packages/plugin/src/hive/feed.ts
@@ -139628,14 +139903,14 @@ var GuestRooms = class {
   }
   dispatch(visit2, seat, text, assignment) {
     if (seat.pending) return this.reply(visit2, seat, void 0, assignment);
-    const turn = { assignment };
-    seat.pending = turn;
+    const turn2 = { assignment };
+    seat.pending = turn2;
     this.opening = this.opening.then(async () => {
-      if (seat.pending !== turn) return;
+      if (seat.pending !== turn2) return;
       try {
         await this.send(seat, text);
       } catch {
-        if (seat.pending === turn) seat.ended(false);
+        if (seat.pending === turn2) seat.ended(false);
       }
     });
   }
@@ -139921,8 +140196,8 @@ var Session2 = class {
     this.emit("assistant.message", { canonical: true, attemptId, anchor: attemptId, blocks: [{ type: "text", text }] });
   }
   frame(method, params) {
-    const turn = record5(params.turn);
-    const turnId = string4(params.turnId) ?? string4(turn.id);
+    const turn2 = record5(params.turn);
+    const turnId = string4(params.turnId) ?? string4(turn2.id);
     if (turnId && this.turnId && turnId !== this.turnId) return;
     if (method === "thread/settings/updated") {
       this.nativeMode = confirmedCodexMode(params);
@@ -139947,7 +140222,7 @@ var Session2 = class {
         this.message(string4(item2.id) ?? this.attempt ?? String(this.turn), item2.text);
       }
     } else if (method === "turn/completed" && this.busy) {
-      this.finish(turn.status === "completed" ? "completed" : turn.status === "interrupted" ? "cancelled" : "failed");
+      this.finish(turn2.status === "completed" ? "completed" : turn2.status === "interrupted" ? "cancelled" : "failed");
     }
   }
 };
@@ -140582,7 +140857,7 @@ var HiveHost = class {
       }
       session3.submitted.add(clientMessageId);
       session3.busy = true;
-      const turn = ++session3.turn;
+      const turn2 = ++session3.turn;
       session3.emit("user.message", { id: clientMessageId, anchor: clientMessageId, text, source: "user", blocks: [] });
       session3.emit("turn.start", { origin: "user" });
       session3.state();
@@ -140595,14 +140870,14 @@ var HiveHost = class {
         if (backend) {
           const reply = record5(await this.acp.callHive({ method: "session/prompt", params: { backend, sessionId: threadId, prompt: [{ type: "text", text }] } }));
           if (!reply.accepted) throw new Error("not-accepted");
-          if (session3.busy && session3.turn === turn) session3.turnId = string4(reply.turnId) ?? String(turn);
+          if (session3.busy && session3.turn === turn2) session3.turnId = string4(reply.turnId) ?? String(turn2);
           return { accepted: true };
         }
         const result = record5(await this.peer.call({ method: "turn/start", params: { threadId, input: [{ type: "text", text }] } }));
-        if (session3.busy && session3.turn === turn) session3.turnId ??= string4(record5(result.turn).id);
+        if (session3.busy && session3.turn === turn2) session3.turnId ??= string4(record5(result.turn).id);
         return { accepted: true };
       } catch (error62) {
-        if (session3.busy && session3.turn === turn && !session3.turnId) {
+        if (session3.busy && session3.turn === turn2 && !session3.turnId) {
           session3.finish("failed");
           this.publish();
         }
@@ -141919,9 +142194,9 @@ function installRemoteDiscoveryTools(ctx, resolve13) {
       return;
     }
     const inbox = toolContext;
-    inbox.on("agent/inbox/claimed", ({ agent, message }) => {
-      if (active2.has(agent) || message.role !== "user" || message.source.kind !== "user") return;
-      if (message.content.some((block2) => block2.type === "text" && hasRemoteHostMention(block2.text))) active2.add(agent);
+    inbox.on("agent/inbox/claimed", ({ agent, message: message2 }) => {
+      if (active2.has(agent) || message2.role !== "user" || message2.source.kind !== "user") return;
+      if (message2.content.some((block2) => block2.type === "text" && hasRemoteHostMention(block2.text))) active2.add(agent);
     });
   });
 }
@@ -142475,12 +142750,12 @@ var controlActions = {
       for (const lane of ["next-turn", "next-step"]) {
         const messages = inbox[lane];
         if (!Array.isArray(messages)) continue;
-        for (const message of messages.map(obj)) {
-          const source = obj(message.source);
-          if (typeof message.id !== "string" || typeof source.kind !== "string" || !queueKinds.has(source.kind)) continue;
-          const parts = Array.isArray(message.content) ? message.content.map(obj) : [];
+        for (const message2 of messages.map(obj)) {
+          const source = obj(message2.source);
+          if (typeof message2.id !== "string" || typeof source.kind !== "string" || !queueKinds.has(source.kind)) continue;
+          const parts = Array.isArray(message2.content) ? message2.content.map(obj) : [];
           items.push({
-            itemId: message.id,
+            itemId: message2.id,
             lane,
             kind: source.kind,
             ...typeof source.rpcId === "string" && { requestId: source.rpcId },
@@ -143426,11 +143701,17 @@ var codexSearch = external_exports.strictObject({
   cursor: external_exports.string().min(1).max(4096).optional()
 });
 var codexRead = external_exports.strictObject({ op: external_exports.literal("codexRead"), ...target3, cursor: external_exports.string().max(80).optional() });
-var codexQueue = external_exports.strictObject({
-  op: external_exports.literal("codexQueue"),
+var message = {
   ...target3,
   operationId: operationId2,
   text: external_exports.string().min(1).max(256 * 1024).refine((text) => text.trim().length > 0)
+};
+var turn = id7.regex(/^\S+$/u);
+var codexQueue = external_exports.strictObject({ op: external_exports.literal("codexQueue"), ...message });
+var codexSteer = external_exports.strictObject({
+  op: external_exports.literal("codexSteer"),
+  ...message,
+  expectedTurnId: turn
 });
 function root3(thread) {
   return thread.ephemeral !== true && thread.archived !== true && thread.archivedAt == null && thread.parentThreadId == null && thread.attachedToThreadId == null && (thread.source === void 0 || typeof thread.source === "string" && sources.includes(thread.source));
@@ -143468,7 +143749,8 @@ async function readCodex(call2, signal, threadId, bounds) {
   if (obj(page.header).id !== `codex:${threadId}` || !Number.isSafeInteger(page.cursor)) {
     throw new RpcError("CODEX_INVALID_RESPONSE", "Invalid thread history.");
   }
-  return { page, status: page.activeTurnId ? "active" : obj(thread.status).type ?? "unknown" };
+  const activeTurnId2 = turn.safeParse(page.activeTurnId).data;
+  return { page, activeTurnId: activeTurnId2, status: activeTurnId2 ? "active" : obj(thread.status).type ?? "unknown" };
 }
 
 // packages/plugin/src/ai-bridge.ts
@@ -143501,6 +143783,7 @@ var schema = external_exports.discriminatedUnion("op", [
   codexSearch,
   codexRead,
   codexQueue,
+  codexSteer,
   send
 ]);
 function reason(error62) {
@@ -143643,8 +143926,8 @@ async function prepare(g, args, signal) {
   return content;
 }
 var AiBridge = class {
-  constructor(access6) {
-    this.access = access6;
+  constructor(access7) {
+    this.access = access7;
   }
   operations = /* @__PURE__ */ new Map();
   async call(input4, signal) {
@@ -143669,16 +143952,20 @@ var AiBridge = class {
       return { ...entry3.receipt };
     }
     if (args.op === "send") return this.submit(args, signal);
-    if (args.op === "codexSearch" || args.op === "codexRead" || args.op === "codexQueue") {
+    if (args.op === "codexSearch" || args.op === "codexRead" || args.op === "codexQueue" || args.op === "codexSteer") {
       const call2 = this.access.codex;
       if (!call2) throw failure4("CODEX_UNAVAILABLE");
       if (args.op === "codexSearch") return searchCodex(call2, args);
       if (args.op === "codexRead") {
         const bounds = args.cursor === void 0 ? {} : historyBounds(args.cursor);
-        const { page, status: status2 } = await readCodex(call2, signal, args.threadId, bounds);
-        return { threadId: args.threadId, ...visibleHistory(page, status2, bounds.throughSeq ?? page.cursor) };
+        const { page, status: status2, activeTurnId: activeTurnId2 } = await readCodex(call2, signal, args.threadId, bounds);
+        return {
+          threadId: args.threadId,
+          ...activeTurnId2 && { activeTurnId: activeTurnId2 },
+          ...visibleHistory(page, status2, bounds.throughSeq ?? page.cursor)
+        };
       }
-      return this.queueCodex(call2, args, signal);
+      return this.submitCodex(call2, args, signal);
     }
     return this.access.withGateway(args.hostId, signal, async (g, active2) => {
       if (args.op === "workspaces") {
@@ -143790,16 +144077,33 @@ var AiBridge = class {
     this.operations.set(operationId3, entry3);
     return entry3.pending;
   }
-  queueCodex(call2, args, signal) {
+  submitCodex(call2, args, signal) {
     const { op, hostId, operationId: operationId3, threadId, text } = args;
-    const receipt = { op, hostId, operationId: operationId3, threadId, status: "pending", requestId: uuidV7() };
+    const receipt = {
+      op,
+      hostId,
+      operationId: operationId3,
+      threadId,
+      status: "pending",
+      ...op === "codexQueue" && { requestId: uuidV7() }
+    };
     return this.once(args, receipt, async () => {
       try {
         signal.throwIfAborted();
         receipt.status = "unknown";
+        const input4 = [{ type: "text", text }];
+        if (args.op === "codexSteer") {
+          const { expectedTurnId } = args;
+          const result2 = obj(await call2({ method: "dsh/desktopSteer", params: { threadId, input: input4, expectedTurnId } }));
+          if (result2.turnId === expectedTurnId && result2.queued !== true) {
+            receipt.turnId = expectedTurnId;
+            receipt.status = "accepted";
+          } else receipt.reason = "CODEX_STEER_UNCONFIRMED";
+          return;
+        }
         const result = obj(await call2({ method: "dsh/desktopQueue", params: {
           threadId,
-          input: [{ type: "text", text }],
+          input: input4,
           clientUserMessageId: receipt.requestId
         } }));
         if (result.queued === true && id7.safeParse(result.queueId).success) {
@@ -143809,7 +144113,8 @@ var AiBridge = class {
       } catch (error62) {
         const code = obj(error62).code;
         if (typeof code === "string" && /^CODEX_[A-Z0-9_]{1,56}$/.test(code)) receipt.reason = code;
-        if (receipt.status === "pending" || code === "CODEX_THREAD_NOT_ALLOWED" || code === "CODEX_PATH_NOT_ALLOWED" || code === "CODEX_DESKTOP_REQUIRED" || code === "CODEX_DESKTOP_CHECK_BUSY" || code === "METHOD_NOT_ALLOWED") receipt.status = "rejected";
+        if (receipt.status === "pending" || code === "CODEX_THREAD_NOT_ALLOWED" || code === "CODEX_PATH_NOT_ALLOWED" || code === "CODEX_DESKTOP_REQUIRED" || code === "CODEX_DESKTOP_CHECK_BUSY" || op === "codexSteer" && (code === "CODEX_STEER_UNAVAILABLE" || code === "CODEX_TURN_CHANGED" || code === "CODEX_TURN_OWNED") || code === "METHOD_NOT_ALLOWED") receipt.status = "rejected";
+        if (op === "codexSteer" && receipt.status === "unknown") receipt.reason = "CODEX_STEER_UNCONFIRMED";
       }
     });
   }
@@ -144538,9 +144843,9 @@ function formatInstant(value) {
   return Number.isNaN(date6.getTime()) ? `invalid timestamp (${value})` : date6.toISOString();
 }
 function cliErrorMessage(error62) {
-  const message = error62 instanceof Error ? error62.message : "The Remote command failed.";
+  const message2 = error62 instanceof Error ? error62.message : "The Remote command failed.";
   const code = error62 instanceof Error && "code" in error62 && typeof error62.code === "string" ? error62.code : void 0;
-  return code === void 0 ? message : `${message} (${code})`;
+  return code === void 0 ? message2 : `${message2} (${code})`;
 }
 function helpText() {
   return [
@@ -145312,25 +145617,25 @@ function createHostLogStore(ctx) {
 }
 function createSafeLogger(ctx, logStore, threshold) {
   return new SafeLogger({
-    debug: (message) => {
-      logStore.record("debug", message);
-      ctx.logger.debug(message);
-      console.debug(message);
+    debug: (message2) => {
+      logStore.record("debug", message2);
+      ctx.logger.debug(message2);
+      console.debug(message2);
     },
-    info: (message) => {
-      logStore.record("info", message);
-      ctx.logger.info(message);
-      console.info(message);
+    info: (message2) => {
+      logStore.record("info", message2);
+      ctx.logger.info(message2);
+      console.info(message2);
     },
-    warn: (message) => {
-      logStore.record("warn", message);
-      ctx.logger.warn(message);
-      console.warn(message);
+    warn: (message2) => {
+      logStore.record("warn", message2);
+      ctx.logger.warn(message2);
+      console.warn(message2);
     },
-    error: (message) => {
-      logStore.record("error", message);
-      ctx.logger.error(message);
-      console.error(message);
+    error: (message2) => {
+      logStore.record("error", message2);
+      ctx.logger.error(message2);
+      console.error(message2);
     }
   }, threshold);
 }

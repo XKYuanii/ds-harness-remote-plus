@@ -7,6 +7,10 @@ import { CodexExternalWriterError, sanitizeCodexThreadReadResult } from './sanit
 
 type ParsedCall = Parameters<typeof dispatchCodexRpcCall>[2]
 
+export function requiresDesktop(mode?: CodexConnection): boolean {
+  return mode === 'desktop-active' || mode === 'desktop-live'
+}
+
 // Only reads, local subscription cleanup and queue delivery may use the
 // private App Server in desktop-active. Never let a newly added RPC acquire
 // a writer there just because a phone client learns how to invoke it.
@@ -23,6 +27,7 @@ function assertActiveDesktopAction({ method, params }: ParsedCall): void {
     case 'dsh/sessionAttachment':
     case 'dsh/directoryList':
     case 'dsh/desktopQueue':
+    case 'dsh/desktopSteer':
     case 'turn/start':
     case 'turn/steer':
       return
@@ -117,7 +122,7 @@ export class CodexContinuity {
   ): Promise<unknown> {
     const run = (next: ParsedCall) => dispatchCodexRpcCall(ctx, connectionId, next, assertCurrent, scope)
     const { method, params } = call
-    const activeDesktop = this.mode() === 'desktop-active'
+    const activeDesktop = requiresDesktop(this.mode())
     if (activeDesktop) assertActiveDesktopAction(call)
     const threadId = params.threadId
     if (typeof threadId !== 'string') return run(call)
@@ -144,7 +149,10 @@ export class CodexContinuity {
       assertCurrent()
       scope.authorized = true
       ctx.rememberThread(connectionId, threadId)
-      if (activeDesktop) return sanitizeCodexThreadReadResult({ thread, delivery: 'desktopQueue', activeDesktop: true })
+      if (activeDesktop) return sanitizeCodexThreadReadResult({
+        thread, delivery: 'desktopQueue', activeDesktop: true,
+        ...(this.mode() === 'desktop-live' ? { liveSteer: true } : {}),
+      })
       const pending = this.desktopTargets.get(connectionId) ?? new Set<string>()
       if (pending.size >= 128) throw new RpcError('RATE_LIMITED', 'Too many pending Codex thread selections.')
       pending.add(threadId)
@@ -158,6 +166,11 @@ export class CodexContinuity {
       assertCurrent()
     }
     const pending = this.desktopTargets.get(connectionId)
+    // Old phones already supply the active turn on turn/steer. Only the
+    // explicit live setting changes that implicit busy-send preference.
+    if (method === 'turn/steer' && this.mode() === 'desktop-live') {
+      return run({ method: 'dsh/desktopSteer', params })
+    }
     // Phones automatically send turn/steer while a task is running. In
     // desktop-active it is a new queued message, never a live interruption.
     if (method === 'dsh/desktopQueue' || (activeDesktop && method === 'turn/steer')

@@ -52,7 +52,7 @@ void test('MCP accepts split UTF-8 frames, handles initialization, ignores notif
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
   assert.deepEqual(replies[1].result.tools.map(t => t.name).sort(),
     ['bind', 'bindings', 'hosts', 'read', 'receipt', 'reply', 'search', 'send', 'sessions', 'status', 'unbind', 'wait', 'workspaces',
-      'codexSearch', 'codexRead', 'codexQueue', ...Object.keys(controls)].sort().map(op => 'dsh_' + op))
+      'codexSearch', 'codexRead', 'codexQueue', 'codexSteer', ...Object.keys(controls)].sort().map(op => 'dsh_' + op))
   assert.deepEqual(JSON.parse(replies[2].result.content[0].text), { status: 'accepted' })
   assert.deepEqual(calls, [send])
 })
@@ -68,6 +68,11 @@ void test('Codex CLI and MCP use only the local thread operations and preserve e
   await cli(stdin({ op: 'codexSearch', ...local, query: 'AI' }), [], handler)
   await call('codexRead', { ...thread, cursor: '25:3' })
   await call('codexQueue', args)
+  const steer = { ...args, expectedTurnId: 'active-turn', operationId: 'a'.repeat(32) }
+  await call('codexSteer', steer)
+  assert.equal((await call('codexSteer', args)).result.isError, true)
+  assert.equal((await call('codexSteer', { ...steer, expectedTurnId: ' ' })).result.isError, true)
+  assert.equal((await call('codexSteer', { ...steer, hostId: 'remote' })).result.isError, true)
   assert.equal((await call('codexQueue', { ...args, hostId: 'remote' })).result.isError, true)
   assert.equal((await call('codexQueue', { ...args, method: 'turn/start' })).result.isError, true)
   await assert.rejects(cli(stdin({ ...args, op: 'codexQueue' }), ['--attach', 'anything'], handler), /INVALID_REQUEST/)
@@ -75,6 +80,7 @@ void test('Codex CLI and MCP use only the local thread operations and preserve e
     { op: 'codexSearch', ...local, query: 'AI' },
     { op: 'codexRead', ...thread, cursor: '25:3' },
     { op: 'codexQueue', ...args },
+    { op: 'codexSteer', ...steer },
   ])
 })
 

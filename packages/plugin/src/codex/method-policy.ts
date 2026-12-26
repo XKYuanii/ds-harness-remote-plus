@@ -98,6 +98,7 @@ const schemas = {
     input,
     clientUserMessageId: z.string().uuid(),
   }).strict(),
+  'dsh/desktopSteer': z.object({ threadId: id, input, expectedTurnId: id }).strict(),
   'dsh/directoryList': z.object({
     path: z.string().min(1).max(4096),
   }).strict(),
@@ -156,7 +157,8 @@ export function parseCodexCall(method: string, params: unknown): { method: Allow
 }
 
 export function isThreadMutation(method: AllowedCodexAppMethod): boolean {
-  return method === 'dsh/desktopQueue' || method === 'turn/start' || method === 'turn/steer' || method === 'turn/interrupt'
+  return method === 'dsh/desktopQueue' || method === 'dsh/desktopSteer'
+    || method === 'turn/start' || method === 'turn/steer' || method === 'turn/interrupt'
 }
 
 export function threadIdFromParams(params: Record<string, unknown>): string | undefined {

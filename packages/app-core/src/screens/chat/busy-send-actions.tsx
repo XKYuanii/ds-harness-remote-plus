@@ -8,6 +8,7 @@ import { createStyles } from './styles'
 
 export interface BusyActions {
   preferred: BusySendMode
+  steerHint?: string
   submit: (action: BusySendMode) => Promise<boolean>
 }
 
@@ -29,7 +30,7 @@ export function BusySendActions({ actions, disabled, onClose }: {
           key={action}
           accessibilityRole="button"
           accessibilityLabel={label}
-          accessibilityHint={action === 'queue' ? strings.settings.busySendQueueNote : strings.settings.busySendSteerNote}
+          accessibilityHint={action === 'queue' ? strings.settings.busySendQueueNote : actions.steerHint ?? strings.settings.busySendSteerNote}
           disabled={disabled}
           accessibilityState={{ disabled }}
           onPress={() => {

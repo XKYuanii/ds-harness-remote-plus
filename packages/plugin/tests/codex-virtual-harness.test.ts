@@ -866,6 +866,22 @@ describe('CodexVirtualHarness', () => {
     ])
   }, 10000)
 
+  it('never queues an explicit live insertion with no observed turn', async () => {
+    const client = fakeCodex()
+    const request = client.request.getMockImplementation()!
+    client.request.mockImplementation(async (method, params, signal) => {
+      if (method === 'thread/resume') return { delivery: 'desktopQueue', activeDesktop: true, liveSteer: true }
+      return request(method, params, signal)
+    })
+    const target = new CodexVirtualHarness(client, { deviceId: 'host-1', name: 'Host' })
+    const result = await target.dispatch('session/prompt', { args: { request: {
+      sessionId: 'codex:thr_1', mode: 'steer', content: [{ type: 'text', text: 'more' }],
+    } } }, new AbortController().signal)
+    expect(result).toMatchObject({ ok: false })
+    expect(client.request.mock.calls.filter(([method]) => method.startsWith('dsh/desktop') || method.startsWith('turn/'))).toEqual([])
+    await target.close()
+  })
+
   it('queues a desktop-only follow-up without needing a local turn ID or applying phone settings', async () => {
     const client = fakeCodex()
     const request = client.request.getMockImplementation()!

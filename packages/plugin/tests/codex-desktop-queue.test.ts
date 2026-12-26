@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { runScenarios } from '../../../scripts/test-scenarios.mjs'
 import { CODEX_THREAD_UNMATERIALIZED } from '../src/codex/app-server.js'
 import { parseCodexCall } from '../src/codex/method-policy.js'
-import { requireActiveDesktop } from '../src/codex/desktop-writer.js'
+import { requireActiveDesktop, steerWindowsDesktop } from '../src/codex/desktop-writer.js'
 import { dispatchCodexRpcCall, type CodexRpcContext } from '../src/codex/rpc-handlers.js'
 import { RpcError } from '../src/safe-error.js'
 import { attachSessionUpstreamFailure } from '../src/session-upstream-failure.js'
 
-vi.mock('../src/codex/desktop-writer.js', () => ({ requireActiveDesktop: vi.fn() }))
+vi.mock('../src/codex/desktop-writer.js', () => ({ requireActiveDesktop: vi.fn(), steerWindowsDesktop: vi.fn() }))
 const threadId = '01a05bd0-8d55-7e23-bc95-97fec98aa8f4'
 const clientUserMessageId = 'd31effd0-51de-46f9-b690-1b49d2cfefaa'
 const thread = { id: threadId, cwd: '/project', source: 'vscode', ephemeral: false }
@@ -40,6 +40,21 @@ function harness(activeDesktop = false) {
 }
 
 describe('Codex native desktop delivery', () => {
+  it('only steers a saved root through its original desktop writer', async () => {
+    const { call, callUpstream, assertCurrent } = harness(true)
+    const params = { threadId, expectedTurnId: 'busy', input }
+    const steer = vi.mocked(steerWindowsDesktop)
+    callUpstream.mockResolvedValueOnce({ data: [{ ...thread, archived: true }] })
+      .mockResolvedValueOnce({ data: [thread] })
+    await expect(call('dsh/desktopSteer', params)).rejects.toMatchObject({ code: 'CODEX_THREAD_NOT_ALLOWED' })
+    expect(steer).not.toHaveBeenCalled()
+    steer.mockResolvedValueOnce({ turnId: 'busy' })
+    await expect(call('dsh/desktopSteer', params)).resolves.toEqual({ turnId: 'busy' })
+    expect(steer).toHaveBeenCalledOnce()
+    expect(steer).toHaveBeenCalledWith(params, assertCurrent)
+    expect(callUpstream.mock.calls.map(([method]) => method)).toEqual(['thread/list', 'thread/list'])
+  })
+
   it('checks the actual writer on every submission and rechecks the connection before writing', async () => {
     const probe = vi.mocked(requireActiveDesktop)
     const { queue, callUpstream, assertCurrent } = harness(true)
